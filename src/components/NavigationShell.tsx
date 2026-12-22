@@ -110,6 +110,7 @@ export function AppHeader() {
         { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
         { label: 'Business Atlas & Knowledge Graph', path: '/atlas' },
         { label: 'Near Me (Bản đồ OpenStreetMap)', path: '/near-me' },
+        { label: 'Tìm kiếm hợp nhất V3', path: '/search' },
         { label: 'Đăng ký / Nhận quyền DN (8 bước)', path: '/company-onboarding' },
         { label: 'Company Studio', path: '/company-studio' },
       ],
@@ -179,15 +180,19 @@ export function AppHeader() {
     {
       id: 'workspace',
       label: '6. Business Workspace',
-      path: '/business',
+      path: '/command-center',
       items: [
+        { label: 'Command Center (9 góc nhìn vai trò)', path: '/command-center' },
+        { label: 'Business Inbox & Phê duyệt', path: '/inbox' },
+        { label: 'Hàng đợi Phê duyệt (Approvals)', path: '/approvals' },
         { label: 'Trung tâm Doanh nghiệp', path: '/business' },
         { label: 'Buyer & Procurement Studio', path: '/buyer' },
         { label: 'Seller Studio', path: '/seller' },
         { label: 'CRM riêng tư', path: '/crm' },
         { label: 'Rewards Center (DEMO Points)', path: '/rewards' },
         { label: 'Fund Center (F01–F08)', path: '/fund' },
-        { label: 'Công cụ miễn phí', path: '/tools' },
+        { label: 'Integration Gateway (9 connector)', path: '/integrations' },
+        { label: 'Gói & Quyền lợi (Entitlements)', path: '/entitlements' },
         { label: 'Admin Control Tower', path: '/admin' },
       ],
     },
@@ -207,7 +212,7 @@ export function AppHeader() {
     if (!globalSearch.trim()) return;
     addSearchHistory(globalSearch);
     setSearchFocused(false);
-    navigate('/shopping');
+    navigate('/search');
   };
 
   const handleVoiceSearch = () => {
@@ -245,7 +250,7 @@ export function AppHeader() {
           setGlobalSearch(transcript);
           addSearchHistory(transcript);
           toast(`Đã nhận giọng nói: "${transcript}"`, 'success');
-          navigate('/shopping');
+          navigate('/search');
         }
       };
       rec.onerror = () => {
@@ -760,17 +765,19 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V9.0</p>
+                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V10.0</p>
                   {[
+                    { label: 'Command Center (9 vai trò)', path: '/command-center' },
+                    { label: 'Business Inbox & Phê duyệt', path: '/inbox' },
+                    { label: 'Tìm kiếm hợp nhất V3', path: '/search' },
+                    { label: 'Integration Gateway (9)', path: '/integrations' },
+                    { label: 'Gói & Quyền lợi (Entitlements)', path: '/entitlements' },
                     { label: 'Trust Center (BTI/ETI/CTI/SII)', path: '/trust' },
                     { label: 'Rewards Center (DEMO)', path: '/rewards' },
                     { label: 'Fund Center (F01–F08)', path: '/fund' },
                     { label: 'Events Hub & Mega Day', path: '/events' },
-                    { label: 'BIZBOX Mega Day 2027', path: '/mega-day' },
                     { label: 'Community Impact Hub', path: '/community' },
                     { label: 'Interlink Explorer', path: '/interlink' },
-                    { label: 'Business Atlas & Directory', path: '/atlas' },
-                    { label: 'BIZBOX One Request', path: '/one-request' },
                     { label: 'Admin Control Tower', path: '/admin' },
                   ].map((l) => (
                     <button
@@ -818,6 +825,11 @@ export function AppHeader() {
             </form>
             <div className="grid grid-cols-2 gap-2">
               {[
+                { id: 'home' as NavSection, label: 'Command Center', path: '/command-center' },
+                { id: 'home' as NavSection, label: 'Inbox & Duyệt', path: '/inbox' },
+                { id: 'home' as NavSection, label: 'Tìm kiếm V3', path: '/search' },
+                { id: 'home' as NavSection, label: 'Integrations (9)', path: '/integrations' },
+                { id: 'home' as NavSection, label: 'Entitlements', path: '/entitlements' },
                 { id: 'home' as NavSection, label: 'Trust Center', path: '/trust' },
                 { id: 'home' as NavSection, label: 'Rewards Center', path: '/rewards' },
                 { id: 'home' as NavSection, label: 'Fund Center (F01–08)', path: '/fund' },

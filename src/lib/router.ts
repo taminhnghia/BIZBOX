@@ -96,6 +96,15 @@ export type RouteName =
   | 'impact_reports'
   | 'csr_report'
   | 'interlink'
+  | 'inbox'
+  | 'activity'
+  | 'tasks'
+  | 'approvals'
+  | 'notifications'
+  | 'command_center'
+  | 'search'
+  | 'integrations'
+  | 'entitlements'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -194,6 +203,15 @@ export function parseRoute(pathname: string): ParsedRoute {
       'impact-reports': 'impact_reports',
       'csr-report': 'csr_report',
       interlink: 'interlink',
+      inbox: 'inbox',
+      activity: 'activity',
+      tasks: 'tasks',
+      approvals: 'approvals',
+      notifications: 'notifications',
+      'command-center': 'command_center',
+      search: 'search',
+      integrations: 'integrations',
+      entitlements: 'entitlements',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -247,13 +265,22 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V9.0';
+  const base = 'BIZBOX 360 V10.0';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
-      description: 'Hệ sinh thái Danh bạ doanh nghiệp, Trust Center, Rewards, Fund Management, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
+      description: 'Hệ sinh thái Danh bạ doanh nghiệp, Command Center, Inbox, Trust, Rewards, Fund, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
     },
+    inbox: { title: `Business Inbox | ${base}`, description: 'Hộp thư hợp nhất mọi hoạt động doanh nghiệp.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Business Inbox', path: '/inbox' }] },
+    activity: { title: `Activity Stream | ${base}`, description: 'Nhật ký hoạt động và kiểm toán toàn hệ thống.', breadcrumbs: [{ label: 'Inbox', path: '/inbox' }, { label: 'Activity', path: '/activity' }] },
+    tasks: { title: `Tasks | ${base}`, description: 'Danh sách công việc ưu tiên của tổ chức.', breadcrumbs: [{ label: 'Inbox', path: '/inbox' }, { label: 'Tasks', path: '/tasks' }] },
+    approvals: { title: `Approvals (Maker-Checker) | ${base}`, description: 'Trung tâm phê duyệt quỹ, khiếu nại và mua sắm.', breadcrumbs: [{ label: 'Inbox', path: '/inbox' }, { label: 'Approvals', path: '/approvals' }] },
+    notifications: { title: `Notifications | ${base}`, description: 'Thông báo hợp nhất không trùng lặp.', breadcrumbs: [{ label: 'Inbox', path: '/inbox' }, { label: 'Notifications', path: '/notifications' }] },
+    command_center: { title: `Business Command Center | ${base}`, description: 'Bảng điều khiển đa vai trò với số liệu DEMO thực tế.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Command Center', path: '/command-center' }] },
+    search: { title: `Universal Search V3 | ${base}`, description: 'Tìm kiếm không dấu trên toàn hệ sinh thái BIZBOX 360.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Tìm kiếm', path: '/search' }] },
+    integrations: { title: `Integration Gateway (9 Connectors) | ${base}`, description: 'Bộ điều hợp MockAdapter/DisabledAdapter cho NEXO ERP, VinaOffice, NESTRA, NTrip, NEXO One, ROAR Coffee, VietSource, ViecAI & SOCIVI.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Integrations', path: '/integrations' }] },
+    entitlements: { title: `Revenue & Entitlement Engine | ${base}`, description: 'Mô phỏng gói thuê bao chống tính phí trùng và tách biệt dòng tiền.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Entitlements', path: '/entitlements' }] },
     trust: { title: `Trust Center — BTI, ETI, CTI, SII | ${base}`, description: 'Trung tâm tín nhiệm dựa trên bằng chứng xác minh.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Trust Center', path: '/trust' }] },
     trust_business: { title: `Business Trust Index (BTI) | ${base}`, description: 'Chỉ số tín nhiệm doanh nghiệp minh bạch.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'BTI', path: '/trust/business' }] },
     trust_entrepreneur: { title: `Entrepreneur Trust Index (ETI) | ${base}`, description: 'Chỉ số uy tín doanh nhân.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'ETI', path: '/trust/entrepreneur' }] },

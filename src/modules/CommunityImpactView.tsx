@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -22,7 +22,7 @@ const BizboxMap = lazy(() =>
 export type CommunityTab = 'overview' | 'campaigns' | 'templates' | 'volunteer' | 'contributions' | 'passport' | 'calendar' | 'reports';
 
 export function CommunityImpactView({ initialTab = 'overview' }: { initialTab?: CommunityTab }) {
-  const { navigate, toast } = useApp();
+  const { navigate, toast, activeOrg } = useApp();
   const {
     campaigns,
     volunteerShifts,
@@ -36,11 +36,14 @@ export function CommunityImpactView({ initialTab = 'overview' }: { initialTab?: 
   } = useBizbox360();
 
   const [tab, setTab] = useState<CommunityTab>(initialTab);
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   // Contribution quick pledge form
   const [conCode, setConCode] = useState('CON05');
   const [conCampaignId, setConCampaignId] = useState(campaigns[0]?.id || '');
-  const [conName, setConName] = useState('ErgoViet Pro');
+  const [conName, setConName] = useState(activeOrg.name);
   const [conDesc, setConDesc] = useState('');
   const [conQty, setConQty] = useState('5 bộ bàn ghế');
   const [conEvidence, setConEvidence] = useState('BIEN-BAN-DEMO');
@@ -70,8 +73,8 @@ export function CommunityImpactView({ initialTab = 'overview' }: { initialTab?: 
       code: conCode,
       campaignId: conCampaignId,
       contributorType: 'company',
-      contributorId: 'co-ergoviet',
-      contributorName: conName,
+      contributorId: activeOrg.id,
+      contributorName: conName || activeOrg.name,
       description: conDesc,
       quantityLabel: conQty,
       estimatedValueVnd: 0,

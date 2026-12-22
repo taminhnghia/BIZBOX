@@ -5,6 +5,7 @@ import type {
   FundPolicyVersion,
   InterlinkEntityType,
   InterlinkRecord,
+  RevenueAllocationRecord,
   RewardLedgerEntry,
   TrustConfidence,
 } from '../data/bizbox360Types';
@@ -18,7 +19,7 @@ export function computeTrustScore(
   indicators: { value: number; maxValue: number; evidenceCount: number }[],
   minSampleSize = 2
 ): { score: number | null; sampleSize: number; confidence: TrustConfidence; status: 'active' | 'insufficient_evidence' } {
-  const sampleSize = indicators.reduce((s, i) => s + Math.max(0, i.evidenceCount), 0);
+  const sampleSize = indicators.reduce((s, i) => s + Math.max(0, Number.isFinite(i.evidenceCount) ? i.evidenceCount : 0), 0);
   if (indicators.length === 0 || sampleSize < minSampleSize) {
     return { score: null, sampleSize, confidence: 'insufficient_evidence', status: 'insufficient_evidence' };
   }
@@ -37,18 +38,18 @@ export function computeTrustScore(
  * Monetary contribution size never dominates; blood donation / medical participation are strictly excluded.
  */
 export function computeSocialImpactIndex(parts: {
-  timeEffort: number; // max 200
-  consistency: number; // max 150
-  outcomes: number; // max 250
-  mobilization: number; // max 150
-  innovation: number; // max 100
-  transparency: number; // max 150
+  timeEffort: number;
+  consistency: number;
+  outcomes: number;
+  mobilization: number;
+  innovation: number;
+  transparency: number;
   evidenceCount: number;
 }): { score: number | null; maxScore: 1000; confidence: TrustConfidence } {
-  if (parts.evidenceCount < 1) {
+  if (!Number.isFinite(parts.evidenceCount) || parts.evidenceCount < 1) {
     return { score: null, maxScore: 1000, confidence: 'insufficient_evidence' };
   }
-  const clamp = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(v)));
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(Number.isFinite(v) ? v : 0)));
   const score =
     clamp(parts.timeEffort, 200) +
     clamp(parts.consistency, 150) +
@@ -60,24 +61,95 @@ export function computeSocialImpactIndex(parts: {
   return { score, maxScore: 1000, confidence };
 }
 
+const FUND_IDS: FundCategoryId[] = ['F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08'];
+
 /**
- * Revenue Allocation Engine (Phase 70):
- * Excludes seller proceeds, taxes, and refund adjustments before applying fund rates.
+ * V10 Critical Fix (Phase 102): Validate fund policy rates before allocation.
+ * Ensures every rate is finite, >= 0, and total <= 100%.
+ */
+export function validateFundPolicy(policy: FundPolicyVersion | null | undefined): { ok: boolean; totalRatePercent: number; error?: string } {
+  if (!policy || !policy.version || !policy.rates) {
+    return { ok: false, totalRatePercent: 0, error: 'Chính sách quỹ không hợp lệ hoặc thiếu phiên bản.' };
+  }
+  let total = 0;
+  for (const id of FUND_IDS) {
+    const rate = policy.rates[id] ?? 0;
+    if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0) {
+      return { ok: false, totalRatePercent: 0, error: `Tỷ lệ phân bổ quỹ ${id} không hợp lệ (${rate}).` };
+    }
+    total += rate;
+  }
+  if (total > 100) {
+    return { ok: false, totalRatePercent: total, error: `Tổng tỷ lệ phân bổ (${total.toFixed(2)}%) vượt quá 100%.` };
+  }
+  return { ok: true, totalRatePercent: total };
+}
+
+/**
+ * V10 Critical Fix (Phase 102): Prevent duplicate allocation for same period & policy version.
+ */
+export function hasDuplicateAllocation(
+  existing: RevenueAllocationRecord[],
+  period: string,
+  policyVersion: string
+): boolean {
+  const normPeriod = period.trim().toLowerCase();
+  const normVer = policyVersion.trim().toLowerCase();
+  return existing.some(
+    (r) => r.period.trim().toLowerCase() === normPeriod && r.policyVersion.trim().toLowerCase() === normVer
+  );
+}
+
+export interface RevenueAllocationInput {
+  grossPlatformReceiptVnd: number;
+  excludedSellerProceedsVnd: number;
+  excludedTaxesVnd: number;
+  refundAdjustmentVnd: number;
+}
+
+/**
+ * V10 strict validation wrapper for Revenue Allocation Engine.
+ */
+export function validateRevenueAllocationInput(input: RevenueAllocationInput): { ok: boolean; error?: string } {
+  const fields: [string, number][] = [
+    ['grossPlatformReceiptVnd', input.grossPlatformReceiptVnd],
+    ['excludedSellerProceedsVnd', input.excludedSellerProceedsVnd],
+    ['excludedTaxesVnd', input.excludedTaxesVnd],
+    ['refundAdjustmentVnd', input.refundAdjustmentVnd],
+  ];
+  for (const [label, val] of fields) {
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) {
+      return { ok: false, error: `Giá trị ${label} phải là số hữu hạn không âm.` };
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * Revenue Allocation Engine (Phase 70 + Phase 102 hardened):
+ * - Validates finite non-negative numbers and valid fund policy (total <= 100%).
+ * - Excludes seller proceeds, taxes, and refund adjustments before applying fund rates.
+ * - Guarantees exact reconciliation: totalAllocatedVnd + remainingOperatingVnd === eligibleNetRevenueVnd.
  */
 export function computeRevenueAllocations(
-  input: {
-    grossPlatformReceiptVnd: number;
-    excludedSellerProceedsVnd: number;
-    excludedTaxesVnd: number;
-    refundAdjustmentVnd: number;
-  },
+  input: RevenueAllocationInput,
   policy: FundPolicyVersion
 ): {
   eligibleNetRevenueVnd: number;
   allocations: { fundId: FundCategoryId; amountVnd: number; ratePercent: number }[];
   totalAllocatedVnd: number;
   remainingOperatingVnd: number;
+  reconciledExact: boolean;
 } {
+  const inValid = validateRevenueAllocationInput(input);
+  if (!inValid.ok) {
+    throw new Error(inValid.error || 'Invalid revenue allocation input');
+  }
+  const polValid = validateFundPolicy(policy);
+  if (!polValid.ok) {
+    throw new Error(polValid.error || 'Invalid fund policy');
+  }
+
   const eligibleNetRevenueVnd = Math.max(
     0,
     Math.round(
@@ -87,18 +159,36 @@ export function computeRevenueAllocations(
         input.refundAdjustmentVnd
     )
   );
-  const fundIds: FundCategoryId[] = ['F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08'];
-  const allocations = fundIds.map((fundId) => {
-    const ratePercent = Math.max(0, Math.min(20, policy.rates[fundId] ?? 0));
-    const amountVnd = Math.round((eligibleNetRevenueVnd * ratePercent) / 100);
+
+  // Compute exact floor allocations + deterministic rounding guard so total never exceeds eligible net revenue
+  let runningTotal = 0;
+  const targetTotal = Math.round((eligibleNetRevenueVnd * polValid.totalRatePercent) / 100);
+  const allocations = FUND_IDS.map((fundId) => {
+    const ratePercent = policy.rates[fundId] ?? 0;
+    const raw = (eligibleNetRevenueVnd * ratePercent) / 100;
+    const amountVnd = Math.min(Math.round(raw), Math.max(0, eligibleNetRevenueVnd - runningTotal));
+    runningTotal += amountVnd;
     return { fundId, amountVnd, ratePercent };
   });
+
+  // If rounding caused 1..N VND drift from targetTotal while remaining positive, adjust the largest-rate bucket
   const totalAllocatedVnd = allocations.reduce((s, a) => s + a.amountVnd, 0);
+  const drift = targetTotal - totalAllocatedVnd;
+  if (drift !== 0 && totalAllocatedVnd + drift >= 0 && totalAllocatedVnd + drift <= eligibleNetRevenueVnd) {
+    const largest = allocations.reduce((best, cur) => (cur.ratePercent > best.ratePercent ? cur : best), allocations[0]);
+    if (largest && largest.amountVnd + drift >= 0) {
+      largest.amountVnd += drift;
+    }
+  }
+
+  const finalAllocated = allocations.reduce((s, a) => s + a.amountVnd, 0);
+  const remainingOperatingVnd = eligibleNetRevenueVnd - finalAllocated;
   return {
     eligibleNetRevenueVnd,
     allocations,
-    totalAllocatedVnd,
-    remainingOperatingVnd: Math.max(0, eligibleNetRevenueVnd - totalAllocatedVnd),
+    totalAllocatedVnd: finalAllocated,
+    remainingOperatingVnd,
+    reconciledExact: finalAllocated + remainingOperatingVnd === eligibleNetRevenueVnd && remainingOperatingVnd >= 0,
   };
 }
 
@@ -106,7 +196,11 @@ export function computeRevenueAllocations(
  * Rewards Ledger Balance (Phase 66):
  * Sums only non-reversed, non-expired entries. Points are strictly non-transferable DEMO points.
  */
-export function computeRewardsBalance(entries: RewardLedgerEntry[], ownerId?: string, todayIso = new Date().toISOString().slice(0, 10)): number {
+export function computeRewardsBalance(
+  entries: RewardLedgerEntry[],
+  ownerId?: string,
+  todayIso = new Date().toISOString().slice(0, 10)
+): number {
   return entries.reduce((sum, e) => {
     if (ownerId && e.ownerId !== ownerId) return sum;
     if (e.status === 'reversed' || e.status === 'expired') return sum;
@@ -116,7 +210,7 @@ export function computeRewardsBalance(entries: RewardLedgerEntry[], ownerId?: st
 }
 
 /**
- * Duplicate checks for Contributions & Event Registrations (Phases 76 & 84).
+ * Duplicate checks for Contributions & Event Registrations (Phases 76, 84 & 102).
  */
 export function findDuplicateContribution(
   existing: ContributionRecord[],
@@ -133,28 +227,53 @@ export function findDuplicateContribution(
   );
 }
 
+/**
+ * V10 Critical Fix (Phase 102): Match by stable participantId when present so
+ * two different individuals with identical names can both register safely.
+ */
 export function isParticipantRegistered(
   regs: EventRegistrationRecord[],
   eventId: string,
-  participantKey: string
+  participantIdOrKey: string
 ): boolean {
-  const norm = participantKey.trim().toLowerCase();
-  return regs.some(
-    (r) => r.eventId === eventId && r.status !== 'cancelled' && r.participantKey.trim().toLowerCase() === norm
-  );
+  const norm = participantIdOrKey.trim().toLowerCase();
+  if (!norm) return false;
+  return regs.some((r) => {
+    if (r.eventId !== eventId || r.status === 'cancelled') return false;
+    const stable = (r.participantId || r.participantKey).trim().toLowerCase();
+    return stable === norm;
+  });
 }
 
 /**
- * BIZBOX Interlink Engine (Phase 96):
- * Forward & reverse typed queries + duplicate prevention.
+ * V10 Interlink Permission & Existence Checks (Phase 102 & 106).
  */
+export interface InterlinkAccessOptions {
+  viewerType?: 'public' | 'member' | 'admin';
+  viewerOrgId?: string;
+  requireConsent?: boolean;
+}
+
+export function canViewInterlink(record: InterlinkRecord, opts?: InterlinkAccessOptions): boolean {
+  if (record.status === 'archived') return opts?.viewerType === 'admin';
+  if (opts?.requireConsent !== false && !record.consent) return false;
+  const viewer = opts?.viewerType ?? 'member';
+  if (viewer === 'admin') return true;
+  if (record.visibility === 'public') return true;
+  if (record.visibility === 'members') return viewer === 'member';
+  // private: only matching owning organization or admin
+  return Boolean(opts?.viewerOrgId && record.ownerOrgId && record.ownerOrgId === opts.viewerOrgId);
+}
+
 export function queryInterlinks(
   records: InterlinkRecord[],
   entityType: InterlinkEntityType,
-  entityId: string
+  entityId: string,
+  opts?: InterlinkAccessOptions
 ): { outgoing: InterlinkRecord[]; incoming: InterlinkRecord[]; all: InterlinkRecord[] } {
-  const outgoing = records.filter((r) => r.sourceType === entityType && r.sourceId === entityId);
-  const incoming = records.filter((r) => r.targetType === entityType && r.targetId === entityId);
+  const visible = records.filter((r) => canViewInterlink(r, opts));
+  const outgoing = visible.filter((r) => r.sourceType === entityType && r.sourceId === entityId);
+  const incoming = visible.filter((r) => r.targetType === entityType && r.targetId === entityId);
   return { outgoing, incoming, all: [...outgoing, ...incoming] };
 }
 
@@ -173,22 +292,58 @@ export function findDuplicateInterlink(
   );
 }
 
+export function validateInterlinkReferences(
+  sourceKey: string,
+  targetKey: string,
+  knownKeys: Set<string>
+): { ok: boolean; error?: string } {
+  if (!sourceKey || !targetKey) return { ok: false, error: 'Thiếu mã định danh thực thể nguồn hoặc đích.' };
+  if (sourceKey === targetKey) return { ok: false, error: 'Không thể tự liên kết thực thể với chính nó.' };
+  if (!knownKeys.has(sourceKey)) return { ok: false, error: `Thực thể nguồn không tồn tại (${sourceKey}).` };
+  if (!knownKeys.has(targetKey)) return { ok: false, error: `Thực thể đích không tồn tại (${targetKey}).` };
+  return { ok: true };
+}
+
 /**
- * Voluntary internal CSR / Community Impact CSV Export (Phase 97).
+ * V10 Critical Fix (Phase 102): Spreadsheet formula injection protection.
+ * Prefixes values starting with =, +, -, @, \t, or \r with an apostrophe before RFC 4180 quoting.
+ */
+export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Voluntary internal CSR / Community Impact CSV Export (Phase 97 + Phase 102 formula-safe).
  */
 export function generateCsrReportCsv(
   contributions: ContributionRecord[],
   volunteerHoursTotal: number,
   campaignsCount: number
 ): string {
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const lines = [
-    ['REPORT_TYPE', 'BIZBOX 360 Voluntary Internal CSR Report (DEMO - NOT AUDITED ESG)'].map(esc).join(','),
-    ['SUMMARY_CAMPAIGNS', campaignsCount, 'VOLUNTEER_HOURS_CONFIRMED', volunteerHoursTotal].map(esc).join(','),
+    ['REPORT_TYPE', 'BIZBOX 360 Voluntary Internal CSR Report (DEMO - NOT AUDITED ESG)'].map(escapeCsvCell).join(','),
+    ['SUMMARY_CAMPAIGNS', campaignsCount, 'VOLUNTEER_HOURS_CONFIRMED', volunteerHoursTotal].map(escapeCsvCell).join(','),
     '',
-    ['ID', 'Code', 'Campaign', 'Contributor', 'Description', 'Quantity', 'InKind', 'Status', 'EvidenceRef', 'VerifiedAt'].map(esc).join(','),
+    ['ID', 'Code', 'Campaign', 'Contributor', 'Description', 'Quantity', 'InKind', 'Status', 'EvidenceRef', 'VerifiedAt']
+      .map(escapeCsvCell)
+      .join(','),
     ...contributions.map((c) =>
-      [c.id, c.code, c.campaignTitle, c.contributorName, c.description, c.quantityLabel, c.isInKind ? 'Yes' : 'No', c.status, c.evidenceRef, c.verifiedAt || ''].map(esc).join(',')
+      [
+        c.id,
+        c.code,
+        c.campaignTitle,
+        c.contributorName,
+        c.description,
+        c.quantityLabel,
+        c.isInKind ? 'Yes' : 'No',
+        c.status,
+        c.evidenceRef,
+        c.verifiedAt || '',
+      ]
+        .map(escapeCsvCell)
+        .join(',')
     ),
   ];
   return '\uFEFF' + lines.join('\r\n');

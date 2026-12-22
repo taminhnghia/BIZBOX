@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -9,11 +9,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ShieldCheck, Sliders, Plug, Activity } from 'lucide-react';
+import { ShieldCheck, Sliders, Plug, Activity, Download, Upload, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useEcosystem } from '../context/EcosystemContext';
 import { useBizbox360 } from '../context/Bizbox360Context';
 import { REVENUE_BREAKDOWN_2031, SEED_INTEGRATIONS } from '../data/seed';
+import { runDataIntegrityCheck } from '../lib/dataFoundation';
 import { formatDateVN } from '../lib/tokens';
 
 export function AdminView() {
@@ -32,6 +33,7 @@ export function AdminView() {
     setCatalogProductStatus,
     sellerOnboarding,
     adCampaigns,
+    navigate,
   } = useApp();
   const {
     companies,
@@ -47,14 +49,69 @@ export function AdminView() {
   const {
     trustAppeals,
     fundProposals,
+    fundPolicy,
+    fundCategories,
+    revenueAllocations,
     campaigns,
     interlinks,
     events: unifiedEvents,
+    storageWarning,
+    exportBackupJson,
+    importBackupJson,
     resetBizbox360Demo,
   } = useBizbox360();
 
   const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'moderation' | 'v7_governance' | 'ecosystem' | 'flags' | 'audit'>('financial');
   const [scenarioMultiplier, setScenarioMultiplier] = useState(1.0);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
+
+  const integrityReport = useMemo(() => {
+    const knownKeys = new Set<string>();
+    companies.forEach((c) => knownKeys.add(`company:${c.id}`));
+    unifiedEvents.forEach((e) => knownKeys.add(`event:${e.id}`));
+    campaigns.forEach((c) => knownKeys.add(`campaign:${c.id}`));
+    opportunities.forEach((o) => knownKeys.add(`opportunity:${o.id}`));
+    interlinks.forEach((il) => {
+      knownKeys.add(`${il.sourceType}:${il.sourceId}`);
+      knownKeys.add(`${il.targetType}:${il.targetId}`);
+    });
+    return runDataIntegrityCheck({
+      fundPolicy,
+      fundCategories,
+      revenueAllocations,
+      interlinks,
+      knownEntityKeys: knownKeys,
+      storageWarning,
+    });
+  }, [companies, unifiedEvents, campaigns, opportunities, interlinks, fundPolicy, fundCategories, revenueAllocations, storageWarning]);
+
+  const handleExportBackup = () => {
+    const json = exportBackupJson();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bizbox-v10-demo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('Đã xuất tệp sao lưu JSON BIZBOX 360 V10.0.', 'success');
+  };
+
+  const handleImportBackup = (file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = importBackupJson(String(reader.result || ''));
+      if (res.ok) {
+        toast('Đã khôi phục dữ liệu DEMO từ bản sao lưu hợp lệ.', 'success');
+      } else {
+        toast(res.error || 'Không thể nhập bản sao lưu.', 'warning');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
 
   const simulatedYears = financialYears.map((fy) => {
     const gmv = Number((fy.gmvBillionVnd * scenarioMultiplier).toFixed(2));
@@ -80,7 +137,7 @@ export function AdminView() {
             { id: 'policies', label: 'Biểu phí REV01–08' },
             { id: 'verify', label: 'Thẩm định NCC' },
             { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
-            { id: 'v7_governance', label: 'Quản trị V9.0' },
+            { id: 'v7_governance', label: 'Quản trị V10.0' },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
             { id: 'flags', label: `Feature Flags (${featureFlags.length})` },
             { id: 'audit', label: 'Audit Logs' },
@@ -160,24 +217,40 @@ export function AdminView() {
             ))}
           </div>
 
-          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V9.0.0)</h2>
+                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V10.0.0)</h2>
                 <p className="text-xs text-[#667085]">
-                  Trust Appeals, Quỹ F01–F08 (maker-checker), Sự kiện hợp nhất, Chiến dịch Cộng đồng & Interlink. 13 cờ thương mại ở trạng thái tắt trên server.
+                  Trust Appeals, Quỹ F01–F08 (maker-checker), Sự kiện hợp nhất, Chiến dịch Cộng đồng & Interlink V2. 13 cờ thương mại ở trạng thái tắt trên server.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  resetBizbox360Demo();
-                  toast('Đã khôi phục dữ liệu BIZBOX 360 V9.0 về mặc định DEMO.', 'info');
-                }}
-                className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
-              >
-                Khôi phục dữ liệu V9
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/integrations')}
+                  className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#155EEF] hover:border-[#155EEF] cursor-pointer"
+                >
+                  Integration Gateway (9)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/entitlements')}
+                  className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#155EEF] hover:border-[#155EEF] cursor-pointer"
+                >
+                  Gói & Entitlements
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetBizbox360Demo();
+                    toast('Đã khôi phục dữ liệu BIZBOX 360 V10.0 về mặc định DEMO.', 'info');
+                  }}
+                  className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
+                >
+                  Khôi phục dữ liệu V10
+                </button>
+              </div>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
               {[
@@ -192,6 +265,76 @@ export function AdminView() {
                   <p className="text-lg font-bold font-mono text-[#101828] mt-0.5">{kpi.value}</p>
                 </div>
               ))}
+            </div>
+
+            <div className="pt-4 border-t border-[#E4E7EC] grid lg:grid-cols-12 gap-4 items-start">
+              <div className="lg:col-span-7 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#101828]">
+                  {integrityReport.ok ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#067647]" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-[#B42318]" />
+                  )}
+                  <span>
+                    Kiểm tra toàn vẹn dữ liệu V10 (schema v{integrityReport.schemaVersion}) —{' '}
+                    {integrityReport.ok ? 'Hợp lệ' : 'Cần xử lý lỗi'} ({integrityReport.issues.length} cảnh báo/lỗi)
+                  </span>
+                </div>
+                {integrityReport.issues.length === 0 ? (
+                  <p className="text-xs text-[#067647]">
+                    Chính sách quỹ, số dư, kỳ phân bổ, liên kết Interlink và bộ nhớ trình duyệt đều sạch.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5 text-xs">
+                    {integrityReport.issues.map((issue, idx) => (
+                      <li
+                        key={`${issue.code}-${idx}`}
+                        className={`px-3 py-2 rounded border ${
+                          issue.severity === 'error'
+                            ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
+                            : 'bg-[#FFFAEB] border-[#FEDF89] text-[#B54708]'
+                        }`}
+                      >
+                        <strong className="font-mono">[{issue.code}]</strong> {issue.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="lg:col-span-5 bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg p-4 space-y-2.5 text-xs">
+                <p className="font-bold text-[#101828]">Sao lưu & Khôi phục Snapshot (DEMO)</p>
+                <p className="text-[#667085]">
+                  Xuất JSON có kiểm soát phiên bản schema và chặn khóa nguy hiểm (`__proto__`) khi khôi phục.
+                </p>
+                <input
+                  ref={backupInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleImportBackup(e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="h-8 px-3 bg-[#155EEF] text-white rounded font-medium inline-flex items-center gap-1.5 hover:bg-[#104BC4] cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Xuất JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => backupInputRef.current?.click()}
+                    className="h-8 px-3 bg-white border border-[#D0D5DD] text-[#101828] rounded font-medium inline-flex items-center gap-1.5 hover:border-[#155EEF] cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Nhập JSON
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 

@@ -183,6 +183,18 @@ const CommunityImpactView = lazy(() =>
 const InterlinkExplorerView = lazy(() =>
   import('./modules/InterlinkExplorerView').then((m) => ({ default: m.InterlinkExplorerView }))
 );
+const InboxActivityView = lazy(() =>
+  import('./modules/InboxActivityView').then((m) => ({ default: m.InboxActivityView }))
+);
+const CommandCenterView = lazy(() =>
+  import('./modules/CommandCenterView').then((m) => ({ default: m.CommandCenterView }))
+);
+const SearchResultsView = lazy(() =>
+  import('./modules/SearchResultsView').then((m) => ({ default: m.SearchResultsView }))
+);
+const IntegrationsEntitlementsView = lazy(() =>
+  import('./modules/IntegrationsEntitlementsView').then((m) => ({ default: m.IntegrationsEntitlementsView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -402,6 +414,24 @@ function WorkspaceShell() {
         return <CommunityImpactView initialTab="reports" />;
       case 'interlink':
         return <InterlinkExplorerView />;
+      case 'inbox':
+        return <InboxActivityView initialTab="inbox" />;
+      case 'activity':
+        return <InboxActivityView initialTab="activity" />;
+      case 'tasks':
+        return <InboxActivityView initialTab="tasks" />;
+      case 'approvals':
+        return <InboxActivityView initialTab="approvals" />;
+      case 'notifications':
+        return <InboxActivityView initialTab="notifications" />;
+      case 'command_center':
+        return <CommandCenterView />;
+      case 'search':
+        return <SearchResultsView />;
+      case 'integrations':
+        return <IntegrationsEntitlementsView initialTab="integrations" />;
+      case 'entitlements':
+        return <IntegrationsEntitlementsView initialTab="entitlements" />;
       case 'exhibitions':
         return <TradeEventsView initialTab="exhibitions" />;
       case 'network':

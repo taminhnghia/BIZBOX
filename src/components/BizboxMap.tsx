@@ -85,6 +85,8 @@ export function BizboxMap({
 
   const [tileFailed, setTileFailed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [clusterMode, setClusterMode] = useState(true);
+  const [listMode, setListMode] = useState(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
   onSelectRef.current = onSelect;
@@ -179,14 +181,32 @@ export function BizboxMap({
 
     group.clearLayers();
 
-    markers.forEach((m) => {
+    // V10 Phase 118: Optional lightweight grid clustering when >= 6 markers
+    const renderItems: { marker: MapMarkerItem; count: number }[] = [];
+    if (clusterMode && markers.length >= 6) {
+      const buckets = new Map<string, MapMarkerItem[]>();
+      markers.forEach((m) => {
+        const key = `${Math.round(m.coord.lat * 50)}_${Math.round(m.coord.lng * 50)}`;
+        const arr = buckets.get(key) || [];
+        arr.push(m);
+        buckets.set(key, arr);
+      });
+      buckets.forEach((items) => {
+        renderItems.push({ marker: items[0], count: items.length });
+      });
+    } else {
+      markers.forEach((m) => renderItems.push({ marker: m, count: 1 }));
+    }
+
+    renderItems.forEach(({ marker: m, count }) => {
       const palette = MARKER_COLORS[m.category];
       const isActive = activeId === m.id;
-      const label = escapeHtml(m.priceLabel || m.badgeText || '•');
+      const isCluster = count > 1;
+      const label = isCluster ? `${count} điểm` : escapeHtml(m.priceLabel || m.badgeText || '•');
 
       const icon = L.divIcon({
         className: 'biz-leaflet-pin-wrap',
-        html: `<div class="biz-leaflet-pin ${isActive ? 'is-active' : ''}" style="background:${isActive ? '#101828' : palette.bg};border-color:${isActive ? '#FF7500' : palette.border};color:${palette.text};">${label}</div>`,
+        html: `<div class="biz-leaflet-pin ${isActive ? 'is-active' : ''}" style="background:${isCluster ? '#101828' : isActive ? '#101828' : palette.bg};border-color:${isCluster ? '#FF7500' : isActive ? '#FF7500' : palette.border};color:${palette.text};">${label}</div>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
@@ -196,9 +216,9 @@ export function BizboxMap({
 
       const popupHtml = `
         <div style="font-family:'Be Vietnam Pro',sans-serif;min-width:190px;max-width:250px;">
-          <div style="font-size:12px;font-weight:700;color:#101828;line-height:1.35;">${escapeHtml(m.title)}</div>
+          <div style="font-size:12px;font-weight:700;color:#101828;line-height:1.35;">${isCluster ? `Cụm ${count} địa điểm quanh ${escapeHtml(m.title)}` : escapeHtml(m.title)}</div>
           ${m.subtitle ? `<div style="font-size:11px;color:#475467;margin-top:3px;">${escapeHtml(m.subtitle)}</div>` : ''}
-          ${m.priceLabel ? `<div style="font-size:12px;font-weight:700;color:#155EEF;margin-top:5px;font-variant-numeric:tabular-nums;">${escapeHtml(m.priceLabel)}</div>` : ''}
+          ${m.priceLabel && !isCluster ? `<div style="font-size:12px;font-weight:700;color:#155EEF;margin-top:5px;font-variant-numeric:tabular-nums;">${escapeHtml(m.priceLabel)}</div>` : ''}
           <div style="margin-top:6px;padding-top:6px;border-top:1px solid #E4E7EC;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#667085;">
             <span>${m.isDemoCoord !== false ? 'Tọa độ khu vực (DEMO)' : 'Vị trí đã xác nhận'}</span>
             <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="color:#155EEF;font-weight:600;text-decoration:none;">Mở OSM</a>
@@ -209,6 +229,9 @@ export function BizboxMap({
       marker.bindPopup(popupHtml, { offset: [0, -14], closeButton: true });
 
       marker.on('click', () => {
+        if (isCluster) {
+          map.setView([m.coord.lat, m.coord.lng], Math.min(16, map.getZoom() + 2), { animate: true });
+        }
         onSelectRef.current?.(m);
       });
       marker.on('mouseover', () => {
@@ -220,7 +243,7 @@ export function BizboxMap({
 
       marker.addTo(group);
     });
-  }, [markers, activeId]);
+  }, [markers, activeId, clusterMode]);
 
   // Draw optional straight-line search radius circle
   useEffect(() => {
@@ -315,6 +338,22 @@ export function BizboxMap({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setClusterMode((v) => !v)}
+              className={`h-7 px-2 border rounded cursor-pointer ${clusterMode ? 'border-[#155EEF] text-[#155EEF] bg-[#EFF8FF]' : 'border-[#D0D5DD] text-[#475467]'}`}
+              title="Gom cụm điểm ghim"
+            >
+              Cụm: {clusterMode ? 'Bật' : 'Tắt'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setListMode((v) => !v)}
+              className={`h-7 px-2 border rounded cursor-pointer ${listMode ? 'border-[#101828] bg-[#101828] text-white' : 'border-[#D0D5DD] text-[#475467]'}`}
+              title="Chế độ danh sách dễ tiếp cận"
+            >
+              {listMode ? 'Bản đồ' : 'Danh sách'}
+            </button>
+            <button
+              type="button"
               onClick={handleLocateMe}
               className="h-7 px-2.5 border border-[#D0D5DD] rounded text-[#101828] hover:border-[#155EEF] inline-flex items-center gap-1 cursor-pointer"
               title="Dùng vị trí hiện tại"
@@ -343,9 +382,30 @@ export function BizboxMap({
         </div>
       )}
 
-      {/* Map canvas */}
+      {/* Map canvas + Accessible List Fallback */}
       <div className={`relative w-full ${isExpanded ? 'flex-1 min-h-[360px]' : heightClass}`}>
-        <div ref={mapElRef} className="w-full h-full z-0" aria-label={ariaLabel} />
+        <div ref={mapElRef} className={`w-full h-full z-0 ${listMode ? 'invisible' : 'visible'}`} aria-label={ariaLabel} />
+
+        {listMode && (
+          <div className="absolute inset-0 z-[460] bg-white overflow-y-auto divide-y divide-[#E4E7EC] p-3">
+            {markers.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onSelectRef.current?.(m)}
+                className="w-full text-left py-2.5 px-2 hover:bg-[#F5F7FA] flex items-center justify-between gap-2 text-xs cursor-pointer"
+              >
+                <div>
+                  <p className="font-bold text-[#101828]">{m.title}</p>
+                  {m.subtitle && <p className="text-[11px] text-[#667085]">{m.subtitle}</p>}
+                </div>
+                <span className="font-mono text-[10px] text-[#155EEF] shrink-0">
+                  {m.coord.lat.toFixed(3)}, {m.coord.lng.toFixed(3)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {tileFailed && (
           <div className="absolute inset-x-3 top-3 z-[450] bg-[#FFF4E5] border border-[#FDB022] rounded-md px-3 py-2 flex items-start gap-2 text-xs text-[#7A2E0E]">

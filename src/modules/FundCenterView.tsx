@@ -35,14 +35,18 @@ export function FundCenterView({ initialTab = 'budgets' }: { initialTab?: FundTa
   const [propPurpose, setPropPurpose] = useState('');
 
   const handleRunAlloc = () => {
-    const rec = runSimulatedAllocation({
+    const res = runSimulatedAllocation({
       period: `Mô phỏng ${new Date().toISOString().slice(0, 10)}`,
       grossPlatformReceiptVnd: grossReceipt,
       excludedSellerProceedsVnd: sellerProceeds,
       excludedTaxesVnd: taxes,
       refundAdjustmentVnd: refunds,
     });
-    toast(`Đã chạy phân bổ mô phỏng trên doanh thu thuần đủ điều kiện: ${formatVND(rec.eligibleNetRevenueVnd)}`, 'success');
+    if (!res.ok || !res.record) {
+      toast(res.error || 'Không thể chạy phân bổ quỹ.', 'warning');
+      return;
+    }
+    toast(`Đã chạy phân bổ mô phỏng trên doanh thu thuần đủ điều kiện: ${formatVND(res.record.eligibleNetRevenueVnd)}`, 'success');
   };
 
   const handleSubmitProposal = (e: React.FormEvent) => {

@@ -58,12 +58,17 @@ import {
   computeRewardsBalance,
   findDuplicateContribution,
   findDuplicateInterlink,
+  hasDuplicateAllocation,
   isParticipantRegistered,
+  validateFundPolicy,
+  validateInterlinkReferences,
+  validateRevenueAllocationInput,
 } from '../lib/bizbox360Engine';
+import { validateSnapshotEnvelope } from '../lib/dataFoundation';
 import { slugify } from '../lib/router';
 
 export const BIZBOX_360_STORAGE_KEY = 'bizbox_v9_360_state';
-export const BIZBOX_360_SCHEMA_VERSION = 9;
+export const BIZBOX_360_SCHEMA_VERSION = 10;
 
 interface Bizbox360State {
   schemaVersion: number;
@@ -164,14 +169,15 @@ interface Bizbox360ContextValue extends Bizbox360State {
   resolveTrustAppeal: (appealId: string, resolution: 'resolved_adjusted' | 'resolved_upheld', note: string) => void;
   toggleAchievementVisibility: (achievementId: string) => void;
   simulateRewardRedeem: (itemId: string, ownerId: string, ownerName: string) => { ok: boolean; error?: string };
-  runSimulatedAllocation: (input: { period: string; grossPlatformReceiptVnd: number; excludedSellerProceedsVnd: number; excludedTaxesVnd: number; refundAdjustmentVnd: number }) => RevenueAllocationRecord;
+  runSimulatedAllocation: (input: { period: string; grossPlatformReceiptVnd: number; excludedSellerProceedsVnd: number; excludedTaxesVnd: number; refundAdjustmentVnd: number }) => { ok: boolean; record?: RevenueAllocationRecord; error?: string };
   submitFundProposal: (input: { fundId: FundCategoryId; title: string; amountVnd: number; purpose: string; requesterName: string; linkedCampaignId?: string; linkedEventId?: string }) => { ok: boolean; error?: string };
   approveFundProposal: (proposalId: string, approverName: string, decision: 'approved' | 'rejected') => { ok: boolean; error?: string };
   reconcileFundProposal: (proposalId: string, actualSpentVnd: number, actorName: string) => void;
   applySupportProgram: (programId: string) => void;
   createEvent: (input: { title: string; kind: UnifiedEventKind; format: 'physical' | 'online' | 'hybrid'; date: string; timeRange: string; venue: string; city: string; capacity: number; organizer: string; summary: string; linkedCampaignId?: string }) => UnifiedEventRecord;
   setEventStatus: (eventId: string, status: EventLifecycleStatus) => void;
-  registerForEvent: (input: { eventId: string; participantKey: string; participantName: string; registrationType: EventRegistrationType; companyId?: string; teamOrGroupLabel?: string; consentConfirmed: boolean }) => { ok: boolean; registration?: EventRegistrationRecord; error?: string };
+  registerForEvent: (input: { eventId: string; participantId?: string; participantKey: string; participantName: string; participantCount?: number; registrationType: EventRegistrationType; companyId?: string; teamOrGroupLabel?: string; consentConfirmed: boolean }) => { ok: boolean; registration?: EventRegistrationRecord; error?: string };
+  cancelEventRegistration: (registrationId: string) => { ok: boolean; promotedId?: string };
   checkInRegistration: (registrationId: string) => void;
   pledgeSponsorship: (eventId: string, slotId: string, companyId: string, sponsorName: string) => void;
   createCampaignFromTemplate: (input: { templateCode: string; title: string; city: string; startDate: string; organizer: string; goalSummary: string; resourceNeeds: string[] }) => CommunityCampaign;
@@ -180,7 +186,9 @@ interface Bizbox360ContextValue extends Bizbox360State {
   addContribution: (input: { code: string; campaignId: string; contributorType: 'company' | 'member' | 'club'; contributorId: string; contributorName: string; description: string; quantityLabel: string; estimatedValueVnd: number; isInKind: boolean; evidenceRef: string }) => { ok: boolean; contribution?: ContributionRecord; error?: string };
   advanceContributionStatus: (contributionId: string, nextStatus: ContributionStatus, recipientConfirmed?: boolean) => void;
   submitAwardNomination: (input: { domain: 'business' | 'social_impact'; category: string; nomineeId: string; nomineeName: string; nominatorName: string; evidenceSummary: string; conflictDeclared: boolean }) => { ok: boolean; error?: string };
-  addInterlink: (input: { sourceType: InterlinkEntityType; sourceId: string; sourceLabel: string; targetType: InterlinkEntityType; targetId: string; targetLabel: string; relationType: string; role: string; evidenceRef: string; consent: boolean }) => { ok: boolean; error?: string };
+  addInterlink: (input: { sourceType: InterlinkEntityType; sourceId: string; sourceLabel: string; targetType: InterlinkEntityType; targetId: string; targetLabel: string; relationType: string; role: string; evidenceRef: string; consent: boolean; visibility?: 'public' | 'members' | 'private'; ownerOrgId?: string; knownKeys?: Set<string> }) => { ok: boolean; error?: string };
+  exportBackupJson: () => string;
+  importBackupJson: (raw: string) => { ok: boolean; error?: string };
   resetBizbox360Demo: () => void;
 }
 
@@ -292,10 +300,18 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
   }, [state.rewardCatalog, state.rewardsLedger]);
 
   const runSimulatedAllocation = useCallback((input: { period: string; grossPlatformReceiptVnd: number; excludedSellerProceedsVnd: number; excludedTaxesVnd: number; refundAdjustmentVnd: number }) => {
+    const period = input.period.trim() || 'Kỳ mô phỏng mới';
+    const inCheck = validateRevenueAllocationInput(input);
+    if (!inCheck.ok) return { ok: false, error: inCheck.error };
+    const polCheck = validateFundPolicy(state.fundPolicy);
+    if (!polCheck.ok) return { ok: false, error: polCheck.error };
+    if (hasDuplicateAllocation(state.revenueAllocations, period, state.fundPolicy.version)) {
+      return { ok: false, error: `Kỳ "${period}" với chính sách ${state.fundPolicy.version} đã được phân bổ rồi.` };
+    }
     const calc = computeRevenueAllocations(input, state.fundPolicy);
     const rec: RevenueAllocationRecord = {
       id: `alloc-${String(Date.now()).slice(-5)}`,
-      period: input.period.trim() || 'Kỳ mô phỏng mới',
+      period,
       revenueStreamCode: 'REV01–REV08',
       grossPlatformReceiptVnd: input.grossPlatformReceiptVnd,
       excludedSellerProceedsVnd: input.excludedSellerProceedsVnd,
@@ -314,10 +330,10 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
         const add = calc.allocations.find((a) => a.fundId === f.id)?.amountVnd ?? 0;
         return { ...f, allocatedVnd: f.allocatedVnd + add };
       }),
-      auditEvents: [makeAudit('fund', 'REVENUE_ALLOCATED_SIM', rec.id, `Eligible net: ${calc.eligibleNetRevenueVnd} VND`), ...prev.auditEvents],
+      auditEvents: [makeAudit('fund', 'REVENUE_ALLOCATED_SIM', rec.id, `Eligible net: ${calc.eligibleNetRevenueVnd} VND (reconciled=${calc.reconciledExact})`), ...prev.auditEvents],
     }));
-    return rec;
-  }, [state.fundPolicy]);
+    return { ok: true, record: rec };
+  }, [state.fundPolicy, state.revenueAllocations]);
 
   const submitFundProposal = useCallback((input: { fundId: FundCategoryId; title: string; amountVnd: number; purpose: string; requesterName: string; linkedCampaignId?: string; linkedEventId?: string }) => {
     if (!input.title.trim() || input.amountVnd <= 0) {
@@ -461,22 +477,26 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const registerForEvent = useCallback((input: { eventId: string; participantKey: string; participantName: string; registrationType: EventRegistrationType; companyId?: string; teamOrGroupLabel?: string; consentConfirmed: boolean }) => {
+  const registerForEvent = useCallback((input: { eventId: string; participantId?: string; participantKey: string; participantName: string; participantCount?: number; registrationType: EventRegistrationType; companyId?: string; teamOrGroupLabel?: string; consentConfirmed: boolean }) => {
     if (!input.consentConfirmed) {
       return { ok: false, error: 'Cần xác nhận đồng ý điều khoản tham dự & bảo mật trước khi đăng ký.' };
     }
     if (!input.participantName.trim()) return { ok: false, error: 'Vui lòng nhập tên người/đơn vị tham dự.' };
     const ev = state.events.find((e) => e.id === input.eventId);
     if (!ev) return { ok: false, error: 'Không tìm thấy sự kiện.' };
-    if (isParticipantRegistered(state.eventRegistrations, input.eventId, input.participantKey || input.participantName)) {
-      return { ok: false, error: 'Người/đơn vị này đã đăng ký sự kiện này rồi (ràng buộc duy nhất).' };
+    const stableId = (input.participantId || input.participantKey || input.participantName).trim();
+    if (isParticipantRegistered(state.eventRegistrations, input.eventId, stableId)) {
+      return { ok: false, error: 'Mã định danh này đã đăng ký sự kiện này rồi (ràng buộc duy nhất theo ID).' };
     }
-    const isWaitlist = ev.registeredCount >= ev.capacity;
+    const groupSize = Math.max(1, Math.min(500, Math.round(Number.isFinite(input.participantCount) ? (input.participantCount as number) : 1)));
+    const isWaitlist = ev.registeredCount + groupSize > ev.capacity;
     const reg: EventRegistrationRecord = {
-      id: `reg-${String(Date.now()).slice(-5)}`,
+      id: `reg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
       eventId: ev.id,
-      participantKey: input.participantKey || input.participantName.trim().toLowerCase(),
+      participantId: input.participantId?.trim() || undefined,
+      participantKey: stableId,
       participantName: input.participantName.trim(),
+      participantCount: groupSize,
       registrationType: input.registrationType,
       companyId: input.companyId,
       teamOrGroupLabel: input.teamOrGroupLabel,
@@ -486,35 +506,82 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString().slice(0, 10),
     };
     const newInterlink: InterlinkRecord = {
-      id: `il-${String(Date.now()).slice(-5)}`,
+      id: `il-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
       sourceType: input.companyId && input.registrationType === 'company' ? 'company' : 'member',
-      sourceId: input.companyId && input.registrationType === 'company' ? input.companyId : reg.participantKey,
+      sourceId: input.companyId && input.registrationType === 'company' ? input.companyId : stableId,
       sourceLabel: reg.participantName,
       targetType: 'event',
       targetId: ev.id,
       targetLabel: ev.title,
       relationType: `REGISTERED_${input.registrationType.toUpperCase()}`,
-      role: reg.bibNumber ? `BIB ${reg.bibNumber}` : input.registrationType,
+      role: groupSize > 1 ? `Nhóm ${groupSize} người` : reg.bibNumber ? `BIB ${reg.bibNumber}` : input.registrationType,
+      ownerOrgId: input.companyId,
       status: 'active',
       visibility: 'members',
       consent: true,
       evidenceRef: reg.id,
       createdAt: reg.createdAt,
       updatedAt: reg.createdAt,
+      auditHistory: [{ at: reg.createdAt, actor: reg.participantName, action: 'registered' }],
     };
     setState((prev) => ({
       ...prev,
       eventRegistrations: [reg, ...prev.eventRegistrations],
       events: prev.events.map((e) =>
         e.id === ev.id
-          ? { ...e, registeredCount: isWaitlist ? e.registeredCount : e.registeredCount + 1, waitlistCount: isWaitlist ? e.waitlistCount + 1 : e.waitlistCount }
+          ? {
+              ...e,
+              registeredCount: isWaitlist ? e.registeredCount : e.registeredCount + groupSize,
+              waitlistCount: isWaitlist ? e.waitlistCount + groupSize : e.waitlistCount,
+            }
           : e
       ),
       interlinks: findDuplicateInterlink(prev.interlinks, newInterlink) ? prev.interlinks : [newInterlink, ...prev.interlinks],
-      auditEvents: [makeAudit('event', 'EVENT_REGISTERED', reg.id, `${reg.participantName} -> ${ev.title}`), ...prev.auditEvents],
+      auditEvents: [makeAudit('event', 'EVENT_REGISTERED', reg.id, `${reg.participantName} (x${groupSize}) -> ${ev.title}`), ...prev.auditEvents],
     }));
     return { ok: true, registration: reg };
   }, [state.events, state.eventRegistrations]);
+
+  const cancelEventRegistration = useCallback((registrationId: string) => {
+    const target = state.eventRegistrations.find((r) => r.id === registrationId);
+    if (!target || target.status === 'cancelled') return { ok: false };
+    const freed = target.participantCount || 1;
+    let promotedId: string | undefined;
+
+    setState((prev) => {
+      const ev = prev.events.find((e) => e.id === target.eventId);
+      if (!ev) return prev;
+      let regCount = target.status === 'waitlisted' ? ev.registeredCount : Math.max(0, ev.registeredCount - freed);
+      let waitCount = target.status === 'waitlisted' ? Math.max(0, ev.waitlistCount - freed) : ev.waitlistCount;
+
+      const updatedRegs = prev.eventRegistrations.map((r) =>
+        r.id === registrationId ? { ...r, status: 'cancelled' as const } : r
+      );
+
+      // Promote first fitting waitlisted entry if seats opened
+      if (target.status !== 'waitlisted') {
+        const idx = updatedRegs.findIndex(
+          (r) => r.eventId === ev.id && r.status === 'waitlisted' && regCount + (r.participantCount || 1) <= ev.capacity
+        );
+        if (idx >= 0) {
+          const w = updatedRegs[idx];
+          const wCount = w.participantCount || 1;
+          updatedRegs[idx] = { ...w, status: 'confirmed' };
+          regCount += wCount;
+          waitCount = Math.max(0, waitCount - wCount);
+          promotedId = w.id;
+        }
+      }
+
+      return {
+        ...prev,
+        eventRegistrations: updatedRegs,
+        events: prev.events.map((e) => (e.id === ev.id ? { ...e, registeredCount: regCount, waitlistCount: waitCount } : e)),
+        auditEvents: [makeAudit('event', 'EVENT_REG_CANCELLED', registrationId, `Cancelled ${target.participantName}${promotedId ? ` (promoted ${promotedId})` : ''}`), ...prev.auditEvents],
+      };
+    });
+    return { ok: true, promotedId };
+  }, [state.eventRegistrations]);
 
   const checkInRegistration = useCallback((registrationId: string) => {
     setState((prev) => ({
@@ -745,19 +812,25 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
-  const addInterlink = useCallback((input: { sourceType: InterlinkEntityType; sourceId: string; sourceLabel: string; targetType: InterlinkEntityType; targetId: string; targetLabel: string; relationType: string; role: string; evidenceRef: string; consent: boolean }) => {
+  const addInterlink = useCallback((input: { sourceType: InterlinkEntityType; sourceId: string; sourceLabel: string; targetType: InterlinkEntityType; targetId: string; targetLabel: string; relationType: string; role: string; evidenceRef: string; consent: boolean; visibility?: 'public' | 'members' | 'private'; ownerOrgId?: string; knownKeys?: Set<string> }) => {
     if (!input.consent) return { ok: false, error: 'Cần xác nhận đồng ý (consent) khi tạo liên kết thực thể.' };
+    if (input.knownKeys) {
+      const refCheck = validateInterlinkReferences(`${input.sourceType}:${input.sourceId}`, `${input.targetType}:${input.targetId}`, input.knownKeys);
+      if (!refCheck.ok) return { ok: false, error: refCheck.error };
+    }
     if (findDuplicateInterlink(state.interlinks, input)) {
       return { ok: false, error: 'Liên kết này đã tồn tại trong Interlink Engine.' };
     }
     const today = new Date().toISOString().slice(0, 10);
+    const { knownKeys: _ignoreKeys, ...clean } = input;
     const created: InterlinkRecord = {
-      id: `il-${String(Date.now()).slice(-5)}`,
-      ...input,
+      id: `il-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      ...clean,
       status: 'active',
-      visibility: 'public',
+      visibility: clean.visibility || 'public',
       createdAt: today,
       updatedAt: today,
+      auditHistory: [{ at: today, actor: clean.ownerOrgId || 'Demo User', action: 'created' }],
     };
     setState((prev) => ({
       ...prev,
@@ -766,6 +839,42 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
     }));
     return { ok: true };
   }, [state.interlinks]);
+
+  const exportBackupJson = useCallback(() => {
+    const { storageWarning: _ignore, ...persistable } = state;
+    return JSON.stringify({ ...persistable, exportedAt: new Date().toISOString() }, null, 2);
+  }, [state]);
+
+  const importBackupJson = useCallback((raw: string) => {
+    const check = validateSnapshotEnvelope(raw);
+    if (!check.ok || !check.data) return { ok: false, error: check.error };
+    const init = buildInitialState();
+    const d = check.data;
+    const arr = <T,>(val: unknown, fb: T[]): T[] => (Array.isArray(val) ? (val as T[]) : fb);
+    setState({
+      schemaVersion: BIZBOX_360_SCHEMA_VERSION,
+      trustRecords: arr(d.trustRecords, init.trustRecords),
+      trustAppeals: arr(d.trustAppeals, init.trustAppeals),
+      rewardsLedger: arr(d.rewardsLedger, init.rewardsLedger),
+      rewardCatalog: arr(d.rewardCatalog, init.rewardCatalog),
+      achievements: arr(d.achievements, init.achievements),
+      fundCategories: arr(d.fundCategories, init.fundCategories),
+      fundPolicy: d.fundPolicy && typeof d.fundPolicy === 'object' ? (d.fundPolicy as FundPolicyVersion) : init.fundPolicy,
+      revenueAllocations: arr(d.revenueAllocations, init.revenueAllocations),
+      fundProposals: arr(d.fundProposals, init.fundProposals),
+      supportPrograms: arr(d.supportPrograms, init.supportPrograms),
+      events: arr(d.events, init.events),
+      eventRegistrations: arr(d.eventRegistrations, init.eventRegistrations),
+      campaigns: arr(d.campaigns, init.campaigns),
+      volunteerShifts: arr(d.volunteerShifts, init.volunteerShifts),
+      contributions: arr(d.contributions, init.contributions),
+      awards: arr(d.awards, init.awards),
+      interlinks: arr(d.interlinks, init.interlinks),
+      auditEvents: [makeAudit('governance', 'BACKUP_RESTORED', 'v10', 'Validated snapshot imported into DEMO state'), ...arr(d.auditEvents, init.auditEvents)],
+      storageWarning: null,
+    });
+    return { ok: true };
+  }, []);
 
   const resetBizbox360Demo = useCallback(() => {
     setState(buildInitialState());
@@ -791,6 +900,7 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
       createEvent,
       setEventStatus,
       registerForEvent,
+      cancelEventRegistration,
       checkInRegistration,
       pledgeSponsorship,
       createCampaignFromTemplate,
@@ -800,6 +910,8 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
       advanceContributionStatus,
       submitAwardNomination,
       addInterlink,
+      exportBackupJson,
+      importBackupJson,
       resetBizbox360Demo,
     }),
     [
@@ -816,6 +928,7 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
       createEvent,
       setEventStatus,
       registerForEvent,
+      cancelEventRegistration,
       checkInRegistration,
       pledgeSponsorship,
       createCampaignFromTemplate,
@@ -825,6 +938,8 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
       advanceContributionStatus,
       submitAwardNomination,
       addInterlink,
+      exportBackupJson,
+      importBackupJson,
       resetBizbox360Demo,
     ]
   );

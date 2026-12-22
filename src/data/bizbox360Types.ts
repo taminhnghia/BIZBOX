@@ -251,8 +251,10 @@ export interface UnifiedEventRecord {
 export interface EventRegistrationRecord {
   id: string;
   eventId: string;
-  participantKey: string; // unique constraint (eventId + participantKey)
+  participantId?: string; // V10 stable person/org ID (allows identical display names)
+  participantKey: string; // legacy/fallback unique key (eventId + participantId||participantKey)
   participantName: string;
+  participantCount?: number; // V10 group registration size (>= 1)
   registrationType: EventRegistrationType;
   companyId?: string;
   teamOrGroupLabel?: string;
@@ -392,13 +394,17 @@ export interface InterlinkRecord {
   targetLabel: string;
   relationType: string;
   role: string;
+  ownerOrgId?: string;
   status: 'active' | 'pending' | 'archived';
   visibility: 'public' | 'members' | 'private';
   consent: boolean;
   evidenceRef: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
   createdAt: string;
   updatedAt: string;
   verifiedAt?: string;
+  auditHistory?: { at: string; actor: string; action: string }[];
 }
 
 export interface Bizbox360AuditEvent {

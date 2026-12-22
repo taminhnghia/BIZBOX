@@ -1,17 +1,15 @@
-# BIZBOX V2.0 — Implementation Status
+# BIZBOX 360 V10.0.0 — Implementation Status
 
-## Completed in V2.0 (Phases 07–12)
-- History API URL routing across all 33+ paths with dynamic metadata, breadcrumbs, and 404 page.
-- Vercel serverless API parity (`/api/v1/health`, `/api/v1/integrations/status`, `/api/v1/orders`, `/api/v1/ai/assist`, `/api/[...path].ts`) sharing `/api/_shared/*` with `server.ts`.
-- Honest `LocalDemoAdapter` v2 with `v1` migration, export/import/reset, and explicit non-connected diagnostics.
-- Server-side authoritative pricing validation on `POST /api/v1/orders`.
-- Configurable server-only AI service defaulting safely to deterministic fallback (`AI_ENABLED=false`).
-- Universal search autocomplete with Vietnamese normalization and search history.
-- Smart Basket Optimizer tab inside Cart Drawer.
-- Dedicated shareable detail pages and storefronts (`DetailViews.tsx`), Free Tools Center (`ToolsCenterView.tsx`), Supply/Pricing/Account/Orders/Bookings/Favorites/Messages/Help/Journal/Legal/NotFound (`SecondaryViews.tsx`).
-- Route-level `React.lazy()` code splitting in `src/App.tsx` and vendor chunking in `vite.config.ts`.
-- Demo SEO protection (`public/robots.txt`, dynamic `noindex, nofollow` unless enabled).
-- Automated smoke test script (`scripts/smoke-test.mjs`).
+## Completed in V10.0.0 (Phases 101–120)
+- Critical fixes: hardened `computeRevenueAllocations`, Event Hub unknown-slug `404`, route-prop state sync, stable `participantId` uniqueness, group sizing & waitlist promotion on cancellation, removed hardcoded `'co-ergoviet'` in `EventsHubView`/`CommunityImpactView`/`InterlinkExplorerView`, Interlink reference/privacy/consent enforcement, and CSR CSV formula injection neutralization.
+- Core V10 engines: `identity.ts` (Unified Business Super ID), `dataFoundation.ts` (Schema v10 validator, prototype-safe snapshot import, integrity checker), `workflowEngine.ts` (13 workflows with maker-checker & evidence rules), `integrationGateway.ts` (9 unverified connectors), `revenueEntitlements.ts` (12 commercial streams, anti-double-billing, bucket separation).
+- New V10 UI modules & routes: `/command-center`, `/inbox`, `/activity`, `/tasks`, `/approvals`, `/notifications`, `/search`, `/integrations`, `/entitlements`.
+- `BizboxMap.tsx` marker clustering toggle & accessible list fallback.
+- `AdminView.tsx` upgraded to `Quản trị V10.0` with live integrity check and JSON snapshot backup export/import.
+- Navigation shell updated across desktop 6-pillar dropdowns, mega menu, and mobile drawer; search submit & voice search route to `/search`.
+
+## Completed in V2.0–V9.0 (Preserved)
+- History API URL routing, Vercel serverless `/api/v1/*` parity, authoritative server-side pricing validation on `POST /api/v1/orders`, deterministic AI fallback, Smart Basket Optimizer, Catalog CSV/XLSX import/export, Near Me & One Request, Business Directory/Atlas/Spheres/Power Teams, Trust/Rewards/Fund/Events/Community/Interlink modules.
 
 ## Not Active (By Design in DEMO_MODE)
-- Live PostgreSQL/Supabase persistence, real authentication/RBAC sessions, live payments/settlement/escrow, e-invoicing, external ERP sync, and live public indexing.
+- Live PostgreSQL/Supabase persistence, real authentication/RBAC sessions, live payments/donations/disbursements/reward redemption/event payments, public impact rankings, e-invoicing, external ERP sync (all 9 connectors unverified), and live public indexing.

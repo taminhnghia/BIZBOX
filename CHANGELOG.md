@@ -1,5 +1,14 @@
 # Changelog
 
+## V10.0.0 (BIZBOX 360 — Connected Business Ecosystem & Experience Excellence)
+- Bumped package version to `bizbox-platform@10.0.0` and API health version to `10.0.0-demo` (all 13 commercial flags remain `false`).
+- Fixed critical bugs: fund allocation validation & drift reconciliation (`reconciledExact`), duplicate `(period, policyVersion)` prevention, Event Hub unknown-slug 404 & route state sync, stable `participantId` uniqueness, group registration & waitlist promotion on cancel, removed hardcoded `'co-ergoviet'` org IDs, Interlink reference/privacy/consent enforcement, and CSR CSV formula injection neutralization.
+- Added Unified Business Super ID (`src/lib/identity.ts`), Data Foundation (`src/lib/dataFoundation.ts`) with non-destructive V9→V10 migration (`schemaVersion: 10`), prototype-safe JSON snapshot export/import, and live Admin integrity diagnostics.
+- Added Unified Workflow Engine (`src/lib/workflowEngine.ts`, 13 workflows with maker-checker & evidence rules), Integration Gateway (`src/lib/integrationGateway.ts`, 9 honest unverified connectors), and Revenue & Entitlement Engine (`src/lib/revenueEntitlements.ts`).
+- Added 4 new V10 views & 9 routes: `CommandCenterView` (`/command-center`), `InboxActivityView` (`/inbox`, `/activity`, `/tasks`, `/approvals`, `/notifications`), `SearchResultsView` (`/search`), and `IntegrationsEntitlementsView` (`/integrations`, `/entitlements`).
+- Added grid marker clustering & accessible list fallback to `BizboxMap.tsx`.
+- Expanded `scripts/run-tests.ts`, `scripts/smoke-test.mjs`, and added 9 V10 architecture/release docs.
+
 ## V9.0.0 (BIZBOX 360 — Trust, Rewards, Fund, Events, Community Impact & Interlink)
 - Bumped package version to `bizbox-platform@9.0.0` and API health version to `9.0.0-demo`.
 - Added 5 new disabled commercial flags (`LIVE_DONATIONS`, `LIVE_FUND_DISBURSEMENTS`, `LIVE_REWARD_REDEMPTION`, `LIVE_EVENT_PAYMENTS`, `PUBLIC_IMPACT_RANKINGS`) — 13 total flags defaulting to `false`.

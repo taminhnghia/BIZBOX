@@ -52,16 +52,25 @@ import {
   SEED_TRUST_RECORDS,
 } from '../src/data/bizbox360Seed.ts';
 import {
+  canViewInterlink,
   computeRevenueAllocations,
   computeRewardsBalance,
   computeSocialImpactIndex,
   computeTrustScore,
+  escapeCsvCell,
   findDuplicateContribution,
   findDuplicateInterlink,
   generateCsrReportCsv,
+  hasDuplicateAllocation,
   isParticipantRegistered,
   queryInterlinks,
+  validateInterlinkReferences,
 } from '../src/lib/bizbox360Engine.ts';
+import { SEED_SUPER_PERSONS } from '../src/lib/identity.ts';
+import { validateSnapshotEnvelope } from '../src/lib/dataFoundation.ts';
+import { transitionWorkflow, WORKFLOW_DEFINITIONS } from '../src/lib/workflowEngine.ts';
+import { createIntegrationAdapter, ECOSYSTEM_CONNECTORS } from '../src/lib/integrationGateway.ts';
+import { resolveEffectiveEntitlements, separateFinancialBuckets } from '../src/lib/revenueEntitlements.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -483,6 +492,261 @@ test('Router parses all BIZBOX 360 V9 routes accurately', () => {
   assert.equal(parseRoute('/impact-passport').name, 'impact_passport');
   assert.equal(parseRoute('/csr-report').name, 'csr_report');
   assert.equal(parseRoute('/interlink').name, 'interlink');
+});
+
+// 8. BIZBOX 360 V10.0 Regression & Engine Checks
+test('V10 computeRevenueAllocations rejects invalid/negative/NaN inputs and >100% policy rates', () => {
+  assert.throws(() =>
+    computeRevenueAllocations(
+      {
+        grossPlatformReceiptVnd: Number.NaN,
+        excludedSellerProceedsVnd: 0,
+        excludedTaxesVnd: 0,
+        refundAdjustmentVnd: 0,
+      },
+      SEED_FUND_POLICY
+    )
+  );
+  assert.throws(() =>
+    computeRevenueAllocations(
+      {
+        grossPlatformReceiptVnd: -100,
+        excludedSellerProceedsVnd: 0,
+        excludedTaxesVnd: 0,
+        refundAdjustmentVnd: 0,
+      },
+      SEED_FUND_POLICY
+    )
+  );
+  assert.throws(() =>
+    computeRevenueAllocations(
+      {
+        grossPlatformReceiptVnd: 100_000_000,
+        excludedSellerProceedsVnd: 0,
+        excludedTaxesVnd: 0,
+        refundAdjustmentVnd: 0,
+      },
+      {
+        ...SEED_FUND_POLICY,
+        rates: { F01: 40, F02: 40, F03: 30, F04: 0, F05: 0, F06: 0, F07: 0, F08: 0 },
+      }
+    )
+  );
+  const ok = computeRevenueAllocations(
+    {
+      grossPlatformReceiptVnd: 123_456_789,
+      excludedSellerProceedsVnd: 50_000_000,
+      excludedTaxesVnd: 10_000_000,
+      refundAdjustmentVnd: 3_456_789,
+    },
+    SEED_FUND_POLICY
+  );
+  assert.equal(ok.reconciledExact, true);
+  assert.equal(ok.totalAllocatedVnd + ok.remainingOperatingVnd, ok.eligibleNetRevenueVnd);
+  assert.equal(
+    hasDuplicateAllocation(
+      [
+        {
+          id: 'alloc-1',
+          period: '2026-Q4',
+          revenueStreamCode: 'REV01',
+          policyVersion: 'v1.0',
+          grossPlatformReceiptVnd: 1,
+          excludedSellerProceedsVnd: 0,
+          excludedTaxesVnd: 0,
+          refundAdjustmentVnd: 0,
+          eligibleNetRevenueVnd: 1,
+          allocations: [],
+          status: 'draft',
+          createdAt: '2026-12-22',
+        },
+      ],
+      '2026-q4',
+      'V1.0'
+    ),
+    true
+  );
+});
+
+test('V10 identity disambiguates distinct participantIds with identical display names', () => {
+  const sameNamed = SEED_SUPER_PERSONS.filter((p) => p.fullName === 'Nguyễn Minh Tuấn');
+  assert.equal(sameNamed.length, 2);
+  assert.notEqual(sameNamed[0].personId, sameNamed[1].personId);
+  const regs = [
+    {
+      id: 'reg-a',
+      eventId: 'evt-test',
+      participantId: sameNamed[0].personId,
+      participantKey: sameNamed[0].email,
+      participantName: sameNamed[0].fullName,
+      registrationType: 'individual' as const,
+      status: 'confirmed' as const,
+      consentConfirmed: true,
+      createdAt: '2026-12-22',
+    },
+  ];
+  assert.equal(isParticipantRegistered(regs, 'evt-test', sameNamed[0].personId), true);
+  assert.equal(isParticipantRegistered(regs, 'evt-test', sameNamed[1].personId), false);
+});
+
+test('V10 Interlink validates entity references and enforces visibility & consent privacy', () => {
+  const known = new Set(['company:co-a', 'company:co-b', 'event:ev-1']);
+  assert.equal(validateInterlinkReferences('company:co-a', 'company:co-a', known).ok, false);
+  assert.equal(validateInterlinkReferences('company:co-a', 'event:missing', known).ok, false);
+  assert.equal(validateInterlinkReferences('company:co-a', 'event:ev-1', known).ok, true);
+
+  const privateLink = {
+    id: 'il-priv',
+    sourceType: 'company' as const,
+    sourceId: 'co-a',
+    sourceLabel: 'A',
+    targetType: 'event' as const,
+    targetId: 'ev-1',
+    targetLabel: 'E',
+    relationType: 'SPONSORS',
+    role: 'Sponsor',
+    ownerOrgId: 'co-a',
+    status: 'active' as const,
+    visibility: 'private' as const,
+    evidenceRef: 'ev',
+    consent: true,
+    createdAt: '2026-12-22',
+    updatedAt: '2026-12-22',
+  };
+  assert.equal(canViewInterlink(privateLink, { viewerType: 'public' }), false);
+  assert.equal(canViewInterlink(privateLink, { viewerType: 'member', viewerOrgId: 'co-b' }), false);
+  assert.equal(canViewInterlink(privateLink, { viewerType: 'member', viewerOrgId: 'co-a' }), true);
+  assert.equal(canViewInterlink(privateLink, { viewerType: 'admin' }), true);
+  assert.equal(canViewInterlink({ ...privateLink, consent: false, visibility: 'public' }, { viewerType: 'public' }), false);
+});
+
+test('V10 CSV export neutralizes spreadsheet formula injection payloads', () => {
+  assert.equal(escapeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
+  assert.equal(escapeCsvCell('+1+1'), `"'+1+1"`);
+  assert.equal(escapeCsvCell('-2*3'), `"'-2*3"`);
+  assert.equal(escapeCsvCell('@cmd'), `"'@cmd"`);
+  const csv = generateCsrReportCsv(
+    [
+      {
+        ...SEED_CONTRIBUTIONS[0],
+        description: '=HYPERLINK("http://evil.example","Click")',
+      },
+    ],
+    5,
+    1
+  );
+  assert.ok(csv.includes(`"'=HYPERLINK(""http://evil.example"",""Click"")"`));
+});
+
+test('V10 validateSnapshotEnvelope rejects corrupt JSON, future schema, and strips __proto__', () => {
+  assert.equal(validateSnapshotEnvelope('not-json').ok, false);
+  assert.equal(validateSnapshotEnvelope(JSON.stringify({ schemaVersion: 99 })).ok, false);
+  const safeRes = validateSnapshotEnvelope('{"schemaVersion":10,"__proto__":{"polluted":true},"ok":1}');
+  assert.equal(safeRes.ok, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(safeRes.data!, '__proto__'), false);
+  assert.equal((safeRes.data as { polluted?: boolean }).polluted, undefined);
+});
+
+test('V10 workflow engine defines 13 workflows and enforces maker-checker & evidence rules', () => {
+  assert.equal(Object.keys(WORKFLOW_DEFINITIONS).length, 13);
+  const invalidJump = transitionWorkflow({
+    type: 'fund_proposal',
+    from: 'draft',
+    to: 'completed',
+    actor: 'Checker',
+    role: 'checker',
+  });
+  assert.equal(invalidJump.ok, false);
+
+  const selfApprove = transitionWorkflow({
+    type: 'fund_proposal',
+    from: 'submitted',
+    to: 'approved',
+    actor: 'An Nguyen',
+    requesterActor: 'an nguyen',
+    role: 'checker',
+    evidenceRef: 'DOC-01',
+  });
+  assert.equal(selfApprove.ok, false);
+
+  const noEvidence = transitionWorkflow({
+    type: 'fund_proposal',
+    from: 'submitted',
+    to: 'approved',
+    actor: 'Binh Tran',
+    requesterActor: 'An Nguyen',
+    role: 'checker',
+  });
+  assert.equal(noEvidence.ok, false);
+
+  const valid = transitionWorkflow({
+    type: 'fund_proposal',
+    from: 'submitted',
+    to: 'approved',
+    actor: 'Binh Tran',
+    requesterActor: 'An Nguyen',
+    role: 'checker',
+    evidenceRef: 'DOC-01',
+  });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.state, 'approved');
+  assert.equal(valid.history?.length, 1);
+});
+
+test('V10 integration gateway reports 9 honest unverified connectors', () => {
+  assert.equal(ECOSYSTEM_CONNECTORS.length, 9);
+  for (const def of ECOSYSTEM_CONNECTORS) {
+    assert.equal(def.verifiedConnected, false);
+    assert.equal(def.liveSyncEnabled, false);
+    const adapter = createIntegrationAdapter(def);
+    assert.equal(adapter.testConnection().verifiedConnected, false);
+  }
+});
+
+test('V10 entitlements deduplicate overlapping features and separate financial buckets', () => {
+  const ent = resolveEffectiveEntitlements(['plan-dir-pro', 'plan-seller-pro']);
+  assert.ok(ent.overlappingFeaturesPrevented.includes('showroom_analytics'));
+  assert.ok(ent.overlappingFeaturesPrevented.includes('company_profile'));
+  assert.ok(ent.overlapCreditVnd > 0);
+  assert.equal(ent.netMonthlyVnd, ent.grossMonthlyVnd - ent.overlapCreditVnd);
+  assert.equal(ent.simulatedOnly, true);
+
+  const buckets = separateFinancialBuckets({
+    gmvVnd: 1_000_000_000,
+    platformRevenueVnd: 100_000_000,
+    sellerProceedsVnd: 800_000_000,
+    taxesVnd: 80_000_000,
+    refundsVnd: 10_000_000,
+    restrictedContributionsVnd: 20_000_000,
+    internalFundAllocationVnd: 15_000_000,
+  });
+  assert.equal(buckets.operatingNetVnd, 75_000_000);
+  assert.equal(buckets.nonRevenuePassThroughVnd, 880_000_000);
+  assert.equal(buckets.restrictedTotalVnd, 35_000_000);
+  assert.equal(buckets.balanced, true);
+  assert.throws(() =>
+    separateFinancialBuckets({
+      gmvVnd: -1,
+      platformRevenueVnd: 0,
+      sellerProceedsVnd: 0,
+      taxesVnd: 0,
+      refundsVnd: 0,
+      restrictedContributionsVnd: 0,
+      internalFundAllocationVnd: 0,
+    })
+  );
+});
+
+test('Router parses all BIZBOX 360 V10 routes accurately', () => {
+  assert.equal(parseRoute('/inbox').name, 'inbox');
+  assert.equal(parseRoute('/activity').name, 'activity');
+  assert.equal(parseRoute('/tasks').name, 'tasks');
+  assert.equal(parseRoute('/approvals').name, 'approvals');
+  assert.equal(parseRoute('/notifications').name, 'notifications');
+  assert.equal(parseRoute('/command-center').name, 'command_center');
+  assert.equal(parseRoute('/search').name, 'search');
+  assert.equal(parseRoute('/integrations').name, 'integrations');
+  assert.equal(parseRoute('/entitlements').name, 'entitlements');
 });
 
 console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);

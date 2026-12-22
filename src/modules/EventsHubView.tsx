@@ -1,8 +1,9 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Calendar,
   CheckCircle2,
+  GitFork,
   MapPin,
   Plus,
   QrCode,
@@ -10,10 +11,12 @@ import {
   Sparkles,
   Trophy,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useBizbox360 } from '../context/Bizbox360Context';
 import { QrCodeSvg } from '../components/QrCodeSvg';
+import { queryInterlinks } from '../lib/bizbox360Engine';
 import type { EventRegistrationType, UnifiedEventKind } from '../data/bizbox360Types';
 
 const BizboxMap = lazy(() =>
@@ -23,13 +26,15 @@ const BizboxMap = lazy(() =>
 export type EventsTab = 'list' | 'calendar' | 'map' | 'studio' | 'mega_day' | 'awards' | 'analytics';
 
 export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: EventsTab; slug?: string }) {
-  const { navigate, toast } = useApp();
+  const { navigate, toast, activeOrg, activeRole } = useApp();
   const {
     events,
     eventRegistrations,
     awards,
+    interlinks,
     createEvent,
     registerForEvent,
+    cancelEventRegistration,
     checkInRegistration,
     pledgeSponsorship,
     submitAwardNomination,
@@ -37,11 +42,27 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
 
   const [tab, setTab] = useState<EventsTab>(initialTab);
   const [selectedEventId, setSelectedEventId] = useState<string>(
-    () => (slug ? events.find((e) => e.slug === slug)?.id : events[0]?.id) || events[0]?.id || ''
+    () => (slug ? events.find((e) => e.slug === slug)?.id || '' : events[0]?.id || '')
   );
 
-  // Registration form state
+  // V10 Phase 102 Fix: Sync tab & selected event when route props change
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (slug) {
+      const matched = events.find((e) => e.slug === slug);
+      setSelectedEventId(matched ? matched.id : '');
+    } else if (!selectedEventId && events[0]) {
+      setSelectedEventId(events[0].id);
+    }
+  }, [slug, events, selectedEventId]);
+
+  // Registration form state — V10 uses stable participantId & group participantCount
+  const [regParticipantId, setRegParticipantId] = useState('per-minhtuan');
   const [regName, setRegName] = useState('');
+  const [regCount, setRegCount] = useState(1);
   const [regType, setRegType] = useState<EventRegistrationType>('individual');
   const [regConsent, setRegConsent] = useState(false);
 
@@ -55,24 +76,38 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
 
   // Award nomination form
   const [nomCategory, setNomCategory] = useState('Business for Good');
-  const [nomName, setNomName] = useState('ErgoViet Pro');
+  const [nomName, setNomName] = useState(activeOrg.name);
   const [nomEvidence, setNomEvidence] = useState('');
   const [nomConflict, setNomConflict] = useState(false);
 
+  // V10 Phase 102 Fix: Do NOT silently fall back to events[0] for unknown slug
+  const unknownSlug = Boolean(slug && !events.some((e) => e.slug === slug));
+
   const selectedEvent = useMemo(
-    () => (slug ? events.find((e) => e.slug === slug) : events.find((e) => e.id === selectedEventId)) || events[0],
+    () => (slug ? events.find((e) => e.slug === slug) : events.find((e) => e.id === selectedEventId) || events[0]),
     [events, slug, selectedEventId]
   );
+
+  const eventInterlinks = useMemo(() => {
+    if (!selectedEvent) return [];
+    return queryInterlinks(interlinks, 'event', selectedEvent.id, {
+      viewerType: activeRole === 'platform_admin' || activeRole === 'super_admin' ? 'admin' : 'member',
+      viewerOrgId: activeOrg.id,
+    }).all;
+  }, [interlinks, selectedEvent, activeRole, activeOrg.id]);
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEvent) return;
+    const stableId = regParticipantId.trim() || `${activeOrg.id}-${Date.now().toString(36)}`;
     const res = registerForEvent({
       eventId: selectedEvent.id,
-      participantKey: regName.trim().toLowerCase(),
+      participantId: stableId,
+      participantKey: stableId,
       participantName: regName,
+      participantCount: regCount,
       registrationType: regType,
-      companyId: regType === 'company' || regType === 'employee' ? 'co-ergoviet' : undefined,
+      companyId: regType === 'company' || regType === 'employee' || regType === 'sponsor' ? activeOrg.id : undefined,
       consentConfirmed: regConsent,
     });
     if (!res.ok) {
@@ -80,10 +115,11 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
       return;
     }
     toast(
-      `Đăng ký ${res.registration?.status === 'waitlisted' ? 'danh sách chờ' : 'thành công'}${res.registration?.bibNumber ? ` · BIB ${res.registration.bibNumber}` : ''}`,
+      `Đăng ký ${res.registration?.status === 'waitlisted' ? 'danh sách chờ' : 'thành công'} (x${res.registration?.participantCount || 1})${res.registration?.bibNumber ? ` · BIB ${res.registration.bibNumber}` : ''}`,
       'success'
     );
     setRegName('');
+    setRegCount(1);
     setRegConsent(false);
   };
 
@@ -113,11 +149,24 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
   const totalCap = events.reduce((s, e) => s + e.capacity, 0);
   const megaDayEvent = events.find((e) => e.kind === 'mega_day') || events[0];
 
+  if (unknownSlug) {
+    return (
+      <div className="max-w-[760px] mx-auto px-4 py-20 text-center space-y-4">
+        <p className="text-xs font-mono font-bold text-[#FF7500]">404 · EVENT NOT FOUND</p>
+        <h1 className="text-2xl font-bold text-[#101828]">Không tìm thấy sự kiện "{slug}"</h1>
+        <p className="text-sm text-[#475467]">Sự kiện có thể đã đổi đường dẫn hoặc chưa được xuất bản trong hệ thống Canonical Event Engine.</p>
+        <button type="button" onClick={() => navigate('/events')} className="h-10 px-5 bg-[#155EEF] text-white text-xs font-semibold rounded-md cursor-pointer">
+          Quay lại danh sách sự kiện
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
-          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 Unified Event Engine · V9.0</p>
+          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 Unified Event Engine · V10.0</p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">Sự kiện Doanh nghiệp, Thể thao, Mega Day & Giải thưởng</h1>
           <p className="text-sm text-[#475467]">
             Một thực thể sự kiện duy nhất cho giao thương, triển lãm, hội thảo, chạy bộ, thể thao, gia đình và hiến máu. Không lưu trữ hồ sơ y tế, không cá cược và không bán giải thưởng.
@@ -241,8 +290,8 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
                       <button
                         type="button"
                         onClick={() => {
-                          pledgeSponsorship(selectedEvent.id, sl.id, 'co-ergoviet', 'ErgoViet Pro');
-                          toast('Đã ghi nhận cam kết tài trợ DEMO (đã đồng bộ sang Interlink Engine).', 'success');
+                          pledgeSponsorship(selectedEvent.id, sl.id, activeOrg.id, activeOrg.name);
+                          toast(`Đã ghi nhận cam kết tài trợ DEMO cho ${activeOrg.name} (đã đồng bộ sang Interlink Engine).`, 'success');
                         }}
                         className="h-8 px-3 bg-[#FF7500] text-white font-semibold rounded cursor-pointer"
                       >
@@ -254,16 +303,22 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
               </div>
             )}
 
-            {/* 8-type Registration Form */}
+            {/* 8-type Registration Form — V10 stable participant ID & group capacity */}
             <form onSubmit={handleRegister} className="p-4 bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg space-y-3">
               <p className="font-bold text-[#101828] flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#155EEF]" /> Đăng ký tham dự (8 loại · Chống trùng lặp)
+                <Users className="w-4 h-4 text-[#155EEF]" /> Đăng ký tham dự (Theo ID ổn định · Hỗ trợ nhóm)
               </p>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
+                  value={regParticipantId}
+                  onChange={(e) => setRegParticipantId(e.target.value)}
+                  placeholder="Mã định danh (Person/Org ID) *"
+                  className="h-9 px-3 border border-[#D0D5DD] rounded bg-white font-mono"
+                />
+                <input
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
-                  placeholder="Tên cá nhân / DN / Đội nhóm *"
+                  placeholder="Tên hiển thị (cho phép trùng tên khác ID) *"
                   className="h-9 px-3 border border-[#D0D5DD] rounded bg-white"
                 />
                 <select
@@ -275,34 +330,80 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
                     <option key={rt} value={rt}>{rt}</option>
                   ))}
                 </select>
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={regCount}
+                  onChange={(e) => setRegCount(Math.max(1, Number(e.target.value) || 1))}
+                  placeholder="Số người tham dự"
+                  className="h-9 px-3 border border-[#D0D5DD] rounded bg-white font-mono"
+                />
               </div>
               <label className="flex items-start gap-2 cursor-pointer">
                 <input type="checkbox" checked={regConsent} onChange={(e) => setRegConsent(e.target.checked)} className="mt-0.5 accent-[#155EEF]" />
-                <span>Tôi đồng ý quy định tham dự, an toàn và bảo mật của sự kiện DEMO.</span>
+                <span>Tôi đồng ý quy định tham dự, an toàn và bảo mật của sự kiện DEMO (Tổ chức: {activeOrg.name}).</span>
               </label>
               <button type="submit" className="h-9 px-4 bg-[#155EEF] text-white font-semibold rounded cursor-pointer">
                 Xác nhận đăng ký
               </button>
             </form>
 
-            {/* Registrations Check-in */}
+            {/* Registrations Check-in & Waitlist Cancel/Promote */}
             <div className="space-y-1.5">
-              <p className="font-bold text-[#101828] flex items-center gap-1.5"><QrCode className="w-4 h-4 text-[#155EEF]" /> Danh sách Check-in sự kiện</p>
+              <p className="font-bold text-[#101828] flex items-center gap-1.5"><QrCode className="w-4 h-4 text-[#155EEF]" /> Danh sách Check-in & Hủy/Nâng hạng chờ</p>
               {eventRegistrations.filter((r) => r.eventId === selectedEvent.id).length === 0 ? (
                 <p className="text-[#667085]">Chưa có lượt đăng ký mới trong phiên này.</p>
               ) : (
                 eventRegistrations
                   .filter((r) => r.eventId === selectedEvent.id)
                   .map((r) => (
-                    <div key={r.id} className="p-2.5 border border-[#E4E7EC] rounded flex items-center justify-between gap-2">
-                      <span><strong>{r.participantName}</strong> ({r.registrationType}){r.bibNumber ? ` · BIB ${r.bibNumber}` : ''}</span>
-                      {r.status === 'checked_in' ? (
-                        <span className="text-[#067647] font-semibold inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Đã check-in</span>
-                      ) : (
-                        <button type="button" onClick={() => checkInRegistration(r.id)} className="h-7 px-2.5 bg-[#101828] text-white rounded text-[11px] cursor-pointer">Check-in QR</button>
-                      )}
+                    <div key={r.id} className="p-2.5 border border-[#E4E7EC] rounded flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong>{r.participantName}</strong>{' '}
+                        <span className="font-mono text-[10px] text-[#667085]">({r.participantId || r.participantKey})</span> · {r.registrationType} x{r.participantCount || 1}
+                        {r.bibNumber ? ` · BIB ${r.bibNumber}` : ''} · <strong className="uppercase text-[10px]">{r.status}</strong>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {r.status === 'checked_in' ? (
+                          <span className="text-[#067647] font-semibold inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Đã check-in</span>
+                        ) : r.status === 'confirmed' ? (
+                          <button type="button" onClick={() => checkInRegistration(r.id)} className="h-7 px-2.5 bg-[#101828] text-white rounded text-[11px] cursor-pointer">Check-in QR</button>
+                        ) : null}
+                        {r.status !== 'cancelled' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = cancelEventRegistration(r.id);
+                              toast(res.promotedId ? `Đã hủy và tự động nâng hạng chờ (${res.promotedId}).` : 'Đã hủy đăng ký.', 'info');
+                            }}
+                            className="h-7 px-2 border border-[#D0D5DD] text-[#B42318] rounded text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <XCircle className="w-3 h-3" /> Hủy
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))
+              )}
+            </div>
+
+            {/* Contextual Interlink Panel (Phase 106) */}
+            <div className="space-y-1.5 pt-2 border-t border-[#E4E7EC]">
+              <p className="font-bold text-[#101828] flex items-center gap-1.5">
+                <GitFork className="w-3.5 h-3.5 text-[#155EEF]" /> Liên kết hệ sinh thái được phép xem ({eventInterlinks.length})
+              </p>
+              {eventInterlinks.length === 0 ? (
+                <p className="text-[#667085]">Chưa có liên kết công khai/thành viên cho sự kiện này.</p>
+              ) : (
+                <div className="space-y-1">
+                  {eventInterlinks.slice(0, 5).map((il) => (
+                    <div key={il.id} className="px-2.5 py-1.5 bg-[#F5F7FA] border border-[#E4E7EC] rounded flex justify-between gap-2 text-[11px]">
+                      <span>{il.sourceLabel} → {il.targetLabel}</span>
+                      <span className="font-mono text-[#155EEF]">{il.relationType}</span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -414,9 +515,9 @@ export function EventsHubView({ initialTab = 'list', slug }: { initialTab?: Even
               const res = submitAwardNomination({
                 domain: 'social_impact',
                 category: nomCategory,
-                nomineeId: 'co-ergoviet',
+                nomineeId: activeOrg.id,
                 nomineeName: nomName,
-                nominatorName: 'Thành viên DEMO',
+                nominatorName: `Đại diện ${activeOrg.name}`,
                 evidenceSummary: nomEvidence || 'Hồ sơ đóng góp đã xác minh DEMO.',
                 conflictDeclared: nomConflict,
               });

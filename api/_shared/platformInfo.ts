@@ -17,7 +17,7 @@ export function getHealthPayload() {
   return {
     status: 'ok',
     service: 'BIZBOX API v1',
-    version: '9.0.0-demo',
+    version: '10.0.0-demo',
     mode,
     databaseConnected: false,
     databaseConfigured: dbConfigured,
