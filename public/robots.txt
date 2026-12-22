@@ -1,0 +1,3 @@
+# BIZBOX DEMO_MODE — Prevent indexing of synthetic demo listings as real commercial offers
+User-agent: *
+Disallow: /

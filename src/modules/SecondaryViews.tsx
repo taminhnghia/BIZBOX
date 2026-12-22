@@ -1,0 +1,431 @@
+import { useState } from 'react';
+import { Download, RotateCcw, Upload, Repeat, Users, ShieldCheck } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { FAQ_ITEMS, SEED_SUBSCRIPTION_PLANS, USER_ROLES } from '../data/seed';
+import { JOURNAL_ARTICLES } from '../lib/search';
+import { getConnectionDiagnostics } from '../lib/db/adapter';
+import { formatDateVN, formatVND } from '../lib/tokens';
+
+export function SupplyView() {
+  const { groupBuys, joinGroupBuy, recurring, toggleRecurringStatus, adjustRecurringQty, catalog, addToCart } = useApp();
+  const reorderCandidates = catalog.products.filter((p) => p.isRecurringEligible);
+
+  return (
+    <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+        <h1 className="text-2xl font-bold text-[#101828]">Cung ứng định kỳ, Mua chung & Smart Reorder</h1>
+        <p className="text-sm text-[#475467] mt-1">
+          Lập lịch giao vật tư tiêu hao tự động, tham gia mua chung theo tòa nhà (xuất hóa đơn VAT riêng từng DN) và đề xuất đặt lại có phê duyệt.
+        </p>
+      </div>
+
+      <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
+        <h2 className="text-base font-bold text-[#101828]">Đề xuất đặt lại (Smart Reorder — Cần phê duyệt trước khi tạo đơn)</h2>
+        <div className="grid md:grid-cols-3 gap-4">
+          {reorderCandidates.map((p) => {
+            const offer = p.offers[0];
+            return (
+              <div key={p.id} className="p-4 border border-[#E4E7EC] rounded-lg space-y-2 text-xs">
+                <p className="font-bold text-[#101828]">{p.name}</p>
+                <p className="text-[#667085]">Gợi ý chu kỳ: 30 ngày · Số lượng đề xuất: {Math.max(5, offer.moq)} {p.unit}</p>
+                <p className="font-mono font-bold text-[#155EEF]">{formatVND(offer.unitPriceVnd * Math.max(5, offer.moq))}</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    addToCart({
+                      offerId: offer.id,
+                      productId: p.id,
+                      productName: p.name,
+                      sellerId: offer.sellerId,
+                      sellerName: 'Nhà bán mặc định',
+                      channel: offer.channel,
+                      unitPriceVnd: offer.unitPriceVnd,
+                      qty: Math.max(5, offer.moq),
+                      moq: offer.moq,
+                      deliveryFeeVnd: offer.deliveryFeeVnd,
+                      invoiceIssuer: offer.invoiceIssuer,
+                      warrantyProvider: offer.warrantyProvider,
+                    })
+                  }
+                  className="h-8 px-3 bg-[#155EEF] text-white rounded font-medium cursor-pointer"
+                >
+                  Duyệt & Thêm vào giỏ
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
+          <h2 className="text-base font-bold text-[#101828] flex items-center gap-2"><Users className="w-4 h-4 text-[#155EEF]" /> Mua chung theo tòa nhà</h2>
+          {groupBuys.map((gb) => {
+            const pct = Math.min(100, Math.round((gb.currentUnits / gb.targetUnits) * 100));
+            return (
+              <div key={gb.id} className="p-4 bg-[#F5F7FA] border border-[#E4E7EC] rounded space-y-2 text-xs">
+                <p className="font-bold text-[#101828]">{gb.title}</p>
+                <p className="text-[#667085]">{gb.building} · Bạn đã đăng ký: {gb.joinedUnits} đơn vị</p>
+                <div className="h-2 bg-[#E4E7EC] rounded overflow-hidden"><div className="h-full bg-[#155EEF]" style={{ width: `${pct}%` }} /></div>
+                <div className="flex justify-between items-center">
+                  <span className="font-mono tabular-nums">{gb.currentUnits}/{gb.targetUnits} ({pct}%)</span>
+                  <button type="button" onClick={() => joinGroupBuy(gb.id, 10)} className="h-7 px-3 bg-[#101828] text-white rounded text-[11px] cursor-pointer">+10 đơn vị</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
+          <h2 className="text-base font-bold text-[#101828] flex items-center gap-2"><Repeat className="w-4 h-4 text-[#FF7500]" /> Hợp đồng cung ứng định kỳ</h2>
+          <div className="divide-y divide-[#E4E7EC]">
+            {recurring.map((r) => (
+              <div key={r.id} className="py-3 text-xs space-y-2">
+                <div className="flex justify-between">
+                  <div>
+                    <p className="font-semibold text-[#101828]">{r.title}</p>
+                    <p className="text-[#667085]">{r.supplierName} · {r.cadence} · Giao kế: {r.nextDelivery}</p>
+                  </div>
+                  <span className="font-semibold text-[#155EEF]">{r.status}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="font-mono font-bold">{formatVND(r.estimatedVnd)}</span>
+                  <div className="flex gap-1.5">
+                    <button type="button" onClick={() => adjustRecurringQty(r.id, -0.5)} className="h-7 px-2 border border-[#D0D5DD] rounded cursor-pointer">-SL</button>
+                    <button type="button" onClick={() => adjustRecurringQty(r.id, 0.5)} className="h-7 px-2 border border-[#D0D5DD] rounded cursor-pointer">+SL</button>
+                    <button type="button" onClick={() => toggleRecurringStatus(r.id)} className="h-7 px-3 border border-[#D0D5DD] rounded cursor-pointer">{r.status === 'active' ? 'Tạm dừng' : 'Kích hoạt'}</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PricingView() {
+  const { toast } = useApp();
+  const [audience, setAudience] = useState<'business' | 'supplier' | 'ai'>('business');
+  const plans = SEED_SUBSCRIPTION_PLANS.filter((p) => p.audience === audience);
+
+  return (
+    <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[#101828]">Bảng giá & Chính sách Phí (DEMO)</h1>
+          <p className="text-sm text-[#475467] mt-1">Gói thuê bao trả phí không tự động cấp tích xác thực chính hãng trên BIZBOX Mall.</p>
+        </div>
+        <div className="flex gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
+          {[{ id: 'business', label: 'Doanh nghiệp' }, { id: 'supplier', label: 'Nhà cung cấp' }, { id: 'ai', label: 'Gói AI' }].map((t) => (
+            <button key={t.id} type="button" onClick={() => setAudience(t.id as typeof audience)} className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer ${audience === t.id ? 'bg-white text-[#101828] shadow-xs' : 'text-[#667085]'}`}>{t.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className={`grid sm:grid-cols-2 ${plans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
+        {plans.map((p) => (
+          <div key={p.id} className={`bg-white border rounded-lg p-5 flex flex-col ${p.recommended ? 'border-[#155EEF]' : 'border-[#E4E7EC]'}`}>
+            <h2 className="text-sm font-bold text-[#101828]">{p.name}</h2>
+            <p className="text-xl font-bold font-mono tabular-nums mt-3">{p.fromPrice ? 'Từ ' : ''}{formatVND(p.monthlyPriceVnd)}<span className="text-xs font-sans font-normal text-[#667085]">/tháng</span></p>
+            <ul className="mt-4 space-y-2 text-xs text-[#475467] flex-1">{p.limits.map((l) => <li key={l}>· {l}</li>)}</ul>
+            <button type="button" onClick={() => toast(`Đã chọn gói ${p.name} ở chế độ DEMO (không thu phí).`, 'info')} className="mt-5 h-9 bg-[#155EEF] text-white text-xs font-semibold rounded cursor-pointer">Đăng ký mô phỏng</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function AccountDataView() {
+  const { activeOrg, activeRole, setActiveRole, exportDemoData, importDemoData, resetDemoData, toast } = useApp();
+  const [importText, setImportText] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const diag = getConnectionDiagnostics();
+
+  const handleExport = () => {
+    const json = exportDemoData();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bizbox-demo-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Đã xuất bản sao lưu dữ liệu DEMO (.json)', 'success');
+  };
+
+  return (
+    <div className="max-w-[1000px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-2">
+        <h1 className="text-2xl font-bold text-[#101828]">Tài khoản, Chuyển vai trò & Quản lý dữ liệu DEMO</h1>
+        <p className="text-sm text-[#475467]">{activeOrg.name} · MST {activeOrg.taxCode}</p>
+      </div>
+
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 text-xs">
+        <h2 className="text-sm font-bold text-[#101828]">Trạng thái kết nối dữ liệu (Diagnostics)</h2>
+        <div className="grid sm:grid-cols-2 gap-3 bg-[#F5F7FA] p-4 rounded border border-[#E4E7EC] font-mono">
+          <p>requestedMode: {diag.requestedMode}</p>
+          <p>effectiveMode: {diag.effectiveMode}</p>
+          <p>engine: {diag.engine}</p>
+          <p>databaseConnected: {String(diag.databaseConnected)}</p>
+          <p>schemaVersion: v{diag.schemaVersion}</p>
+          <p>timezone: {diag.timezone}</p>
+        </div>
+        {diag.warning && <p className="text-[#B54708] font-medium">{diag.warning}</p>}
+      </div>
+
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 text-xs">
+        <label className="block font-bold text-[#101828]">Chuyển đổi vai trò DEMO (25 vai trò)</label>
+        <select value={activeRole} onChange={(e) => setActiveRole(e.target.value as typeof activeRole)} className="w-full max-w-md h-9 px-3 border border-[#D0D5DD] rounded bg-white">
+          {USER_ROLES.map((r) => <option key={r.id} value={r.id}>[{r.group}] {r.label}</option>)}
+        </select>
+      </div>
+
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4 text-xs">
+        <h2 className="text-sm font-bold text-[#101828]">Sao lưu, Khôi phục & Đặt lại dữ liệu DEMO</h2>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={handleExport} className="h-9 px-4 bg-[#155EEF] text-white rounded font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+            <Download className="w-3.5 h-3.5" /> Xuất JSON
+          </button>
+          <button type="button" onClick={() => setConfirmReset(true)} className="h-9 px-4 border border-[#FECACA] text-[#B42318] rounded font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+            <RotateCcw className="w-3.5 h-3.5" /> Đặt lại toàn bộ DEMO
+          </button>
+        </div>
+        {confirmReset && (
+          <div className="p-4 bg-[#FFF4E5] border border-[#FDB022] rounded flex flex-wrap items-center justify-between gap-3">
+            <span className="font-medium text-[#7A2E0E]">Xác nhận xóa toàn bộ dữ liệu demo đã tạo trên trình duyệt?</span>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setConfirmReset(false)} className="h-8 px-3 border border-[#D0D5DD] bg-white rounded cursor-pointer">Hủy</button>
+              <button type="button" onClick={() => { resetDemoData(); setConfirmReset(false); }} className="h-8 px-3 bg-[#B42318] text-white rounded cursor-pointer">Xác nhận đặt lại</button>
+            </div>
+          </div>
+        )}
+        <div className="space-y-2 pt-2 border-t border-[#E4E7EC]">
+          <textarea rows={3} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Dán nội dung snapshot JSON vào đây để khôi phục..." className="w-full p-2.5 font-mono border border-[#D0D5DD] rounded bg-[#F5F7FA]" />
+          <button type="button" onClick={() => { if (importText.trim()) importDemoData(importText); }} className="h-9 px-4 bg-[#101828] text-white rounded font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+            <Upload className="w-3.5 h-3.5" /> Nhập JSON Snapshot
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function OrdersPageView() {
+  const { orders, transitionSubOrderStatus, navigate } = useApp();
+  return (
+    <div className="max-w-[1100px] mx-auto px-4 lg:px-6 py-8 space-y-5 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+        <h1 className="text-2xl font-bold text-[#101828]">Quản lý Đơn hàng (Parent & Sub-orders)</h1>
+        <p className="text-sm text-[#475467] mt-1">Theo dõi đơn mẫu tách theo từng nhà bán, phê duyệt, giao hàng, đổi trả và hủy đơn con.</p>
+      </div>
+      {orders.length === 0 ? (
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-12 text-center space-y-3">
+          <p className="text-sm font-semibold">Chưa có đơn hàng mẫu nào</p>
+          <button type="button" onClick={() => navigate('/shopping')} className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded cursor-pointer">Khám phá sản phẩm</button>
+        </div>
+      ) : (
+        orders.map((order) => (
+          <div key={order.id} className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 text-xs">
+            <div className="flex flex-wrap justify-between gap-2">
+              <div>
+                <p className="font-mono font-bold text-sm text-[#101828]">{order.id}</p>
+                <p className="text-[#667085]">{formatDateVN(order.createdAt)} · {order.invoiceCompany}</p>
+              </div>
+              <div className="text-right">
+                <p className="font-mono font-bold text-sm">{formatVND(order.totalGmvVnd + order.totalDeliveryVnd)}</p>
+                <p className="text-[#667085]">Idempotency: {order.idempotencyKey}</p>
+              </div>
+            </div>
+            <div className="divide-y divide-[#E4E7EC] border-t border-[#E4E7EC]">
+              {order.subOrders.map((sub) => (
+                <div key={sub.id} className="pt-3 pb-1 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-[#101828]">{sub.sellerName} ({sub.id})</p>
+                    <p className="text-[#155EEF] font-medium">Trạng thái: {sub.status}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {sub.status === 'pending_approval' && (
+                      <button type="button" onClick={() => transitionSubOrderStatus(order.id, sub.id, 'confirmed')} className="h-7 px-3 bg-[#155EEF] text-white rounded cursor-pointer">Phê duyệt</button>
+                    )}
+                    {sub.status === 'confirmed' && (
+                      <button type="button" onClick={() => transitionSubOrderStatus(order.id, sub.id, 'shipping')} className="h-7 px-3 border border-[#D0D5DD] rounded cursor-pointer">Giao hàng</button>
+                    )}
+                    {sub.status === 'shipping' && (
+                      <button type="button" onClick={() => transitionSubOrderStatus(order.id, sub.id, 'delivered')} className="h-7 px-3 border border-[#D0D5DD] rounded cursor-pointer">Đã nhận</button>
+                    )}
+                    {!['cancelled', 'disputed'].includes(sub.status) && (
+                      <button type="button" onClick={() => transitionSubOrderStatus(order.id, sub.id, 'cancelled')} className="h-7 px-3 text-[#B42318] border border-[#FECACA] rounded cursor-pointer">Hủy đơn con</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+export function BookingsPageView() {
+  const { bookings, rentalOrders, viewings } = useApp();
+  return (
+    <div className="max-w-[1100px] mx-auto px-4 lg:px-6 py-8 space-y-5 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+        <h1 className="text-2xl font-bold text-[#101828]">Lịch đặt Dịch vụ, Thuê thiết bị & Xem mặt bằng</h1>
+      </div>
+      <div className="space-y-3 text-xs">
+        {bookings.map((b) => (
+          <div key={b.id} className="bg-white border border-[#E4E7EC] rounded-lg p-4">
+            <p className="font-bold text-[#101828]">{b.id} · {b.providerName}</p>
+            <p className="text-[#475467]">{b.services.map((s) => s.name).join(', ')} · {b.scheduledDate}</p>
+          </div>
+        ))}
+        {rentalOrders.map((r) => (
+          <div key={r.id} className="bg-white border border-[#E4E7EC] rounded-lg p-4">
+            <p className="font-bold text-[#101828]">{r.id} · {r.equipmentName}</p>
+            <p className="text-[#475467]">{r.qty} bộ × {r.months} tháng · Cọc {formatVND(r.depositVnd)}</p>
+          </div>
+        ))}
+        {viewings.map((v) => (
+          <div key={v.id} className="bg-white border border-[#E4E7EC] rounded-lg p-4">
+            <p className="font-bold text-[#101828]">{v.id} · Xem mặt bằng: {v.listingTitle}</p>
+            <p className="text-[#475467]">Ngày: {v.date}</p>
+          </div>
+        ))}
+        {bookings.length + rentalOrders.length + viewings.length === 0 && (
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-12 text-center text-[#667085]">Chưa có lịch hẹn nào trong phiên demo.</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function FavoritesPageView() {
+  const { favorites, recentlyViewed, catalog, toggleFavorite, navigate } = useApp();
+  const favItems = catalog.products.filter((p) => favorites.includes(p.id));
+  const recentItems = recentlyViewed
+    .map((id) => catalog.products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+  return (
+    <div className="max-w-[1200px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <h1 className="text-2xl font-bold text-[#101828]">Sản phẩm đã lưu & Xem gần đây</h1>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {favItems.map((p) => (
+          <div key={p.id} className="bg-white border border-[#E4E7EC] rounded-lg p-4 space-y-2 text-xs">
+            <p className="font-bold text-[#101828]">{p.name}</p>
+            <p className="text-[#667085]">{p.category}</p>
+            <div className="flex justify-between pt-2">
+              <button type="button" onClick={() => navigate(`/product/${p.slug}`)} className="text-[#155EEF] font-semibold cursor-pointer">Xem</button>
+              <button type="button" onClick={() => toggleFavorite(p.id)} className="text-[#B42318] cursor-pointer">Bỏ lưu</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {recentItems.length > 0 && (
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3">
+          <h2 className="text-base font-bold text-[#101828]">Đã xem gần đây</h2>
+          <div className="flex flex-wrap gap-2">
+            {recentItems.map((p) => (
+              <button key={p.id} type="button" onClick={() => navigate(`/product/${p.slug}`)} className="px-3 py-1.5 text-xs bg-[#F5F7FA] border border-[#E4E7EC] rounded hover:border-[#155EEF] cursor-pointer">
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MessagesPageView() {
+  const { notifications, markAllNotificationsRead } = useApp();
+  return (
+    <div className="max-w-[900px] mx-auto px-4 lg:px-6 py-8 space-y-5 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex items-center justify-between">
+        <h1 className="text-xl font-bold text-[#101828]">Tin nhắn & Thông báo hệ thống</h1>
+        <button type="button" onClick={markAllNotificationsRead} className="text-xs font-semibold text-[#155EEF] hover:underline cursor-pointer">Đánh dấu đã đọc</button>
+      </div>
+      <div className="bg-white border border-[#E4E7EC] rounded-lg divide-y divide-[#E4E7EC]">
+        {notifications.map((n) => (
+          <div key={n.id} className="p-4 text-xs">
+            <p className="font-semibold text-[#101828]">{n.title}</p>
+            <p className="text-[#667085] mt-1">{n.time}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function HelpPageView() {
+  return (
+    <div className="max-w-[900px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+        <h1 className="text-2xl font-bold text-[#101828]">Trung tâm Hỗ trợ & Câu hỏi thường gặp</h1>
+      </div>
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 divide-y divide-[#E4E7EC]">
+        {FAQ_ITEMS.map((item) => (
+          <div key={item.q} className="py-4 space-y-1.5">
+            <h2 className="text-sm font-bold text-[#101828]">{item.q}</h2>
+            <p className="text-xs text-[#475467] leading-relaxed">{item.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function JournalPageView() {
+  return (
+    <div className="max-w-[1000px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+        <h1 className="text-2xl font-bold text-[#101828]">BIZBOX Journal — Tri thức Thu mua & Vận hành</h1>
+      </div>
+      <div className="space-y-4">
+        {JOURNAL_ARTICLES.map((art) => (
+          <article key={art.slug} className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-2">
+            <p className="text-[11px] text-[#155EEF] font-medium">{art.category} · {art.date} · {art.readTime}</p>
+            <h2 className="text-lg font-bold text-[#101828]">{art.title}</h2>
+            <p className="text-xs font-medium text-[#475467]">{art.summary}</p>
+            <p className="text-xs text-[#667085] leading-relaxed pt-1">{art.content}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function LegalPageView() {
+  return (
+    <div className="max-w-[900px] mx-auto px-4 lg:px-6 py-8 space-y-5 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 text-xs text-[#475467] leading-relaxed">
+        <h1 className="text-2xl font-bold text-[#101828] flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-[#155EEF]" /> Điều khoản, Bảo mật & Tuyên bố DEMO_MODE
+        </h1>
+        <p>1. Toàn bộ sản phẩm, nhà cung cấp, đơn hàng, báo giá và kế hoạch tài chính 2027–2031 trong bản trình diễn này là dữ liệu mô phỏng (synthetic demo data).</p>
+        <p>2. BIZBOX không thực hiện thu tiền thật, ký quỹ, lưu giữ ví hộ hoặc phát hành hóa đơn thuế thực trong DEMO_MODE.</p>
+        <p>3. Bản demo mặc định gắn thẻ <code>noindex, nofollow</code> và <code>robots.txt Disallow: /</code> để tránh công cụ tìm kiếm lập chỉ mục dữ liệu giả lập như giao dịch thương mại thật.</p>
+        <p>4. Không nhập thông tin cá nhân nhạy cảm, mật khẩu thực hoặc dữ liệu tài chính thực tế vào bộ nhớ trình duyệt (localStorage).</p>
+      </div>
+    </div>
+  );
+}
+
+export function NotFoundView() {
+  const { route, navigate } = useApp();
+  return (
+    <div className="max-w-[680px] mx-auto px-4 py-24 text-center space-y-4">
+      <p className="text-sm font-mono font-bold text-[#155EEF]">404</p>
+      <h1 className="text-2xl font-bold text-[#101828]">Không tìm thấy trang này</h1>
+      <p className="text-xs text-[#667085]">Đường dẫn <code className="font-mono">{route.pathname}</code> không tồn tại trên BIZBOX.</p>
+      <div className="flex justify-center gap-2">
+        <button type="button" onClick={() => navigate('/')} className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded cursor-pointer">Về Trang chủ</button>
+        <button type="button" onClick={() => navigate('/shopping')} className="h-9 px-4 border border-[#D0D5DD] text-xs font-semibold rounded cursor-pointer">Vào sàn mua sắm</button>
+      </div>
+    </div>
+  );
+}

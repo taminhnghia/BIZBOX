@@ -1,20 +1,116 @@
+import { lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AppHeader, MobileBottomNav } from './components/NavigationShell';
+import { Breadcrumbs } from './components/Breadcrumbs';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { ActivityDrawer } from './components/ActivityDrawer';
 import { SiteFooter } from './components/SiteFooter';
 import { HomeView } from './modules/HomeView';
-import { CatalogView } from './modules/CatalogView';
-import { ServicesView } from './modules/ServicesView';
-import { SpaceView } from './modules/SpaceView';
-import { RentalView } from './modules/RentalView';
-import { SetupView } from './modules/SetupView';
-import { RfqProcurementView } from './modules/RfqProcurementView';
-import { PartnerView } from './modules/PartnerView';
-import { BusinessCenterView } from './modules/BusinessCenterView';
-import { AiHubView } from './modules/AiHubView';
-import { AdminView } from './modules/AdminView';
+
+// Route-level code splitting for heavy modules
+const CatalogView = lazy(() =>
+  import('./modules/CatalogView').then((m) => ({ default: m.CatalogView }))
+);
+const ServicesView = lazy(() =>
+  import('./modules/ServicesView').then((m) => ({ default: m.ServicesView }))
+);
+const SpaceView = lazy(() =>
+  import('./modules/SpaceView').then((m) => ({ default: m.SpaceView }))
+);
+const RentalView = lazy(() =>
+  import('./modules/RentalView').then((m) => ({ default: m.RentalView }))
+);
+const SetupView = lazy(() =>
+  import('./modules/SetupView').then((m) => ({ default: m.SetupView }))
+);
+const RfqProcurementView = lazy(() =>
+  import('./modules/RfqProcurementView').then((m) => ({ default: m.RfqProcurementView }))
+);
+const PartnerView = lazy(() =>
+  import('./modules/PartnerView').then((m) => ({ default: m.PartnerView }))
+);
+const BusinessCenterView = lazy(() =>
+  import('./modules/BusinessCenterView').then((m) => ({ default: m.BusinessCenterView }))
+);
+const AiHubView = lazy(() =>
+  import('./modules/AiHubView').then((m) => ({ default: m.AiHubView }))
+);
+const AdminView = lazy(() =>
+  import('./modules/AdminView').then((m) => ({ default: m.AdminView }))
+);
+const ToolsCenterView = lazy(() =>
+  import('./modules/ToolsCenterView').then((m) => ({ default: m.ToolsCenterView }))
+);
+
+const ProductDetailView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.ProductDetailView }))
+);
+const BrandStorefrontView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.BrandStorefrontView }))
+);
+const FactorySupplierStorefrontView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.FactorySupplierStorefrontView }))
+);
+const GeneralSupplierStorefrontView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.GeneralSupplierStorefrontView }))
+);
+const ServiceDetailView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.ServiceDetailView }))
+);
+const SpaceDetailView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.SpaceDetailView }))
+);
+const RentalDetailView = lazy(() =>
+  import('./modules/DetailViews').then((m) => ({ default: m.RentalDetailView }))
+);
+
+const SupplyView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.SupplyView }))
+);
+const PricingView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.PricingView }))
+);
+const AccountDataView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.AccountDataView }))
+);
+const OrdersPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.OrdersPageView }))
+);
+const BookingsPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.BookingsPageView }))
+);
+const FavoritesPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.FavoritesPageView }))
+);
+const MessagesPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.MessagesPageView }))
+);
+const HelpPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.HelpPageView }))
+);
+const JournalPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.JournalPageView }))
+);
+const LegalPageView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.LegalPageView }))
+);
+const NotFoundView = lazy(() =>
+  import('./modules/SecondaryViews').then((m) => ({ default: m.NotFoundView }))
+);
+
+function RouteSkeleton() {
+  return (
+    <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6" aria-busy="true" aria-label="Đang tải trang">
+      <div className="h-24 bg-white border border-[#E4E7EC] rounded-lg animate-pulse" />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-64 bg-white border border-[#E4E7EC] rounded-lg animate-pulse" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function ToastStack() {
   const { toasts, dismissToast } = useApp();
@@ -50,46 +146,90 @@ function ToastStack() {
 }
 
 function WorkspaceShell() {
-  const { activeNav } = useApp();
+  const { route } = useApp();
 
   const renderView = () => {
-    switch (activeNav) {
+    switch (route.name) {
+      case 'home':
+        return <HomeView />;
       case 'mall':
         return <CatalogView mode="mall" />;
+      case 'mall_brand':
+        return <BrandStorefrontView brandSlug={route.param || ''} />;
       case 'factory':
         return <CatalogView mode="factory" />;
+      case 'factory_supplier':
+        return <FactorySupplierStorefrontView supplierSlug={route.param || ''} />;
       case 'shopping':
         return <CatalogView mode="shopping" />;
+      case 'category':
+        return <CatalogView mode="shopping" categorySlug={route.param} />;
+      case 'product':
+        return <ProductDetailView slug={route.param || ''} />;
+      case 'supplier':
+        return <GeneralSupplierStorefrontView supplierSlug={route.param || ''} />;
       case 'clearance':
         return <CatalogView mode="clearance" />;
       case 'services':
         return <ServicesView />;
+      case 'service_detail':
+        return <ServiceDetailView slug={route.param || ''} />;
       case 'space':
         return <SpaceView />;
+      case 'space_detail':
+        return <SpaceDetailView slug={route.param || ''} />;
       case 'rental':
         return <RentalView />;
+      case 'rental_detail':
+        return <RentalDetailView slug={route.param || ''} />;
       case 'setup':
         return <SetupView />;
+      case 'supply':
+        return <SupplyView />;
       case 'rfq':
+      case 'demand':
         return <RfqProcurementView />;
       case 'partner':
         return <PartnerView />;
       case 'business':
         return <BusinessCenterView />;
+      case 'tools':
+        return <ToolsCenterView />;
       case 'ai':
         return <AiHubView />;
+      case 'pricing':
+        return <PricingView />;
+      case 'account':
+        return <AccountDataView />;
+      case 'orders':
+        return <OrdersPageView />;
+      case 'bookings':
+        return <BookingsPageView />;
+      case 'favorites':
+        return <FavoritesPageView />;
+      case 'messages':
+        return <MessagesPageView />;
       case 'admin':
         return <AdminView />;
-      case 'home':
+      case 'help':
+        return <HelpPageView />;
+      case 'journal':
+        return <JournalPageView />;
+      case 'legal':
+        return <LegalPageView />;
+      case 'not_found':
       default:
-        return <HomeView />;
+        return <NotFoundView />;
     }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F7FA] text-[#101828]">
       <AppHeader />
-      <main className="flex-1">{renderView()}</main>
+      <Breadcrumbs />
+      <main className="flex-1">
+        <Suspense fallback={<RouteSkeleton />}>{renderView()}</Suspense>
+      </main>
       <SiteFooter />
       <MobileBottomNav />
       <CartCheckoutDrawer />

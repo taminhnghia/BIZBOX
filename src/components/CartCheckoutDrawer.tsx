@@ -3,6 +3,7 @@ import { Minus, Plus, ShieldAlert, Trash2, X, CheckCircle2 } from 'lucide-react'
 import { useApp } from '../context/AppContext';
 import { formatVND } from '../lib/tokens';
 import { calculateCommission, resolveCommissionPolicy } from '../lib/pricing';
+import { SmartBasketPanel } from './SmartBasketPanel';
 
 export function CartCheckoutDrawer() {
   const {
@@ -14,17 +15,22 @@ export function CartCheckoutDrawer() {
     createDemoOrder,
     activeOrg,
     pricingPolicies,
+    navigate,
   } = useApp();
 
+  const [tab, setTab] = useState<'cart' | 'optimize'>('cart');
+  const [purchaseType, setPurchaseType] = useState<'business' | 'individual'>('business');
   const [invoiceCompany, setInvoiceCompany] = useState(activeOrg.name);
   const [invoiceTaxCode, setInvoiceTaxCode] = useState(activeOrg.taxCode);
+  const [deliveryAddress, setDeliveryAddress] = useState(activeOrg.branches[0]?.address ?? '');
+  const [scheduledDate, setScheduledDate] = useState('2027-01-10');
+  const [poRef, setPoRef] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
 
   if (!cartOpen) return null;
 
-  // Group by seller for multi-seller parent/sub-order breakdown
   const grouped = Array.from(
     cart.reduce((map, item) => {
       const list = map.get(item.sellerId) ?? [];
@@ -44,12 +50,25 @@ export function CartCheckoutDrawer() {
     const { ratePercent } = resolveCommissionPolicy(pricingPolicies, items[0].channel);
     return s + calculateCommission(sub, ratePercent);
   }, 0);
-  const requiresApproval = totalGmv >= 20_000_000;
+  const estimatedVat = Math.round(totalGmv * 0.08);
+  const requiresApproval = purchaseType === 'business' && totalGmv >= 20_000_000;
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    const order = await createDemoOrder(invoiceCompany, invoiceTaxCode, note);
+    const fullNote = [
+      purchaseType === 'individual' ? 'Mua cá nhân' : `PO: ${poRef || 'Chưa gắn'}`,
+      `Giao: ${deliveryAddress}`,
+      `Ngày mong muốn: ${scheduledDate}`,
+      note,
+    ]
+      .filter(Boolean)
+      .join(' | ');
+    const order = await createDemoOrder(
+      purchaseType === 'individual' ? 'Khách hàng cá nhân (Không VAT DN)' : invoiceCompany,
+      purchaseType === 'individual' ? '' : invoiceTaxCode,
+      fullNote
+    );
     setSubmitting(false);
     if (order) {
       setConfirmedOrderId(order.id);
@@ -72,9 +91,9 @@ export function CartCheckoutDrawer() {
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E7EC]">
           <div>
-            <h2 className="text-base font-semibold text-[#101828]">Giỏ hàng đa nhà bán</h2>
+            <h2 className="text-base font-semibold text-[#101828]">Giỏ hàng & Smart Basket</h2>
             <p className="text-xs text-[#667085]">
-              {grouped.length} nhà bán · Tự động tách đơn cha / đơn con
+              {grouped.length} nhà bán · Tổng giá được máy chủ tính lại khi đặt đơn
             </p>
           </div>
           <button
@@ -90,6 +109,27 @@ export function CartCheckoutDrawer() {
           </button>
         </div>
 
+        <div className="flex border-b border-[#E4E7EC] px-5 gap-6 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setTab('cart')}
+            className={`py-2.5 border-b-2 cursor-pointer ${
+              tab === 'cart' ? 'border-[#155EEF] text-[#155EEF] font-semibold' : 'border-transparent text-[#667085]'
+            }`}
+          >
+            Giỏ hàng ({cart.reduce((s, i) => s + i.qty, 0)})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('optimize')}
+            className={`py-2.5 border-b-2 cursor-pointer ${
+              tab === 'optimize' ? 'border-[#155EEF] text-[#155EEF] font-semibold' : 'border-transparent text-[#667085]'
+            }`}
+          >
+            Smart Basket
+          </button>
+        </div>
+
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {confirmedOrderId ? (
             <div className="p-5 bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg text-center space-y-3">
@@ -98,24 +138,39 @@ export function CartCheckoutDrawer() {
                 Đã tạo đơn hàng mẫu {confirmedOrderId}
               </h3>
               <p className="text-xs text-[#475467] leading-relaxed">
-                Hệ thống đã ghi nhận yêu cầu tách đơn con và tính toán hoa hồng theo luật precedence trong DEMO_MODE. Không có khoản thanh toán thực tế nào được xử lý.
+                Hệ thống đã tách đơn cha / đơn con, xác thực số lượng MOQ và tồn kho mà không tin tưởng tổng tiền gửi từ trình duyệt. Không phát sinh thanh toán thực tế.
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmedOrderId(null);
-                  setCartOpen(false);
-                }}
-                className="h-9 px-4 bg-[#155EEF] text-white text-xs font-medium rounded-md cursor-pointer"
-              >
-                Tiếp tục khám phá
-              </button>
+              <div className="flex justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmedOrderId(null);
+                    setCartOpen(false);
+                    navigate('/orders');
+                  }}
+                  className="h-9 px-4 bg-[#155EEF] text-white text-xs font-medium rounded-md cursor-pointer"
+                >
+                  Xem đơn hàng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmedOrderId(null);
+                    setCartOpen(false);
+                  }}
+                  className="h-9 px-4 border border-[#D0D5DD] text-xs font-medium rounded-md cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
             </div>
+          ) : tab === 'optimize' ? (
+            <SmartBasketPanel />
           ) : cart.length === 0 ? (
             <div className="py-16 text-center space-y-2">
               <p className="text-sm font-medium text-[#101828]">Giỏ hàng đang trống</p>
               <p className="text-xs text-[#667085]">
-                Thêm sản phẩm từ BIZBOX Mall, Trực tiếp nhà máy, Mua sắm hoặc Thanh lý để trải nghiệm tách đơn đa nhà bán.
+                Thêm sản phẩm từ BIZBOX Mall, Factory Direct, Mua sắm hoặc Thanh lý để trải nghiệm tách đơn đa nhà bán và Smart Basket.
               </p>
             </div>
           ) : (
@@ -186,32 +241,79 @@ export function CartCheckoutDrawer() {
                 <div className="flex items-start gap-2.5 p-3 bg-[#FFF4E5] border border-[#FDB022] rounded-md text-xs text-[#7A2E0E]">
                   <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#B54708]" />
                   <span>
-                    Giá trị đơn trên 20.000.000đ sẽ tự động đi qua luồng phê duyệt nội bộ (Approver) trước khi xác nhận đơn con.
+                    Đơn doanh nghiệp ≥ 20.000.000đ sẽ tự động chuyển qua trạng thái chờ Approver phê duyệt.
                   </span>
                 </div>
               )}
 
               <form id="demo-checkout-form" onSubmit={handlePlaceOrder} className="space-y-3 pt-2 border-t border-[#E4E7EC]">
-                <p className="text-xs font-semibold text-[#101828]">Thông tin hóa đơn GTGT</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseType('business')}
+                    className={`flex-1 h-8 text-xs font-medium rounded border cursor-pointer ${
+                      purchaseType === 'business' ? 'bg-[#101828] text-white border-[#101828]' : 'border-[#D0D5DD] text-[#475467]'
+                    }`}
+                  >
+                    Mua cho doanh nghiệp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseType('individual')}
+                    className={`flex-1 h-8 text-xs font-medium rounded border cursor-pointer ${
+                      purchaseType === 'individual' ? 'bg-[#101828] text-white border-[#101828]' : 'border-[#D0D5DD] text-[#475467]'
+                    }`}
+                  >
+                    Mua cá nhân
+                  </button>
+                </div>
+
+                {purchaseType === 'business' && (
+                  <>
+                    <input
+                      type="text"
+                      value={invoiceCompany}
+                      onChange={(e) => setInvoiceCompany(e.target.value)}
+                      placeholder="Tên công ty xuất hóa đơn VAT"
+                      className="w-full h-9 px-3 text-xs border border-[#D0D5DD] rounded-md"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={invoiceTaxCode}
+                        onChange={(e) => setInvoiceTaxCode(e.target.value)}
+                        placeholder="Mã số thuế"
+                        className="w-full h-9 px-3 text-xs border border-[#D0D5DD] rounded-md font-mono"
+                      />
+                      <input
+                        type="text"
+                        value={poRef}
+                        onChange={(e) => setPoRef(e.target.value)}
+                        placeholder="Mã PO nội bộ"
+                        className="w-full h-9 px-3 text-xs border border-[#D0D5DD] rounded-md font-mono"
+                      />
+                    </div>
+                  </>
+                )}
+
                 <input
                   type="text"
-                  value={invoiceCompany}
-                  onChange={(e) => setInvoiceCompany(e.target.value)}
-                  placeholder="Tên công ty xuất hóa đơn"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="Địa chỉ nhận hàng (hỗ trợ đa chi nhánh)"
                   className="w-full h-9 px-3 text-xs border border-[#D0D5DD] rounded-md"
                 />
                 <input
-                  type="text"
-                  value={invoiceTaxCode}
-                  onChange={(e) => setInvoiceTaxCode(e.target.value)}
-                  placeholder="Mã số thuế"
-                  className="w-full h-9 px-3 text-xs border border-[#D0D5DD] rounded-md font-mono"
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className="w-full h-9 px-3 text-xs border border-[#D0D5DD] rounded-md"
                 />
                 <textarea
                   rows={2}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Ghi chú giao hàng hoặc mã PO nội bộ..."
+                  placeholder="Ghi chú giao hàng..."
                   className="w-full p-2.5 text-xs border border-[#D0D5DD] rounded-md"
                 />
               </form>
@@ -219,24 +321,28 @@ export function CartCheckoutDrawer() {
           )}
         </div>
 
-        {cart.length > 0 && !confirmedOrderId && (
+        {cart.length > 0 && !confirmedOrderId && tab === 'cart' && (
           <div className="border-t border-[#E4E7EC] px-5 py-4 space-y-3 bg-[#F5F7FA]">
             <div className="space-y-1 text-xs">
               <div className="flex justify-between text-[#475467]">
-                <span>Tổng GMV hàng hóa</span>
+                <span>Tổng GMV trước VAT</span>
                 <span className="font-mono tabular-nums text-[#101828]">{formatVND(totalGmv)}</span>
+              </div>
+              <div className="flex justify-between text-[#475467]">
+                <span>VAT ước tính (8% tham khảo)</span>
+                <span className="font-mono tabular-nums text-[#101828]">{formatVND(estimatedVat)}</span>
               </div>
               <div className="flex justify-between text-[#475467]">
                 <span>Phí vận chuyển dự kiến</span>
                 <span className="font-mono tabular-nums text-[#101828]">{formatVND(totalDelivery)}</span>
               </div>
               <div className="flex justify-between text-[#667085] text-[11px]">
-                <span>Hoa hồng nền tảng ước tính (tách khỏi GMV)</span>
+                <span>Hoa hồng nền tảng (tách khỏi GMV)</span>
                 <span className="font-mono tabular-nums">{formatVND(totalCommission)}</span>
               </div>
               <div className="flex justify-between text-sm font-bold text-[#101828] pt-1.5 border-t border-[#E4E7EC]">
-                <span>Tổng cộng (DEMO)</span>
-                <span className="font-mono tabular-nums">{formatVND(totalGmv + totalDelivery)}</span>
+                <span>Tổng thanh toán ước tính (DEMO)</span>
+                <span className="font-mono tabular-nums">{formatVND(totalGmv + estimatedVat + totalDelivery)}</span>
               </div>
             </div>
             <button
@@ -245,7 +351,7 @@ export function CartCheckoutDrawer() {
               disabled={submitting}
               className="w-full h-11 bg-[#155EEF] text-white text-sm font-semibold rounded-md hover:bg-[#104BC4] disabled:opacity-60 transition-colors cursor-pointer"
             >
-              {submitting ? 'Đang tạo đơn mẫu...' : 'Tạo đơn hàng mẫu (Không thu tiền)'}
+              {submitting ? 'Đang xác thực & tạo đơn...' : 'Tạo đơn hàng mẫu (Không thu tiền)'}
             </button>
           </div>
         )}

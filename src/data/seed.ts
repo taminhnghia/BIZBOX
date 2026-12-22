@@ -1311,11 +1311,15 @@ export const SEED_INTEGRATIONS: EcosystemIntegration[] = [
 ];
 
 export const SEED_FEATURE_FLAGS: FeatureFlag[] = [
-  { key: 'demo_role_switch', label: 'Chuyển đổi vai trò DEMO', description: 'Cho phép chuyển giữa 25 vai trò trên cùng 1 tài khoản (tự động tắt ở production).', enabled: true, productionOnly: false },
-  { key: 'live_payments', label: 'Cổng thanh toán thực tế', description: 'Chỉ kích hoạt khi tích hợp đối tác thanh toán được cấp phép.', enabled: false, productionOnly: true },
-  { key: 'real_escrow', label: 'Ký quỹ / Ví lưu giữ tiền', description: 'Tạm khóa — không triển khai giữ tiền hộ trái phép trong demo.', enabled: false, productionOnly: true },
-  { key: 'ecosystem_live_sync', label: 'Đồng bộ trực tiếp hệ sinh thái NEXO', description: 'Chuyển adapter từ mock sang live khi có API key hợp lệ.', enabled: false, productionOnly: true },
-  { key: 'ai_assisted_extraction', label: 'Trợ lý AI bóc tách danh sách mua sắm', description: 'Dùng API server-side nếu có key, ngược lại dùng bộ xử lý deterministic.', enabled: true, productionOnly: false },
+  { key: 'LIVE_PAYMENTS', label: 'LIVE_PAYMENTS', description: 'Cổng thanh toán thực tế — khóa cho đến khi ký kết đối tác thanh toán được cấp phép.', enabled: false, productionOnly: true },
+  { key: 'REAL_SETTLEMENT', label: 'REAL_SETTLEMENT', description: 'Đối soát và giải ngân tiền thật — tắt trong DEMO_MODE.', enabled: false, productionOnly: true },
+  { key: 'REAL_SUBSCRIPTIONS', label: 'REAL_SUBSCRIPTIONS', description: 'Thu phí gói thuê bao định kỳ thực tế.', enabled: false, productionOnly: true },
+  { key: 'LIVE_INVOICING', label: 'LIVE_INVOICING', description: 'Phát hành hóa đơn điện tử GTGT kết nối cơ quan thuế.', enabled: false, productionOnly: true },
+  { key: 'LIVE_ECOSYSTEM_SYNC', label: 'LIVE_ECOSYSTEM_SYNC', description: 'Đồng bộ API thực với hệ sinh thái NEXO / VinaOffice / NESTRA.', enabled: false, productionOnly: true },
+  { key: 'REAL_CUSTOMER_DATA', label: 'REAL_CUSTOMER_DATA', description: 'Lưu trữ dữ liệu khách hàng thực trên cơ sở dữ liệu sản xuất (RLS).', enabled: false, productionOnly: true },
+  { key: 'PUBLIC_COMMERCIAL_LISTINGS', label: 'PUBLIC_COMMERCIAL_LISTINGS', description: 'Cho phép lập chỉ mục SEO công khai cho tin đăng thương mại thực.', enabled: false, productionOnly: true },
+  { key: 'LIVE_BROKER_PAYOUTS', label: 'LIVE_BROKER_PAYOUTS', description: 'Chi trả hoa hồng môi giới / affiliate thực tế.', enabled: false, productionOnly: true },
+  { key: 'DEMO_ROLE_SWITCH', label: 'DEMO_ROLE_SWITCH', description: 'Chuyển nhanh giữa 25 vai trò trong môi trường DEMO (bắt buộc tắt ở production).', enabled: true, productionOnly: false },
 ];
 
 export const SEED_AUDIT_LOGS: AuditLogEntry[] = [

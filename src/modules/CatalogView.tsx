@@ -1,17 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Heart, ShieldCheck, Factory, Check, X, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PRODUCT_CATEGORIES } from '../data/seed';
 import type { CanonicalProduct, ChannelType } from '../data/types';
 import { formatVND } from '../lib/tokens';
 import { resolveUnitPrice } from '../lib/pricing';
+import { slugify } from '../lib/router';
 import { SafeImage } from '../components/SafeImage';
 
 interface CatalogViewProps {
   mode: 'mall' | 'factory' | 'shopping' | 'clearance';
+  categorySlug?: string;
 }
 
-export function CatalogView({ mode }: CatalogViewProps) {
+export function CatalogView({ mode, categorySlug }: CatalogViewProps) {
   const {
     catalog,
     globalSearch,
@@ -21,10 +23,19 @@ export function CatalogView({ mode }: CatalogViewProps) {
     toggleFavorite,
     toast,
     setActiveNav,
+    navigate,
     t,
   } = useApp();
 
   const [categoryFilter, setCategoryFilter] = useState('All');
+  useEffect(() => {
+    if (categorySlug) {
+      const matched = PRODUCT_CATEGORIES.find((c) => slugify(c) === categorySlug);
+      setCategoryFilter(matched || 'All');
+    } else {
+      setCategoryFilter('All');
+    }
+  }, [categorySlug]);
   const [selectedProduct, setSelectedProduct] = useState<CanonicalProduct | null>(null);
   const [offerQtyMap, setOfferQtyMap] = useState<Record<string, number>>({});
   const [sampleModalOpen, setSampleModalOpen] = useState<string | null>(null);
@@ -158,18 +169,26 @@ export function CatalogView({ mode }: CatalogViewProps) {
               <div className="flex gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setSampleModalOpen(`Đặt thăm nhà máy: ${m.name}`)}
+                  onClick={() => navigate(`/factory/${slugify(m.name)}`)}
                   className="text-xs font-semibold text-[#155EEF] hover:underline cursor-pointer"
                 >
-                  Hẹn thăm nhà máy
+                  Hồ sơ nhà máy
                 </button>
                 <span className="text-[#D0D5DD]">·</span>
                 <button
                   type="button"
-                  onClick={() => setActiveNav('rfq')}
+                  onClick={() => setSampleModalOpen(`Đặt thăm nhà máy: ${m.name}`)}
+                  className="text-xs font-semibold text-[#475467] hover:underline cursor-pointer"
+                >
+                  Hẹn thăm
+                </button>
+                <span className="text-[#D0D5DD]">·</span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/rfq')}
                   className="text-xs font-semibold text-[#101828] hover:underline cursor-pointer"
                 >
-                  Tuyển đại lý / OEM
+                  OEM/ODM
                 </button>
               </div>
             </div>
@@ -227,11 +246,25 @@ export function CatalogView({ mode }: CatalogViewProps) {
                 </div>
                 <div className="p-4 flex flex-col flex-1">
                   <p className="text-[11px] text-[#667085]">
-                    {brand?.name} · {product.category}
+                    {brand ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/mall/${slugify(brand.name)}`)}
+                        className="hover:text-[#155EEF] hover:underline cursor-pointer"
+                      >
+                        {brand.name}
+                      </button>
+                    ) : null}
+                    {brand ? ' · ' : ''}
+                    {product.category}
                   </p>
-                  <h3 className="text-sm font-semibold text-[#101828] mt-1 leading-snug line-clamp-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/product/${product.slug}`)}
+                    className="text-left text-sm font-semibold text-[#101828] hover:text-[#155EEF] mt-1 leading-snug line-clamp-2 cursor-pointer"
+                  >
                     {product.name}
-                  </h3>
+                  </button>
                   <p className="text-[11px] text-[#667085] mt-1 line-clamp-2">{product.shortSpec}</p>
                   <div className="mt-3 pt-3 border-t border-[#E4E7EC] space-y-1 text-[11px] text-[#475467]">
                     <p className="truncate">Nhà bán: <span className="font-medium text-[#101828]">{seller?.name}</span></p>
@@ -244,13 +277,22 @@ export function CatalogView({ mode }: CatalogViewProps) {
                     <span className="text-sm font-bold font-mono tabular-nums text-[#101828]">
                       {formatVND(bestOffer.unitPriceVnd)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProduct(product)}
-                      className="h-8 px-3 bg-[#155EEF] text-white text-xs font-medium rounded hover:bg-[#104BC4] whitespace-nowrap cursor-pointer"
-                    >
-                      {product.offers.length > 1 ? t.actions.compareOffers : t.actions.viewDetails}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/product/${product.slug}`)}
+                        className="h-8 px-2.5 border border-[#D0D5DD] text-[#101828] text-xs font-medium rounded hover:border-[#155EEF] whitespace-nowrap cursor-pointer"
+                      >
+                        Chi tiết
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProduct(product)}
+                        className="h-8 px-2.5 bg-[#155EEF] text-white text-xs font-medium rounded hover:bg-[#104BC4] whitespace-nowrap cursor-pointer"
+                      >
+                        {product.offers.length > 1 ? 'So sánh' : 'Chọn mua'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>

@@ -1,21 +1,20 @@
-# FEATURE_MATRIX.md — Phase 01–06 Coverage
+# BIZBOX V2.0 — Feature Matrix
 
-| Module | Status in DEMO_MODE | Notes |
-| --- | --- | --- |
-| Brand Design System & Tokens | Implemented | Solid `#155EEF`, `#FF7500`, `#101828`, `#F5F7FA`, `#FFFFFF`, zero gradients |
-| Localization (`vi`, `en`, `zh`, `ja`) | Implemented | Default `vi`, VND, `Asia/Ho_Chi_Minh` |
-| 25 Roles & Multi-Org Switching | Implemented | Demo-only switcher behind feature flag |
-| Public Homepage | Implemented | Universal search, 25 categories, Mall, Factory, Services, Space, Rental, Setup, Group Buy, Clearance, Pricing, Trust, FAQ |
-| Canonical Product vs Seller Offers | Implemented | Multi-seller comparison modal, MOQ, tier pricing, VAT issuer, warranty |
-| BIZBOX Mall / Factory / Trading / Clearance | Implemented | Brand auth doc metadata, OEM/ODM sample & factory visit requests, Grade A/B/C |
-| Multi-seller Cart & Parent/Sub-order Split | Implemented | Idempotency key, approval threshold ≥20M VND, commission split |
-| BIZBOX Services | Implemented | 21 categories, 9 pricing modes, multi-service single-provider booking |
-| BIZBOX Space | Implemented | Schematic district map, Total Occupancy Cost comparison, viewing request |
-| BIZBOX Rental | Implemented | Period & deposit calculator (commission excludes deposit) |
-| BIZBOX Setup | Implemented | Interactive scaling configurator & RFQ conversion |
-| RFQ & Advanced Procurement | Implemented | Open/Invited/Limited/Sealed/Survey, contact masking, TCO table, budget tracking |
-| Partner Onboarding & CSV Import | Implemented | Draft saving, mandatory human review before catalog publication |
-| Business Center & Digital Twin | Implemented | Branches, QR SVG Asset Registry, Digital Twin insights, Group Buy, Recurring |
-| AI Intelligence Hub | Implemented | Server Gemini optional + deterministic demo engine with approval gates |
-| Super Admin & 2027–2031 Financials | Implemented | Recharts planning dashboard, editable REV01–08 policies, 9 ecosystem adapters, feature flags, audit log |
-| Live Payments / Escrow / Real DB | Gated Off | Behind production-only flags; not executed in DEMO_MODE |
+| Module / Capability | DEMO_MODE Status | Production Flag / Dependency |
+|---|---|---|
+| URL Routing (33+ routes + 404) | Complete | None |
+| Universal Search & History | Complete (client-side Vietnamese normalization) | Search index optional later |
+| Canonical Product & Multi-Seller PDP | Complete (`/product/:slug`) | Live PostgreSQL catalog |
+| Brand / Factory / Seller Storefronts | Complete (`/mall/:slug`, `/factory/:slug`, `/supplier/:slug`) | KYB verification |
+| Smart Basket Optimizer | Complete (5 strategies + budget cap) | Live offer registry |
+| Server-Validated Demo Order API | Complete (`POST /api/v1/orders`) | Persistent DB idempotency + `LIVE_PAYMENTS` |
+| Services (21 categories, bundle) | Complete (`/services`, `/services/:slug`) | Provider dispatch & SLA backend |
+| Space & Cost Calculator | Complete (`/space`, `/space/:slug`) | Maps API + booking DB |
+| Equipment Rental Calculator | Complete (`/rental`, `/rental/:slug`) | Deposit ledger (`REAL_SETTLEMENT`) |
+| Office Setup Studio | Complete (`/setup`) | None |
+| Supply, Group Buy & Smart Reorder | Complete (`/supply`) | Recurring billing (`REAL_SUBSCRIPTIONS`) |
+| Free Business Tools Center | Complete (8 calculators at `/tools`) | None |
+| RFQ & Demand Marketplace | Complete (`/rfq`, `/demand`) | Real auth/notifications |
+| AI Intelligence Hub | Complete (deterministic fallback default) | `AI_ENABLED=true` + server `GEMINI_API_KEY` |
+| Super Admin & Feature Flags | Complete (8 flags disabled by default) | Live RBAC + `REAL_CUSTOMER_DATA` |
+| Demo Data Diagnostics / Backup | Complete (`/account`, schema v2) | Replace with Supabase Auth/DB |

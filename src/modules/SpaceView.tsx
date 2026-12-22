@@ -6,7 +6,7 @@ import { formatVND } from '../lib/tokens';
 import { SafeImage } from '../components/SafeImage';
 
 export function SpaceView() {
-  const { catalog, addViewing, toast } = useApp();
+  const { catalog, addViewing, toast, navigate } = useApp();
   const [typeFilter, setTypeFilter] = useState('All');
   const [compareIds, setCompareIds] = useState<string[]>([catalog.spaces[0].id, catalog.spaces[1].id]);
   const [selected, setSelected] = useState<OfficeSpaceListing | null>(null);
@@ -147,13 +147,22 @@ export function SpaceView() {
                       />
                       So sánh chi phí
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(sp)}
-                      className="h-8 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded hover:bg-[#104BC4] cursor-pointer"
-                    >
-                      {sp.instantBooking ? 'Đặt phòng họp ngay' : 'Chi tiết & Hẹn xem'}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/space/${sp.id}`)}
+                        className="h-8 px-3 border border-[#D0D5DD] text-[#101828] text-xs font-medium rounded hover:border-[#155EEF] cursor-pointer"
+                      >
+                        Tính chi phí
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(sp)}
+                        className="h-8 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded hover:bg-[#104BC4] cursor-pointer"
+                      >
+                        {sp.instantBooking ? 'Đặt phòng họp ngay' : 'Chi tiết & Hẹn xem'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>

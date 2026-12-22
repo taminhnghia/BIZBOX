@@ -44,6 +44,7 @@ import { TRANSLATIONS, type TranslationDict } from '../lib/i18n';
 import { dbAdapter } from '../lib/db/adapter';
 import { calculateCommission, resolveCommissionPolicy } from '../lib/pricing';
 import { generateIdempotencyKey } from '../lib/tokens';
+import { applyDocumentMetadata, parseRoute, type ParsedRoute } from '../lib/router';
 
 interface ToastMessage {
   id: string;
@@ -62,10 +63,16 @@ interface AppContextValue {
   locale: Locale;
   setLocale: (loc: Locale) => void;
   t: TranslationDict;
+  route: ParsedRoute;
+  navigate: (path: string) => void;
   activeNav: NavSection;
   setActiveNav: (nav: NavSection) => void;
   globalSearch: string;
   setGlobalSearch: (q: string) => void;
+  searchHistory: string[];
+  addSearchHistory: (q: string) => void;
+  recentlyViewed: string[];
+  markViewed: (productId: string) => void;
   organizations: Organization[];
   activeOrg: Organization;
   setActiveOrgId: (id: string) => void;
@@ -76,6 +83,7 @@ interface AppContextValue {
   addToCart: (item: CartItem) => void;
   updateCartQty: (offerId: string, qty: number) => void;
   removeFromCart: (offerId: string) => void;
+  replaceCartWithItems: (items: CartItem[]) => void;
   clearCart: () => void;
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
@@ -115,6 +123,9 @@ interface AppContextValue {
   markAllNotificationsRead: () => void;
   verifyStatusMap: Record<string, 'verified' | 'pending' | 'rejected'>;
   setSellerVerifyStatus: (sellerId: string, status: 'verified' | 'pending' | 'rejected') => void;
+  exportDemoData: () => string;
+  importDemoData: (jsonText: string) => { ok: boolean; importedKeys: number; error?: string };
+  resetDemoData: () => void;
   toast: (text: string, tone?: ToastMessage['tone']) => void;
   toasts: ToastMessage[];
   dismissToast: (id: string) => void;
@@ -145,10 +156,46 @@ const DEFAULT_PARTNER_DRAFT: PartnerDraft = {
   savedAt: new Date().toISOString(),
 };
 
+const NAV_TO_PATH: Record<NavSection, string> = {
+  home: '/',
+  mall: '/mall',
+  factory: '/factory',
+  shopping: '/shopping',
+  services: '/services',
+  space: '/space',
+  rental: '/rental',
+  rfq: '/rfq',
+  clearance: '/clearance',
+  business: '/business',
+  setup: '/setup',
+  partner: '/partner',
+  ai: '/ai',
+  admin: '/admin',
+};
+
+function routeToNav(r: ParsedRoute): NavSection {
+  if (r.name === 'mall' || r.name === 'mall_brand') return 'mall';
+  if (r.name === 'factory' || r.name === 'factory_supplier') return 'factory';
+  if (r.name === 'services' || r.name === 'service_detail') return 'services';
+  if (r.name === 'space' || r.name === 'space_detail') return 'space';
+  if (r.name === 'rental' || r.name === 'rental_detail') return 'rental';
+  if (r.name === 'clearance') return 'clearance';
+  if (r.name === 'rfq' || r.name === 'demand') return 'rfq';
+  if (r.name === 'setup') return 'setup';
+  if (r.name === 'partner') return 'partner';
+  if (r.name === 'business' || r.name === 'supply' || r.name === 'account') return 'business';
+  if (r.name === 'ai') return 'ai';
+  if (r.name === 'admin') return 'admin';
+  if (r.name === 'shopping' || r.name === 'category' || r.name === 'product' || r.name === 'supplier') return 'shopping';
+  return 'home';
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [route, setRoute] = useState<ParsedRoute>(() => parseRoute(window.location.pathname));
   const [locale, setLocaleState] = useState<Locale>(() => dbAdapter.get<Locale>('locale', 'vi'));
-  const [activeNav, setActiveNav] = useState<NavSection>('home');
   const [globalSearch, setGlobalSearch] = useState('');
+  const [searchHistory, setSearchHistory] = useState<string[]>(() => dbAdapter.get<string[]>('searchHistory', []));
+  const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() => dbAdapter.get<string[]>('recentlyViewed', ['prod-chair-e9']));
   const [organizations] = useState<Organization[]>(SEED_ORGANIZATIONS);
   const [activeOrgId, setActiveOrgId] = useState<string>(() =>
     dbAdapter.get<string>('orgId', SEED_ORGANIZATIONS[0].id)
@@ -201,6 +248,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  // History API sync for back/forward navigation & direct URLs
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseRoute(window.location.pathname);
+      setRoute(next);
+      applyDocumentMetadata(next);
+    };
+    applyDocumentMetadata(route);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback((path: string) => {
+    const targetPath = path.startsWith('/') ? path : `/${path}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    const next = parseRoute(targetPath);
+    setRoute(next);
+    applyDocumentMetadata(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const setActiveNav = useCallback(
+    (nav: NavSection) => {
+      navigate(NAV_TO_PATH[nav] || '/');
+    },
+    [navigate]
+  );
+
+  const activeNav = routeToNav(route);
+
   const toast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
@@ -224,12 +303,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         target,
         detail,
       };
-      setAuditLogs((prev) => [entry, ...prev].slice(0, 60));
+      setAuditLogs((prev) => [entry, ...prev].slice(0, 80));
     },
     [activeRole]
   );
 
-  // Sync key demo state to localStorage
+  // Persist to versioned DEMO localStorage
   useEffect(() => { dbAdapter.set('locale', locale); }, [locale]);
   useEffect(() => { dbAdapter.set('orgId', activeOrgId); }, [activeOrgId]);
   useEffect(() => { dbAdapter.set('role', activeRole); }, [activeRole]);
@@ -247,11 +326,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { dbAdapter.set('flags', featureFlags); }, [featureFlags]);
   useEffect(() => { dbAdapter.set('audit', auditLogs); }, [auditLogs]);
   useEffect(() => { dbAdapter.set('partnerDraft', partnerDraft); }, [partnerDraft]);
+  useEffect(() => { dbAdapter.set('recentlyViewed', recentlyViewed); }, [recentlyViewed]);
+  useEffect(() => { dbAdapter.set('searchHistory', searchHistory); }, [searchHistory]);
 
   const setLocale = (loc: Locale) => {
     setLocaleState(loc);
     document.documentElement.lang = loc;
   };
+
+  const addSearchHistory = (q: string) => {
+    const clean = q.trim();
+    if (!clean) return;
+    setSearchHistory((prev) => [clean, ...prev.filter((x) => x !== clean)].slice(0, 6));
+  };
+
+  const markViewed = useCallback((productId: string) => {
+    setRecentlyViewed((prev) => [productId, ...prev.filter((x) => x !== productId)].slice(0, 8));
+  }, []);
 
   const setActiveRole = (role: UserRoleId) => {
     setActiveRoleState(role);
@@ -286,19 +377,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCart((prev) => prev.filter((c) => c.offerId !== offerId));
   };
 
+  const replaceCartWithItems = (items: CartItem[]) => {
+    setCart(items);
+    toast('Đã áp dụng tối ưu hóa Smart Basket vào giỏ hàng', 'success');
+  };
+
   const clearCart = () => setCart([]);
 
   const toggleFavorite = (id: string) => {
-    setFavorites((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setFavorites((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const createDemoOrder = async (invoiceCompany: string, invoiceTaxCode: string, note: string) => {
     if (cart.length === 0) return null;
     const idempotencyKey = generateIdempotencyKey('BBX');
 
-    // Group items by seller into sub-orders
+    // Local baseline calculation (fallback if static SPA host has no /api/v1/orders)
     const bySeller = new Map<string, CartItem[]>();
     for (const item of cart) {
       const group = bySeller.get(item.sellerId) ?? [];
@@ -309,7 +403,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let totalGmvVnd = 0;
     let totalDeliveryVnd = 0;
     let totalCommissionVnd = 0;
-    const subOrders: SubOrder[] = [];
+    let subOrders: SubOrder[] = [];
 
     bySeller.forEach((items, sellerId) => {
       const first = items[0];
@@ -329,25 +423,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deliveryFeeVnd,
         commissionRate: ratePercent,
         commissionVnd,
-        status: totalGmvVnd >= 20_000_000 ? 'pending_approval' : 'confirmed',
+        status: 'confirmed',
         items,
       });
     });
 
-    const requiresApproval = totalGmvVnd >= 20_000_000;
+    let requiresApproval = totalGmvVnd >= 20_000_000;
+    if (requiresApproval) {
+      subOrders = subOrders.map((s) => ({ ...s, status: 'pending_approval' }));
+    }
+
     let serverOrderId = `BBX-${Date.now().toString().slice(-6)}`;
+    // Send ONLY offerId and qty — NEVER trust client totals on the server
     try {
       const res = await fetch('/api/v1/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idempotencyKey, totalGmvVnd, subOrderCount: subOrders.length }),
+        body: JSON.stringify({
+          idempotencyKey,
+          currency: 'VND',
+          items: cart.map((c) => ({ offerId: c.offerId, qty: c.qty })),
+        }),
       });
       if (res.ok) {
         const data = await res.json();
         if (data?.orderId) serverOrderId = data.orderId;
+        if (typeof data?.totalGmvVnd === 'number') totalGmvVnd = data.totalGmvVnd;
+        if (typeof data?.totalDeliveryVnd === 'number') totalDeliveryVnd = data.totalDeliveryVnd;
+        if (typeof data?.totalCommissionVnd === 'number') totalCommissionVnd = data.totalCommissionVnd;
+        if (typeof data?.requiresApproval === 'boolean') requiresApproval = data.requiresApproval;
+      } else if (res.status >= 400 && res.status < 500) {
+        const err = await res.json().catch(() => ({}));
+        toast(err.error || 'Đơn hàng không hợp lệ theo kiểm tra máy chủ.', 'warning');
+        return null;
       }
     } catch {
-      // Offline / static SPA safe fallback
+      // Static demo fallback
     }
 
     const parentOrder: ParentOrder = {
@@ -372,7 +483,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logAudit(
       'DEMO_ORDER_CREATED',
       parentOrder.id,
-      `Đơn mẫu tách ${subOrders.length} đơn con · GMV ${totalGmvVnd.toLocaleString('vi-VN')}đ (Không thanh toán thật)`
+      `Đơn mẫu tách ${subOrders.length} đơn con · GMV ${totalGmvVnd.toLocaleString('vi-VN')}đ (Tính giá & xác thực server)`
     );
     toast(`Đã tạo đơn hàng mẫu ${parentOrder.id} (DEMO_MODE)`, 'success');
     return parentOrder;
@@ -520,16 +631,55 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast(`Đã cập nhật xác thực nhà bán: ${status}`);
   };
 
+  const exportDemoData = () => dbAdapter.exportSnapshot();
+
+  const importDemoData = (jsonText: string) => {
+    const res = dbAdapter.importSnapshot(jsonText);
+    if (res.ok) {
+      toast(`Đã khôi phục ${res.importedKeys} nhóm dữ liệu DEMO. Tải lại trang để đồng bộ toàn bộ.`, 'success');
+    } else {
+      toast(res.error || 'Không thể nhập dữ liệu.', 'warning');
+    }
+    return res;
+  };
+
+  const resetDemoData = () => {
+    dbAdapter.resetAllDemoData();
+    setCart([]);
+    setOrders([]);
+    setRfqs(SEED_RFQS);
+    setBookings([]);
+    setRentalOrders([]);
+    setViewings([]);
+    setGroupBuys(SEED_GROUP_BUYS);
+    setRecurring(SEED_RECURRING);
+    setAssets(SEED_ASSETS);
+    setPricingPolicies(SEED_PRICING_POLICIES);
+    setFeatureFlags(SEED_FEATURE_FLAGS);
+    setAuditLogs(SEED_AUDIT_LOGS);
+    setPartnerDraft(DEFAULT_PARTNER_DRAFT);
+    setFavorites(['prod-chair-e9']);
+    setRecentlyViewed(['prod-chair-e9']);
+    setSearchHistory([]);
+    toast('Đã đặt lại toàn bộ dữ liệu DEMO về mặc định.', 'info');
+  };
+
   return (
     <AppContext.Provider
       value={{
         locale,
         setLocale,
         t: TRANSLATIONS[locale],
+        route,
+        navigate,
         activeNav,
         setActiveNav,
         globalSearch,
         setGlobalSearch,
+        searchHistory,
+        addSearchHistory,
+        recentlyViewed,
+        markViewed,
         organizations,
         activeOrg,
         setActiveOrgId,
@@ -540,6 +690,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addToCart,
         updateCartQty,
         removeFromCart,
+        replaceCartWithItems,
         clearCart,
         cartOpen,
         setCartOpen,
@@ -579,6 +730,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         markAllNotificationsRead,
         verifyStatusMap,
         setSellerVerifyStatus,
+        exportDemoData,
+        importDemoData,
+        resetDemoData,
         toast,
         toasts,
         dismissToast,

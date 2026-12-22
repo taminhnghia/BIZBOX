@@ -5,7 +5,7 @@ import { formatVND } from '../lib/tokens';
 import { SafeImage } from '../components/SafeImage';
 
 export function RentalView() {
-  const { catalog, addRentalOrder } = useApp();
+  const { catalog, addRentalOrder, navigate } = useApp();
   const [monthsMap, setMonthsMap] = useState<Record<string, number>>({});
   const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
 
@@ -81,23 +81,32 @@ export function RentalView() {
                       Cọc thiết bị hoàn lại: {formatVND(depositTotal)}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addRentalOrder({
-                        equipmentId: item.id,
-                        equipmentName: item.name,
-                        qty,
-                        months,
-                        monthlyTotalVnd: monthlyTotal,
-                        depositVnd: depositTotal,
-                        startDate: '2027-01-10',
-                      })
-                    }
-                    className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] cursor-pointer"
-                  >
-                    Tạo yêu cầu thuê (DEMO)
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/rental/${item.id}`)}
+                      className="h-9 px-3 border border-[#D0D5DD] text-[#101828] text-xs font-medium rounded-md hover:border-[#155EEF] cursor-pointer"
+                    >
+                      Chi tiết
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        addRentalOrder({
+                          equipmentId: item.id,
+                          equipmentName: item.name,
+                          qty,
+                          months,
+                          monthlyTotalVnd: monthlyTotal,
+                          depositVnd: depositTotal,
+                          startDate: '2027-01-10',
+                        })
+                      }
+                      className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] cursor-pointer"
+                    >
+                      Tạo yêu cầu thuê (DEMO)
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>

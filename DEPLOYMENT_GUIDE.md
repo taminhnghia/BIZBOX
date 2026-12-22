@@ -1,13 +1,24 @@
-# DEPLOYMENT_GUIDE.md — Vercel & Node Hosting
+# BIZBOX V2.0 — Deployment Guide (Vercel)
 
-## Vercel Static Demo Deployment
-1. Push repository to GitHub/GitLab.
-2. Import project in Vercel (Framework Preset: **Vite**).
-3. Build command: `npm run build` · Output directory: `dist`.
-4. `vercel.json` is pre-configured for SPA routing.
-5. No mandatory environment variables are required for `DEMO_MODE`. Client falls back cleanly to deterministic local handlers if `/api/*` is not hosted separately.
+## Environment Variables
+Configure in Vercel Project Settings (leave optional keys unset for public `DEMO_MODE`):
+- `APP_MODE="DEMO_MODE"`
+- `AI_ENABLED="false"` (set `"true"` only with a server-side `GEMINI_API_KEY`)
+- `AI_PROVIDER="deterministic"` (or `"gemini"` when enabled)
+- `GEMINI_API_KEY=""` (server-side only; never prefix with `VITE_`)
+- `GEMINI_MODEL="gemini-helium"`
+- `AI_TIMEOUT_MS="12000"`
+- `VITE_PUBLIC_INDEXING_ENABLED="false"` (keeps demo `noindex, nofollow`)
 
-## Full-Stack Node Deployment (with `/api/v1` & Optional Gemini AI)
-- Development: `npm run dev` (`tsx server.ts` on port `3000`).
-- Optional secret: Set `GEMINI_API_KEY` server-side to enable live Gemini Interactions API (`gemini-helium`) in `/api/v1/ai/assist`. Never expose `GEMINI_API_KEY` with a `VITE_` prefix.
-- Ensure `FEATURE_DEMO_ROLE_SWITCH=false` before connecting production user data.
+## Routing & Serverless Configuration
+`vercel.json` routes:
+- `/api/(.*)` → `/api/$1` (handled by `/api/v1/*` and `/api/[...path].ts` JSON 404 catch-all)
+- `/((?!api/).*)` → `/index.html` (SPA deep-link support)
+
+## Build & Post-Deploy Verification
+1. Build command: `npm run build` (output directory: `dist`).
+2. After deployment, run:
+   ```bash
+   BASE_URL=https://bizbox-nine.vercel.app node scripts/smoke-test.mjs
+   ```
+3. Confirm all checks pass (especially JSON 404 on `/api/v1/nonexistent-endpoint`, `databaseConnected: false`, and server-side order pricing recalculation).

@@ -18,7 +18,7 @@ const PRICING_MODE_LABEL: Record<string, string> = {
 };
 
 export function ServicesView() {
-  const { catalog, addServiceBooking, activeOrg, toast } = useApp();
+  const { catalog, addServiceBooking, activeOrg, toast, navigate } = useApp();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [bundle, setBundle] = useState<{ id: string; name: string; providerId: string; providerName: string; priceVnd: number; qty: number }[]>([]);
   const [scheduledDate, setScheduledDate] = useState('2027-01-08');
@@ -142,23 +142,32 @@ export function ServicesView() {
                         Công suất nhận: {srv.capacityPerDay} lịch/ngày
                         {srv.supportsEmergency ? ' · Hỗ trợ khẩn cấp' : ''}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleServiceInBundle(srv)}
-                        className={`h-8 px-3.5 rounded text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                          inBundle
-                            ? 'bg-[#067647] text-white'
-                            : 'bg-[#155EEF] text-white hover:bg-[#104BC4]'
-                        }`}
-                      >
-                        {inBundle ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" /> Đã chọn
-                          </>
-                        ) : (
-                          'Thêm vào yêu cầu'
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/services/${srv.id}`)}
+                          className="h-8 px-3 rounded border border-[#D0D5DD] text-[#101828] text-xs font-medium hover:border-[#155EEF] cursor-pointer"
+                        >
+                          Chi tiết
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleServiceInBundle(srv)}
+                          className={`h-8 px-3.5 rounded text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                            inBundle
+                              ? 'bg-[#067647] text-white'
+                              : 'bg-[#155EEF] text-white hover:bg-[#104BC4]'
+                          }`}
+                        >
+                          {inBundle ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" /> Đã chọn
+                            </>
+                          ) : (
+                            'Thêm vào yêu cầu'
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>

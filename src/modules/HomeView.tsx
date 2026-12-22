@@ -27,6 +27,7 @@ export function HomeView() {
   const {
     t,
     setActiveNav,
+    navigate,
     setGlobalSearch,
     catalog,
     addToCart,
@@ -201,15 +202,22 @@ export function HomeView() {
               <button
                 key={cat}
                 type="button"
-                onClick={() => {
-                  setGlobalSearch(cat);
-                  setActiveNav('shopping');
-                }}
+                onClick={() => navigate(`/category/${cat.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`)}
                 className="px-3 py-1.5 text-xs font-medium text-[#475467] bg-[#F5F7FA] border border-[#E4E7EC] rounded hover:border-[#155EEF] hover:text-[#155EEF] transition-colors cursor-pointer"
               >
                 {cat}
               </button>
             ))}
+          </div>
+          <div className="mt-5 pt-4 border-t border-[#E4E7EC] flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-[#667085] font-medium">Lối tắt V2.0:</span>
+            <button type="button" onClick={() => navigate('/tools')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">Trung tâm Công cụ miễn phí</button>
+            <span className="text-[#D0D5DD]">·</span>
+            <button type="button" onClick={() => navigate('/supply')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">Cung ứng định kỳ & Smart Reorder</button>
+            <span className="text-[#D0D5DD]">·</span>
+            <button type="button" onClick={() => navigate('/pricing')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">Bảng giá gói DN</button>
+            <span className="text-[#D0D5DD]">·</span>
+            <button type="button" onClick={() => navigate('/journal')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">BIZBOX Journal</button>
           </div>
         </section>
 
