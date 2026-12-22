@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-primary: #155EEF;
+  --color-brand-primary-hover: #104BC4;
+  --color-brand-accent: #FF7500;
+  --color-brand-accent-hover: #E06600;
+  --color-brand-navy: #101828;
+  --color-brand-canvas: #F5F7FA;
+  --color-brand-surface: #FFFFFF;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --biz-primary: #155EEF;
+  --biz-primary-hover: #104BC4;
+  --biz-accent: #FF7500;
+  --biz-accent-hover: #E06600;
+  --biz-navy: #101828;
+  --biz-canvas: #F5F7FA;
+  --biz-surface: #FFFFFF;
+  --biz-border: #E4E7EC;
+  --biz-border-strong: #D0D5DD;
+  --biz-muted: #667085;
+  --biz-subtle: #475467;
+  --biz-success: #067647;
+  --biz-warning: #B54708;
+  --biz-danger: #B42318;
+}
+
+html,
+body {
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  background-color: var(--biz-canvas);
+  color: var(--biz-navy);
+  overflow-x: clip;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly for horizontal nav strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clean focus rings for accessibility */
+:focus-visible {
+  outline: 2px solid #155EEF;
+  outline-offset: 2px;
+}
+
+/* Subtle enterprise skeleton shimmer without gradients */
+@keyframes biz-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.biz-skeleton {
+  background-color: #E4E7EC;
+  animation: biz-pulse 1.6s ease-in-out infinite;
+}
+
+/* Balanced display headings */
+h1, h2 {
+  text-wrap: balance;
+}

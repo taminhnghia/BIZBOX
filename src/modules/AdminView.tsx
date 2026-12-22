@@ -1,0 +1,368 @@
+import { useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { ShieldCheck, Sliders, Plug, Activity } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { REVENUE_BREAKDOWN_2031, SEED_INTEGRATIONS } from '../data/seed';
+import { formatDateVN } from '../lib/tokens';
+
+export function AdminView() {
+  const {
+    financialYears,
+    pricingPolicies,
+    updatePricingPolicyRate,
+    catalog,
+    verifyStatusMap,
+    setSellerVerifyStatus,
+    featureFlags,
+    toggleFeatureFlag,
+    auditLogs,
+    toast,
+  } = useApp();
+
+  const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'ecosystem' | 'flags' | 'audit'>('financial');
+  const [scenarioMultiplier, setScenarioMultiplier] = useState(1.0);
+
+  const simulatedYears = financialYears.map((fy) => {
+    const gmv = Number((fy.gmvBillionVnd * scenarioMultiplier).toFixed(2));
+    const rev = Number((fy.revenueBillionVnd * scenarioMultiplier).toFixed(3));
+    const cashFlow = Number((rev - fy.opexBillionVnd).toFixed(3));
+    return { ...fy, gmv, rev, cashFlow };
+  });
+
+  const breakEvenYear = simulatedYears.find((y) => y.cashFlow >= 0)?.year ?? 'Sau 2031';
+  const y2031 = simulatedYears[simulatedYears.length - 1];
+  const takeRate2031 = y2031.gmv > 0 ? ((y2031.rev / y2031.gmv) * 100).toFixed(2) : '0.00';
+
+  return (
+    <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-[#FF7500]">Super Admin · Môi trường cấu hình DEMO_MODE</p>
+          <h1 className="text-2xl font-bold text-[#101828] mt-0.5">Trung tâm Quản trị & Hoạch định Tài chính</h1>
+        </div>
+        <div className="flex flex-wrap gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
+          {[
+            { id: 'financial', label: 'Tài chính 2027–2031' },
+            { id: 'policies', label: 'Biểu phí REV01–08' },
+            { id: 'verify', label: 'Thẩm định NCC' },
+            { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
+            { id: 'flags', label: 'Feature Flags' },
+            { id: 'audit', label: 'Audit Logs' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as typeof tab)}
+              className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer whitespace-nowrap ${
+                tab === t.id ? 'bg-white text-[#101828] shadow-xs' : 'text-[#667085]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {tab === 'financial' && (
+        <div className="space-y-6">
+          <div className="p-4 bg-[#FFF4E5] border border-[#FDB022] rounded-lg text-xs text-[#7A2E0E]">
+            <strong>Dữ liệu giả định kế hoạch (Planning Assumptions 2027–2031)</strong> — Không phải kết quả tài chính thực tế. Tách biệt hoàn toàn khỏi giao dịch thử nghiệm của phiên DEMO.
+          </div>
+
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#101828]">
+              <Sliders className="w-4 h-4 text-[#155EEF]" />
+              <span>Mô phỏng kịch bản quy mô (Scenario Multiplier)</span>
+            </div>
+            <div className="flex items-center gap-4 min-w-[260px]">
+              <input
+                type="range"
+                min={0.6}
+                max={1.6}
+                step={0.1}
+                value={scenarioMultiplier}
+                onChange={(e) => setScenarioMultiplier(Number(e.target.value))}
+                className="flex-1 accent-[#155EEF]"
+              />
+              <span className="font-mono tabular-nums font-bold text-sm text-[#155EEF] w-12 text-right">
+                {scenarioMultiplier.toFixed(1)}×
+              </span>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'GMV kế hoạch 2031', value: `${y2031.gmv.toFixed(2)} tỷ đ`, note: 'Tách biệt khỏi doanh thu nền tảng' },
+              { label: 'Doanh thu nền tảng 2031', value: `${y2031.rev.toFixed(3)} tỷ đ`, note: `Take rate hiệu dụng ~${takeRate2031}%` },
+              { label: 'Dòng tiền ròng 2031 (ước tính)', value: `${y2031.cashFlow.toFixed(2)} tỷ đ`, note: `Sau OpEx ${y2031.opexBillionVnd.toFixed(2)} tỷ đ` },
+              { label: 'Điểm hòa vốn dự kiến', value: String(breakEvenYear), note: `Churn mục tiêu ${y2031.churnPercent}%` },
+            ].map((k) => (
+              <div key={k.label} className="bg-white border border-[#E4E7EC] rounded-lg p-5">
+                <p className="text-xs text-[#667085]">{k.label}</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#101828] mt-1">{k.value}</p>
+                <p className="text-[11px] text-[#667085] mt-1">{k.note}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 bg-white border border-[#E4E7EC] rounded-lg p-6">
+              <h2 className="text-sm font-bold text-[#101828] mb-4">GMV & Doanh thu nền tảng 2027–2031 (tỷ VND)</h2>
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={simulatedYears}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" />
+                    <XAxis dataKey="year" tick={{ fontSize: 12, fill: '#475467' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#475467' }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Bar dataKey="gmv" name="GMV (tỷ đ)" fill="#155EEF" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="rev" name="Doanh thu (tỷ đ)" fill="#FF7500" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-6">
+              <h2 className="text-sm font-bold text-[#101828] mb-4">Cơ cấu 8 nguồn thu 2031 (Cơ sở: 17.76 tỷ VND)</h2>
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={REVENUE_BREAKDOWN_2031} layout="vertical" margin={{ left: 10 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: '#475467' }} />
+                    <YAxis type="category" dataKey="stream" width={54} tick={{ fontSize: 11, fill: '#101828' }} />
+                    <Tooltip formatter={(v) => `${Number(v).toFixed(4)} tỷ đ`} />
+                    <Bar dataKey="valueBillionVnd" name="Tỷ VND" fill="#101828" radius={[0, 3, 3, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 overflow-x-auto">
+            <h2 className="text-sm font-bold text-[#101828] mb-3">Bảng chi tiết 8 nguồn doanh thu (REV01–REV08, năm 2031)</h2>
+            <table className="w-full text-xs text-left min-w-[520px]">
+              <thead className="border-b border-[#E4E7EC] text-[#667085]">
+                <tr>
+                  <th className="py-2 pr-3">Mã</th>
+                  <th className="py-2 px-3">Nguồn doanh thu</th>
+                  <th className="py-2 px-3 text-right">Cơ sở 2031 (tỷ VND)</th>
+                  <th className="py-2 pl-3 text-right">Tỷ trọng</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC]">
+                {REVENUE_BREAKDOWN_2031.map((row) => (
+                  <tr key={row.stream}>
+                    <td className="py-2.5 pr-3 font-mono font-semibold text-[#155EEF]">{row.stream}</td>
+                    <td className="py-2.5 px-3 text-[#101828]">{row.label}</td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">{row.valueBillionVnd.toFixed(4)}</td>
+                    <td className="py-2.5 pl-3 text-right font-mono tabular-nums">
+                      {((row.valueBillionVnd / 17.76) * 100).toFixed(1)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'policies' && (
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4 overflow-x-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-[#101828]">Fee Policy Center & Commission Engine (Editable)</h2>
+              <p className="text-xs text-[#667085]">
+                Áp dụng luật ưu tiên (precedence) — không tự động cộng dồn hoa hồng chồng chéo. Thay đổi có hiệu lực ngay với giỏ hàng DEMO.
+              </p>
+            </div>
+          </div>
+          <table className="w-full text-xs text-left min-w-[680px]">
+            <thead className="border-b border-[#E4E7EC] text-[#667085]">
+              <tr>
+                <th className="py-2 pr-3">Mã chính sách</th>
+                <th className="py-2 px-3">Tên / Kênh</th>
+                <th className="py-2 px-3">Stream</th>
+                <th className="py-2 px-3 text-right">Precedence</th>
+                <th className="py-2 px-3 text-right">Phiên bản</th>
+                <th className="py-2 pl-3 text-right">Tỷ lệ (%)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E4E7EC]">
+              {pricingPolicies.map((pol) => (
+                <tr key={pol.id}>
+                  <td className="py-3 pr-3 font-mono font-semibold text-[#101828]">{pol.code}</td>
+                  <td className="py-3 px-3">
+                    <p className="font-medium text-[#101828]">{pol.name}</p>
+                    <p className="text-[11px] text-[#667085]">{pol.editableNote}</p>
+                  </td>
+                  <td className="py-3 px-3 font-mono text-[#155EEF]">{pol.revenueStream}</td>
+                  <td className="py-3 px-3 text-right font-mono tabular-nums">{pol.precedence}</td>
+                  <td className="py-3 px-3 text-right font-mono tabular-nums">v{pol.version}</td>
+                  <td className="py-3 pl-3 text-right">
+                    <input
+                      type="number"
+                      step={0.5}
+                      min={0}
+                      max={25}
+                      value={pol.ratePercent}
+                      onChange={(e) => updatePricingPolicyRate(pol.id, Number(e.target.value) || 0)}
+                      className="w-20 h-8 px-2 text-right border border-[#D0D5DD] rounded font-mono tabular-nums"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'verify' && (
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4 overflow-x-auto">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#155EEF]" />
+            <h2 className="text-base font-bold text-[#101828]">Hàng đợi thẩm định Nhà cung cấp & Thương hiệu</h2>
+          </div>
+          <p className="text-xs text-[#667085]">
+            Quy tắc cứng: Gói thuê bao trả phí (Plus / Pro / Enterprise) không bao giờ tự động cấp trạng thái Đã xác thực Mall.
+          </p>
+          <table className="w-full text-xs text-left min-w-[640px]">
+            <thead className="border-b border-[#E4E7EC] text-[#667085]">
+              <tr>
+                <th className="py-2 pr-3">Nhà bán</th>
+                <th className="py-2 px-3">Loại hình</th>
+                <th className="py-2 px-3">Gói thuê bao</th>
+                <th className="py-2 px-3">Trạng thái duyệt</th>
+                <th className="py-2 pl-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E4E7EC]">
+              {catalog.sellers.map((s) => {
+                const st = verifyStatusMap[s.id] ?? 'pending';
+                return (
+                  <tr key={s.id}>
+                    <td className="py-3 pr-3 font-semibold text-[#101828]">{s.name}</td>
+                    <td className="py-3 px-3 text-[#475467]">{s.sellerType}</td>
+                    <td className="py-3 px-3 font-mono">{s.plan}</td>
+                    <td className={`py-3 px-3 font-semibold ${st === 'verified' ? 'text-[#067647]' : st === 'rejected' ? 'text-[#B42318]' : 'text-[#B54708]'}`}>
+                      {st}
+                    </td>
+                    <td className="py-3 pl-3 text-right space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => setSellerVerifyStatus(s.id, 'verified')}
+                        className="h-7 px-2.5 bg-[#067647] text-white rounded text-[11px] cursor-pointer"
+                      >
+                        Xác thực
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSellerVerifyStatus(s.id, 'rejected')}
+                        className="h-7 px-2.5 border border-[#FECACA] text-[#B42318] rounded text-[11px] cursor-pointer"
+                      >
+                        Từ chối
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'ecosystem' && (
+        <div className="grid md:grid-cols-3 gap-4">
+          {SEED_INTEGRATIONS.map((itg) => (
+            <div key={itg.id} className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-2.5 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#101828] flex items-center gap-1.5">
+                  <Plug className="w-4 h-4 text-[#155EEF]" />
+                  {itg.name}
+                </h3>
+                <span className="text-[11px] font-mono text-[#667085]">{itg.status}</span>
+              </div>
+              <p className="text-[#475467]">{itg.domain}</p>
+              <p className="text-[11px] text-[#667085]">Auth: {itg.authMethod}</p>
+              <p className="text-[11px] text-[#667085] font-mono truncate">{itg.endpointTemplate}</p>
+              <div className="pt-2 border-t border-[#E4E7EC] flex justify-between items-center">
+                <span className="text-[11px] text-[#667085]">{itg.capabilities.join(' · ')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => toast(`Adapter ${itg.name} đang chạy mock interface — cần API key production để kích hoạt.`, 'info')}
+                className="w-full h-8 border border-[#D0D5DD] rounded text-[11px] font-medium hover:border-[#155EEF] cursor-pointer"
+              >
+                Kiểm tra Mock Adapter
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'flags' && (
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 divide-y divide-[#E4E7EC]">
+          {featureFlags.map((flag) => (
+            <div key={flag.key} className="py-4 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-[#101828]">
+                  {flag.label} <span className="font-mono text-xs text-[#667085]">({flag.key})</span>
+                </p>
+                <p className="text-xs text-[#667085] mt-0.5">{flag.description}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleFeatureFlag(flag.key)}
+                className={`h-8 px-3.5 rounded text-xs font-semibold shrink-0 cursor-pointer ${
+                  flag.enabled ? 'bg-[#155EEF] text-white' : 'bg-[#F5F7FA] text-[#475467] border border-[#D0D5DD]'
+                }`}
+              >
+                {flag.enabled ? 'Đang bật' : 'Đang tắt'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'audit' && (
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 overflow-x-auto">
+          <h2 className="text-base font-bold text-[#101828] flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#155EEF]" />
+            Nhật ký kiểm toán (Audit Logs)
+          </h2>
+          <table className="w-full text-xs text-left min-w-[640px]">
+            <thead className="border-b border-[#E4E7EC] text-[#667085]">
+              <tr>
+                <th className="py-2 pr-3">Ngày</th>
+                <th className="py-2 px-3">Vai trò</th>
+                <th className="py-2 px-3">Hành động</th>
+                <th className="py-2 px-3">Đối tượng</th>
+                <th className="py-2 pl-3">Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E4E7EC]">
+              {auditLogs.map((log) => (
+                <tr key={log.id}>
+                  <td className="py-2.5 pr-3 font-mono whitespace-nowrap">{formatDateVN(log.timestamp)}</td>
+                  <td className="py-2.5 px-3 font-mono text-[#155EEF]">{log.role}</td>
+                  <td className="py-2.5 px-3 font-mono font-semibold">{log.action}</td>
+                  <td className="py-2.5 px-3">{log.target}</td>
+                  <td className="py-2.5 pl-3 text-[#475467]">{log.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

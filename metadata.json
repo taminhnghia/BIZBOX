@@ -1,0 +1,6 @@
+{
+  "name": "BIZBOX",
+  "description": "One Platform. Every Business Need. Multi-tenant Business & Workplace Super App for Vietnam and international expansion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

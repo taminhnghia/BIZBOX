@@ -1,0 +1,17 @@
+{
+  "name": "BIZBOX Business & Workplace Super App",
+  "short_name": "BIZBOX",
+  "description": "One Platform. Every Business Need.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#155EEF",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
