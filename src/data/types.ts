@@ -15,7 +15,10 @@ export type NavSection =
   | 'setup'
   | 'partner'
   | 'ai'
-  | 'admin';
+  | 'admin'
+  | 'seller'
+  | 'buyer'
+  | 'demand';
 
 export type UserRoleId =
   | 'individual_customer'
@@ -481,3 +484,165 @@ export interface PartnerDraft {
   status: 'draft' | 'submitted' | 'under_review';
   savedAt: string;
 }
+
+// ============================================================
+// BIZBOX V3.0 EXTENDED TYPES
+// ============================================================
+
+export type BusinessActivityType =
+  | 'manufacturer'
+  | 'brand_owner'
+  | 'importer'
+  | 'authorized_distributor'
+  | 'authorized_dealer'
+  | 'trading_company'
+  | 'retailer'
+  | 'oem_odm_factory'
+  | 'service_provider'
+  | 'equipment_rental_provider'
+  | 'property_owner'
+  | 'building_operator'
+  | 'broker'
+  | 'affiliate';
+
+export interface SellerOnboardingDraft {
+  currentStep: number; // 1..9
+  companyName: string;
+  taxCode: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  address: string;
+  description: string;
+  activities: BusinessActivityType[];
+  categories: string[];
+  serviceAreas: string;
+  verificationDocRef: string;
+  brandAuthRef: string;
+  storeName: string;
+  storeTagline: string;
+  deliveryPolicy: string;
+  warrantyPolicy: string;
+  status: 'draft' | 'submitted' | 'pending_review' | 'approved' | 'rejected';
+  savedAt: string;
+}
+
+export interface StorefrontConfig {
+  id: string;
+  sellerId: string;
+  slug: string;
+  storeName: string;
+  tagline: string;
+  about: string;
+  locations: string;
+  openingHours: string;
+  contactEmail: string;
+  contactPhone: string;
+  deliveryPolicy: string;
+  warrantyPolicy: string;
+  credentials: string[];
+  featuredProductIds: string[];
+  promotionBanner: string;
+  publicationStatus: 'draft' | 'pending_review' | 'published';
+  updatedAt: string;
+}
+
+export type ProcurementStatus =
+  | 'draft'
+  | 'budget_checked'
+  | 'pending_approval'
+  | 'approved'
+  | 'rfq_sent'
+  | 'quote_compared'
+  | 'negotiating'
+  | 'po_issued'
+  | 'delivered'
+  | 'goods_received'
+  | 'accepted'
+  | 'invoiced'
+  | 'paid_demo'
+  | 'rejected';
+
+export interface ProcurementRequest {
+  id: string;
+  orgId: string;
+  branchId: string;
+  department: string;
+  costCenter: string;
+  title: string;
+  totalEstimatedVnd: number;
+  budgetLimitVnd: number;
+  itemsSummary: string;
+  status: ProcurementStatus;
+  emergency: boolean;
+  createdBy: string;
+  createdAt: string;
+  notes: string[];
+  history: { status: ProcurementStatus; at: string; actor: string; note?: string }[];
+}
+
+export interface SavedPurchaseList {
+  id: string;
+  orgId: string;
+  name: string;
+  items: { productName: string; qty: number; unit: string; estimatedUnitVnd: number; matchedOfferId?: string }[];
+  createdAt: string;
+}
+
+export interface ProjectRoom {
+  id: string;
+  orgId: string;
+  title: string;
+  type: 'office_relocation' | 'office_setup' | 'office_renovation' | 'it_installation' | 'annual_maintenance';
+  budgetVnd: number;
+  actualCommittedVnd: number;
+  status: 'planning' | 'active' | 'accepted' | 'closed';
+  milestones: { id: string; title: string; dueDate: string; supplierName: string; costVnd: number; status: 'todo' | 'in_progress' | 'done' }[];
+  changeRequests: { id: string; title: string; deltaVnd: number; status: 'pending' | 'approved' | 'rejected' }[];
+}
+
+export interface DistributionOpportunity {
+  id: string;
+  brandOrFactoryName: string;
+  type: 'distributor' | 'regional_dealer' | 'retail_partner' | 'sales_agent' | 'oem_partner' | 'franchise';
+  region: string;
+  minCommitmentVnd: number;
+  marginNote: string;
+  requirements: string;
+  status: 'open' | 'applied' | 'approved';
+}
+
+export interface AffiliateRecord {
+  id: string;
+  orgId: string;
+  referralCode: string;
+  type: 'supplier' | 'business' | 'product' | 'service' | 'office_brokerage' | 'rental';
+  targetName: string;
+  attributedGmvVnd: number;
+  commissionRatePercent: number;
+  commissionVnd: number;
+  status: 'pending' | 'eligible' | 'clawback' | 'settled_demo';
+  createdAt: string;
+}
+
+export interface AdCampaign {
+  id: string;
+  sellerId: string;
+  title: string;
+  placement: 'sponsored_product' | 'featured_supplier' | 'featured_service' | 'featured_office' | 'category_banner' | 'brand_campaign';
+  budgetVnd: number;
+  spendVnd: number;
+  impressions: number;
+  clicks: number;
+  leads: number;
+  status: 'draft' | 'active' | 'paused' | 'ended';
+}
+
+export interface BuildingNotice {
+  id: string;
+  buildingName: string;
+  title: string;
+  date: string;
+  category: 'maintenance' | 'group_buy' | 'policy' | 'event';
+}
+

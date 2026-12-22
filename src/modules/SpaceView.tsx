@@ -1,20 +1,61 @@
-import { useState } from 'react';
-import { Building2, MapPin, Calendar, X } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { Building2, MapPin, Calendar, X, Navigation } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { OfficeSpaceListing } from '../data/types';
 import { formatVND } from '../lib/tokens';
 import { SafeImage } from '../components/SafeImage';
+import { CITY_HUBS, getDemoSpaceCoord } from '../lib/geo';
+import type { MapBounds, MapMarkerItem } from '../components/BizboxMap';
+
+const BizboxMap = lazy(() =>
+  import('../components/BizboxMap').then((m) => ({ default: m.BizboxMap }))
+);
 
 export function SpaceView() {
   const { catalog, addViewing, toast, navigate } = useApp();
   const [typeFilter, setTypeFilter] = useState('All');
-  const [compareIds, setCompareIds] = useState<string[]>([catalog.spaces[0].id, catalog.spaces[1].id]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [boundsOnly, setBoundsOnly] = useState(false);
+  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>(
+    catalog.spaces.slice(0, 2).map((s) => s.id)
+  );
   const [selected, setSelected] = useState<OfficeSpaceListing | null>(null);
   const [viewingDate, setViewingDate] = useState('2027-01-12');
   const [contactName, setContactName] = useState('Nguyễn Minh Tuấn');
 
   const types = ['All', 'Traditional Office', 'Serviced Office', 'Meeting Room', 'Warehouse'];
-  const filtered = typeFilter === 'All' ? catalog.spaces : catalog.spaces.filter((s) => s.type === typeFilter);
+  const baseFiltered = typeFilter === 'All' ? catalog.spaces : catalog.spaces.filter((s) => s.type === typeFilter);
+
+  const mapMarkers = useMemo<MapMarkerItem[]>(() => {
+    return baseFiltered.map((sp, idx) => ({
+      id: sp.id,
+      title: sp.title,
+      subtitle: `${sp.type} · ${sp.district} · ${sp.areaM2} m²`,
+      priceLabel:
+        sp.type === 'Meeting Room'
+          ? `${Math.round(sp.monthlyRentVnd / 1000)}k/h`
+          : `${(sp.monthlyRentVnd / 1_000_000).toFixed(1)}tr/th`,
+      category: sp.instantBooking ? 'instant' : 'space',
+      coord: getDemoSpaceCoord(sp.id, idx),
+      isDemoCoord: true,
+      href: `/space/${sp.id}`,
+    }));
+  }, [baseFiltered]);
+
+  const filtered = useMemo(() => {
+    if (!boundsOnly || !mapBounds) return baseFiltered;
+    return baseFiltered.filter((sp, idx) => {
+      const c = getDemoSpaceCoord(sp.id, idx);
+      return (
+        c.lat <= mapBounds.north &&
+        c.lat >= mapBounds.south &&
+        c.lng <= mapBounds.east &&
+        c.lng >= mapBounds.west
+      );
+    });
+  }, [baseFiltered, boundsOnly, mapBounds]);
+
   const compared = catalog.spaces.filter((s) => compareIds.includes(s.id));
 
   const toggleCompare = (id: string) => {
@@ -32,76 +73,97 @@ export function SpaceView() {
         <div>
           <h1 className="text-2xl font-bold text-[#101828]">BIZBOX Space — Văn phòng, Phòng họp & Kho vận</h1>
           <p className="text-sm text-[#475467] mt-1">
-            Hỗ trợ 13 loại hình mặt bằng, so sánh Tổng chi phí thuê thực tế (Total Occupancy Cost), kiểm tra trùng lặp tin đăng và ghi nhận môi giới ủy quyền.
+            Bản đồ đường phố OpenStreetMap miễn phí, so sánh Tổng chi phí thuê thực tế (Total Occupancy Cost), kiểm tra trùng lặp tin đăng và ghi nhận môi giới ủy quyền.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => toast('Đã mở biểu mẫu khảo sát nhu cầu thuê văn phòng (DEMO)', 'info')}
-          className="h-9 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md shrink-0 cursor-pointer"
-        >
-          Gửi yêu cầu tìm văn phòng
-        </button>
-      </div>
-
-      {/* Type filter */}
-      <div className="flex flex-wrap gap-1.5">
-        {types.map((tp) => (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
-            key={tp}
             type="button"
-            onClick={() => setTypeFilter(tp)}
-            className={`px-3 py-1.5 text-xs font-medium rounded border cursor-pointer ${
-              typeFilter === tp ? 'bg-[#155EEF] text-white border-[#155EEF]' : 'bg-white border-[#D0D5DD] text-[#475467]'
-            }`}
+            onClick={() => navigate('/near-me')}
+            className="h-9 px-3.5 bg-white border border-[#D0D5DD] text-[#101828] hover:border-[#155EEF] text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer"
           >
-            {tp === 'All' ? 'Tất cả loại hình' : tp}
+            <Navigation className="w-3.5 h-3.5 text-[#155EEF]" />
+            Khám phá gần tôi
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => toast('Đã mở biểu mẫu khảo sát nhu cầu thuê văn phòng (DEMO)', 'info')}
+            className="h-9 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md cursor-pointer"
+          >
+            Gửi yêu cầu tìm văn phòng
+          </button>
+        </div>
       </div>
 
-      {/* Interactive HCMC schematic district map + listings */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#101828]">Bản đồ phân bố mặt bằng (TP.HCM · Map-ready)</h2>
-            <span className="text-[11px] text-[#667085]">{filtered.length} tin đăng</span>
-          </div>
-          <div className="relative bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg aspect-[4/3] overflow-hidden">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              {/* Schematic river & grid */}
-              <path d="M 0 38 Q 35 45, 58 60 T 100 72" fill="none" stroke="#CBD5E1" strokeWidth="4" />
-              <line x1="20" y1="0" x2="20" y2="100" stroke="#E4E7EC" strokeWidth="0.6" />
-              <line x1="50" y1="0" x2="50" y2="100" stroke="#E4E7EC" strokeWidth="0.6" />
-              <line x1="80" y1="0" x2="80" y2="100" stroke="#E4E7EC" strokeWidth="0.6" />
-              <line x1="0" y1="30" x2="100" y2="30" stroke="#E4E7EC" strokeWidth="0.6" />
-              <line x1="0" y1="65" x2="100" y2="65" stroke="#E4E7EC" strokeWidth="0.6" />
-              <text x="12" y="18" fontSize="3.2" fill="#667085">Sân bay TSN</text>
-              <text x="58" y="64" fontSize="3.4" fill="#475467" fontWeight="600">Quận 1</text>
-              <text x="34" y="40" fontSize="3.2" fill="#667085">Quận 3</text>
-              <text x="62" y="86" fontSize="3.2" fill="#667085">Quận 7</text>
-              <text x="72" y="20" fontSize="3.2" fill="#667085">Thủ Đức</text>
-              {filtered.map((sp) => (
-                <g
-                  key={sp.id}
-                  onClick={() => setSelected(sp)}
-                  className="cursor-pointer"
-                >
-                  <circle cx={sp.mapX} cy={sp.mapY} r="4.2" fill={sp.instantBooking ? '#FF7500' : '#155EEF'} stroke="#FFFFFF" strokeWidth="1.2" />
-                </g>
-              ))}
-            </svg>
-          </div>
-          <p className="text-[11px] text-[#667085]">
-            Chú thích: Xanh dương = Đặt lịch xem / báo giá thuê · Cam = Đặt phòng họp tức thì (instant booking tin cậy).
+      {/* Type filter + map bounds sync */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {types.map((tp) => (
+            <button
+              key={tp}
+              type="button"
+              onClick={() => setTypeFilter(tp)}
+              className={`px-3 py-1.5 text-xs font-medium rounded border cursor-pointer ${
+                typeFilter === tp ? 'bg-[#155EEF] text-white border-[#155EEF]' : 'bg-white border-[#D0D5DD] text-[#475467]'
+              }`}
+            >
+              {tp === 'All' ? 'Tất cả loại hình' : tp}
+            </button>
+          ))}
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs text-[#475467] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={boundsOnly}
+            onChange={(e) => setBoundsOnly(e.target.checked)}
+          />
+          Lọc theo khung bản đồ hiện tại
+        </label>
+      </div>
+
+      {/* Real Leaflet + OpenStreetMap street map + synchronized listings */}
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-2">
+          <Suspense
+            fallback={<div className="h-[460px] bg-white border border-[#E4E7EC] rounded-lg biz-skeleton" />}
+          >
+            <BizboxMap
+              markers={mapMarkers}
+              center={CITY_HUBS[0].center}
+              zoom={11}
+              heightClass="h-[420px] lg:h-[480px]"
+              activeId={activeId}
+              onSelect={(m) => {
+                const match = catalog.spaces.find((s) => s.id === m.id);
+                if (match) setSelected(match);
+              }}
+              onHover={setActiveId}
+              onBoundsChange={setMapBounds}
+            />
+          </Suspense>
+          <p className="text-[11px] text-[#667085] px-1">
+            Chú thích: Xanh dương = Đặt lịch xem / báo giá thuê · Cam = Đặt phòng họp tức thì · Tọa độ hiển thị là vị trí khu vực minh họa (DEMO).
           </p>
         </div>
 
         <div className="lg:col-span-7 space-y-4">
+          {filtered.length === 0 && (
+            <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 text-center text-xs text-[#667085]">
+              Không có mặt bằng nằm trong khung bản đồ hiện tại. Bỏ chọn "Lọc theo khung bản đồ" để xem tất cả.
+            </div>
+          )}
           {filtered.map((sp) => {
             const isCompared = compareIds.includes(sp.id);
+            const isHovered = activeId === sp.id;
             return (
-              <article key={sp.id} className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden grid sm:grid-cols-12">
+              <article
+                key={sp.id}
+                onMouseEnter={() => setActiveId(sp.id)}
+                onMouseLeave={() => setActiveId(null)}
+                className={`bg-white border rounded-lg overflow-hidden grid sm:grid-cols-12 transition-colors ${
+                  isHovered ? 'border-[#155EEF]' : 'border-[#E4E7EC]'
+                }`}
+              >
                 <div className="sm:col-span-4 aspect-[4/3] sm:aspect-auto bg-[#F5F7FA]">
                   <SafeImage src={sp.imageUrl} alt={sp.title} fallbackLabel={sp.title} />
                 </div>

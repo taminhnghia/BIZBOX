@@ -1,32 +1,97 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Building2,
+  CalendarCheck,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  Factory,
+  FileText,
+  Layers,
+  MapPin,
+  Pause,
+  Play,
+  Repeat,
+  Scale,
   Search,
   ShieldCheck,
-  Building2,
-  Factory,
-  Repeat,
-  FileText,
-  Scale,
+  ShoppingBag,
+  Sparkles,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   FAQ_ITEMS,
-  HERO_IMAGE,
-  PRODUCT_CATEGORIES,
   SEED_SUBSCRIPTION_PLANS,
 } from '../data/seed';
+import { LOCAL_ASSET_PATHS } from '../data/mediaRegistry';
+import { PRODUCT_CATEGORIES_V4, ROAR_COFFEE_PREPARED_SLOT } from '../data/catalogV4';
+import { JOURNAL_ARTICLES } from '../lib/search';
 import { formatVND } from '../lib/tokens';
+import { slugify } from '../lib/router';
 import { SafeImage } from '../components/SafeImage';
-import { ModuleQuickIconStrip } from '../components/NavigationShell';
+
+interface HeroSlide {
+  id: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  imageAlt: string;
+  primaryLabel: string;
+  primaryPath: string;
+  secondaryLabel: string;
+  secondaryPath: string;
+}
+
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: 'slide-office',
+    eyebrow: 'BIZBOX V4.0 · One Platform. Every Business Need.',
+    title: 'Một nền tảng cho mọi nhu cầu vận hành & mua sắm doanh nghiệp',
+    subtitle:
+      'Kết nối thương hiệu chính hãng, nhà máy sản xuất trực tiếp, dịch vụ văn phòng, mặt bằng làm việc và thuê thiết bị trên cùng một trải nghiệm sáng rõ.',
+    image: LOCAL_ASSET_PATHS.heroOffice,
+    imageAlt: 'Không gian văn phòng doanh nghiệp hiện đại nhiều ánh sáng (ảnh minh họa)',
+    primaryLabel: 'Khám phá mua sắm',
+    primaryPath: '/shopping',
+    secondaryLabel: 'Thử One Request',
+    secondaryPath: '/one-request',
+  },
+  {
+    id: 'slide-space',
+    eyebrow: 'BIZBOX Space & Near Me · OpenStreetMap miễn phí',
+    title: 'Tìm văn phòng, phòng họp & nhà cung cấp quanh khu vực làm việc',
+    subtitle:
+      'So sánh Tổng chi phí thuê thực tế (Total Occupancy Cost), tách riêng tiền đặt cọc hoàn lại và lọc địa điểm theo bán kính trên bản đồ đường phố.',
+    image: LOCAL_ASSET_PATHS.coworkingSpace,
+    imageAlt: 'Không gian văn phòng dịch vụ và phòng họp kính (ảnh minh họa)',
+    primaryLabel: 'Mở bản đồ Near Me',
+    primaryPath: '/near-me',
+    secondaryLabel: 'Xem danh sách mặt bằng',
+    secondaryPath: '/space',
+  },
+  {
+    id: 'slide-factory',
+    eyebrow: 'Factory Direct & Smart Procurement',
+    title: 'Mua sỉ trực tiếp từ nhà máy, minh bạch giá bậc & báo giá RFQ',
+    subtitle:
+      'Đặt mẫu thử, so sánh nhiều nhà bán trên cùng sản phẩm chuẩn, tối ưu chi phí thực tế (Landed Cost) và gom hóa đơn doanh nghiệp rõ ràng.',
+    image: LOCAL_ASSET_PATHS.officeDesks,
+    imageAlt: 'Hệ bàn làm việc module sản xuất từ nhà máy (ảnh minh họa)',
+    primaryLabel: 'Vào Factory Direct',
+    primaryPath: '/factory',
+    secondaryLabel: 'Gửi yêu cầu RFQ',
+    secondaryPath: '/rfq',
+  },
+];
 
 export function HomeView() {
   const {
     t,
-    setActiveNav,
     navigate,
     setGlobalSearch,
     catalog,
@@ -37,23 +102,89 @@ export function HomeView() {
   } = useApp();
 
   const [heroQuery, setHeroQuery] = useState('');
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [autoplay, setAutoplay] = useState(true);
+  const [pausedByHover, setPausedByHover] = useState(false);
+  const [catGroup, setCatGroup] = useState<string>('all');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [pricingAudience, setPricingAudience] = useState<'business' | 'supplier' | 'ai'>('business');
 
+  useEffect(() => {
+    if (!autoplay || pausedByHover) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, [autoplay, pausedByHover]);
+
+  const activeSlide = HERO_SLIDES[slideIdx];
+
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setGlobalSearch(heroQuery);
-    if (heroQuery.toLowerCase().includes('văn phòng') || heroQuery.toLowerCase().includes('space')) {
-      setActiveNav('space');
-    } else if (heroQuery.toLowerCase().includes('vệ sinh') || heroQuery.toLowerCase().includes('bảo trì')) {
-      setActiveNav('services');
-    } else if (heroQuery.toLowerCase().includes('thuê')) {
-      setActiveNav('rental');
+    const q = heroQuery.trim();
+    if (!q) {
+      navigate('/shopping');
+      return;
+    }
+    setGlobalSearch(q);
+    const low = q.toLowerCase();
+    if (low.includes('văn phòng') || low.includes('space') || low.includes('phòng họp')) {
+      navigate('/space');
+    } else if (low.includes('vệ sinh') || low.includes('bảo trì') || low.includes('dịch vụ')) {
+      navigate('/services');
+    } else if (low.includes('thuê')) {
+      navigate('/rental');
     } else {
-      setActiveNav('shopping');
+      navigate('/shopping');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const primaryActions = [
+    {
+      label: 'Mua ngay',
+      desc: 'Mall chính hãng & so sánh giá',
+      icon: ShoppingBag,
+      path: '/shopping',
+      accent: 'text-[#155EEF]',
+    },
+    {
+      label: 'Gửi báo giá RFQ',
+      desc: 'Bóc tách nhu cầu & đấu thầu kín',
+      icon: FileText,
+      path: '/rfq',
+      accent: 'text-[#101828]',
+    },
+    {
+      label: 'Đặt dịch vụ VP',
+      desc: 'Vệ sinh, điều hòa, IT Support',
+      icon: CalendarCheck,
+      path: '/services',
+      accent: 'text-[#067647]',
+    },
+    {
+      label: 'Thuê thiết bị',
+      desc: 'Photocopy, laptop, máy chiếu',
+      icon: Wrench,
+      path: '/rental',
+      accent: 'text-[#FF7500]',
+    },
+    {
+      label: 'Tìm văn phòng',
+      desc: 'Bản đồ đường phố Near Me',
+      icon: MapPin,
+      path: '/near-me',
+      accent: 'text-[#155EEF]',
+    },
+    {
+      label: 'Setup văn phòng',
+      desc: 'Dự toán trọn gói 10–200 chỗ',
+      icon: Layers,
+      path: '/setup',
+      accent: 'text-[#101828]',
+    },
+  ];
 
   const mallProducts = catalog.products.filter((p) => p.offers.some((o) => o.channel === 'mall'));
   const factoryProducts = catalog.products.filter((p) => p.offers.some((o) => o.channel === 'factory'));
@@ -61,24 +192,34 @@ export function HomeView() {
   const clearanceProducts = catalog.products.filter((p) => p.offers.some((o) => o.channel === 'clearance'));
   const plans = SEED_SUBSCRIPTION_PLANS.filter((p) => p.audience === pricingAudience);
 
+  const visibleCategories =
+    catGroup === 'all'
+      ? PRODUCT_CATEGORIES_V4
+      : PRODUCT_CATEGORIES_V4.filter((c) => c.group === catGroup);
+
   return (
-    <div className="space-y-12 pb-16">
-      {/* Hero section — flat enterprise split, zero gradients */}
-      <section className="bg-white border-b border-[#E4E7EC]">
-        <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 lg:py-12 grid lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+    <div className="bg-white pb-16">
+      {/* 1. Photographic Hero Carousel + Universal Search (Zero gradients) */}
+      <section
+        className="border-b border-[#E4E7EC] bg-white"
+        onMouseEnter={() => setPausedByHover(true)}
+        onMouseLeave={() => setPausedByHover(false)}
+      >
+        <div className="max-w-[1360px] mx-auto px-4 lg:px-6 pt-6 pb-8 lg:py-10 grid lg:grid-cols-12 gap-8 items-stretch">
+          {/* Left copy + search */}
+          <div className="lg:col-span-6 flex flex-col justify-center space-y-5 biz-enter" key={activeSlide.id}>
             <p className="text-xs font-semibold text-[#155EEF] tracking-wide">
-              BIZBOX · One Platform. Every Business Need.
+              {activeSlide.eyebrow}
             </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#101828] leading-[1.15] tracking-tight">
-              {t.home.heroTitle}
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#101828] leading-[1.14] tracking-tight">
+              {activeSlide.title}
             </h1>
-            <p className="text-sm sm:text-base text-[#475467] leading-relaxed max-w-2xl">
-              {t.home.heroSub}
+            <p className="text-sm sm:text-base text-[#475467] leading-relaxed max-w-xl">
+              {activeSlide.subtitle}
             </p>
 
-            {/* Universal AI Search */}
-            <form onSubmit={handleHeroSearch} className="max-w-2xl pt-1">
+            {/* Search bar */}
+            <form onSubmit={handleHeroSearch} className="max-w-xl">
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Search className="w-4 h-4 text-[#667085] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -86,26 +227,26 @@ export function HomeView() {
                     type="search"
                     value={heroQuery}
                     onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder={t.searchPlaceholder}
-                    className="w-full h-12 pl-10 pr-4 text-sm bg-[#F5F7FA] border border-[#D0D5DD] rounded-md text-[#101828] focus:bg-white focus:border-[#155EEF] focus:outline-none"
+                    placeholder="Tìm ghế công thái học, giấy A4, văn phòng Q.1, vệ sinh..."
+                    className="w-full h-11 pl-10 pr-4 text-sm bg-[#F5F7FA] border border-[#D0D5DD] rounded-md text-[#101828] focus:bg-white focus:border-[#155EEF] focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="h-12 px-6 bg-[#155EEF] text-white text-sm font-semibold rounded-md hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-11 px-5 bg-[#155EEF] text-white text-sm font-semibold rounded-md hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {t.searchCta}
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-xs text-[#667085]">
-                <span>Gợi ý nhanh:</span>
-                {['Ghế công thái học', 'Giấy A4', 'Văn phòng Quận 1', 'Vệ sinh định kỳ'].map((kw) => (
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 mt-2 text-xs text-[#667085]">
+                <span>Phổ biến:</span>
+                {['Ghế công thái học', 'Văn phòng Quận 1', 'Vệ sinh định kỳ', 'Giấy A4'].map((kw) => (
                   <button
                     key={kw}
                     type="button"
                     onClick={() => {
                       setGlobalSearch(kw);
-                      setActiveNav(kw.includes('Văn phòng') ? 'space' : kw.includes('Vệ sinh') ? 'services' : 'shopping');
+                      navigate(kw.includes('Văn phòng') ? '/space' : kw.includes('Vệ sinh') ? '/services' : '/shopping');
                     }}
                     className="text-[#475467] hover:text-[#155EEF] underline decoration-[#D0D5DD] underline-offset-4 cursor-pointer"
                   >
@@ -115,161 +256,214 @@ export function HomeView() {
               </div>
             </form>
 
-            {/* Primary CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* Primary & secondary CTA */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setActiveNav('rfq')}
-                className="h-10 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md hover:bg-[#1D2939] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => navigate(activeSlide.primaryPath)}
+                className="h-10 px-5 bg-[#101828] text-white text-xs font-semibold rounded-md hover:bg-[#1D2939] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5" />
-                {t.actions.submitRfq}
+                {activeSlide.primaryLabel}
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
-                onClick={() => setActiveNav('partner')}
+                onClick={() => navigate(activeSlide.secondaryPath)}
                 className="h-10 px-4 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] transition-colors cursor-pointer"
               >
-                {t.actions.becomeSupplier}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveNav('business')}
-                className="h-10 px-4 text-xs font-semibold text-[#155EEF] hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                {t.actions.registerBusiness}
-                <ArrowRight className="w-3.5 h-3.5" />
+                {activeSlide.secondaryLabel}
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col">
-            <div className="relative rounded-lg overflow-hidden border border-[#E4E7EC] aspect-[16/10] lg:aspect-auto lg:h-full min-h-[260px]">
+          {/* Right photographic frame with clean carousel controls */}
+          <div className="lg:col-span-6 flex flex-col gap-2.5">
+            <div className="relative rounded-lg overflow-hidden border border-[#E4E7EC] bg-[#F5F7FA] aspect-[16/10] lg:aspect-auto lg:flex-1 min-h-[260px]">
               <SafeImage
-                src={HERO_IMAGE}
-                alt="Không gian văn phòng doanh nghiệp hiện đại tại TP.HCM"
-                fallbackLabel="BIZBOX Enterprise Workspace"
+                src={activeSlide.image}
+                alt={activeSlide.imageAlt}
+                fallbackLabel={activeSlide.title}
+                className="w-full h-full object-cover"
               />
+              {/* Bottom caption scrim for WCAG contrast */}
+              <div className="absolute inset-x-0 bottom-0 bg-[#101828]/80 text-white px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+                <span className="truncate font-medium">Ảnh minh họa DEMO · Không phải ảnh thương mại thực tế</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSlideIdx((p) => (p - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                    aria-label="Ảnh trước"
+                    className="w-7 h-7 rounded bg-white/15 hover:bg-white/25 inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoplay((v) => !v)}
+                    aria-label={autoplay ? 'Tạm dừng chuyển ảnh' : 'Tiếp tục chuyển ảnh'}
+                    className="w-7 h-7 rounded bg-white/15 hover:bg-white/25 inline-flex items-center justify-center cursor-pointer"
+                  >
+                    {autoplay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length)}
+                    aria-label="Ảnh tiếp theo"
+                    className="w-7 h-7 rounded bg-white/15 hover:bg-white/25 inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Slide indicators */}
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                {HERO_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSlideIdx(idx)}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      idx === slideIdx ? 'w-8 bg-[#155EEF]' : 'w-2.5 bg-[#D0D5DD] hover:bg-[#98A2B3]'
+                    }`}
+                    aria-label={`Chuyển đến slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] text-[#667085] tabular-nums">
+                {slideIdx + 1} / {HERO_SLIDES.length}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Full-width structural metric row */}
+        {/* 2. 6 Primary Customer Actions — effortless entry */}
         <div className="border-t border-[#E4E7EC] bg-[#F5F7FA]">
-          <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-4 grid grid-cols-2 lg:grid-cols-4 gap-6 text-left">
-            {[
-              { label: 'Danh mục sản phẩm', value: '25 ngành hàng', note: 'Tách sản phẩm chuẩn & nhiều nhà bán' },
-              { label: 'Dịch vụ doanh nghiệp', value: '21 nhóm dịch vụ', note: '9 cơ chế định giá & đặt nhiều hạng mục' },
-              { label: 'Mô hình phân quyền', value: '25 vai trò', note: 'Đa công ty, đa chi nhánh trên 1 tài khoản' },
-              { label: 'Môi trường hiện tại', value: 'DEMO_MODE', note: 'Dữ liệu mô phỏng · VND · Asia/Ho_Chi_Minh' },
-            ].map((stat) => (
-              <div key={stat.label}>
-                <p className="text-[11px] font-medium text-[#667085]">{stat.label}</p>
-                <p className="text-base font-bold text-[#101828] mt-0.5 tabular-nums">{stat.value}</p>
-                <p className="text-[11px] text-[#667085] mt-0.5">{stat.note}</p>
-              </div>
-            ))}
+          <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {primaryActions.map((act) => {
+              const Icon = act.icon;
+              return (
+                <button
+                  key={act.path}
+                  type="button"
+                  onClick={() => navigate(act.path)}
+                  className="text-left p-3.5 bg-white border border-[#E4E7EC] rounded-lg biz-card-hover cursor-pointer group"
+                >
+                  <Icon className={`w-5 h-5 ${act.accent} mb-2`} strokeWidth={1.75} />
+                  <p className="text-sm font-bold text-[#101828] group-hover:text-[#155EEF] whitespace-nowrap truncate">
+                    {act.label}
+                  </p>
+                  <p className="text-[11px] text-[#667085] mt-0.5 line-clamp-1">{act.desc}</p>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <div className="max-w-[1360px] mx-auto px-4 lg:px-6 space-y-12">
-        {/* Quick module navigation */}
-        <section>
-          <ModuleQuickIconStrip
-            onSelect={(nav) => {
-              setActiveNav(nav);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        </section>
-
-        {/* Core 25 Categories */}
-        <section className="bg-white border border-[#E4E7EC] rounded-lg p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-lg font-bold text-[#101828]">{t.home.categoriesTitle}</h2>
-            <button
-              type="button"
-              onClick={() => setActiveNav('shopping')}
-              className="text-xs font-semibold text-[#155EEF] hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              Xem tất cả sản phẩm
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {PRODUCT_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => navigate(`/category/${cat.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`)}
-                className="px-3 py-1.5 text-xs font-medium text-[#475467] bg-[#F5F7FA] border border-[#E4E7EC] rounded hover:border-[#155EEF] hover:text-[#155EEF] transition-colors cursor-pointer"
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-          <div className="mt-5 pt-4 border-t border-[#E4E7EC] flex flex-wrap items-center gap-3 text-xs">
-            <span className="text-[#667085] font-medium">Lối tắt V2.0:</span>
-            <button type="button" onClick={() => navigate('/tools')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">Trung tâm Công cụ miễn phí</button>
-            <span className="text-[#D0D5DD]">·</span>
-            <button type="button" onClick={() => navigate('/supply')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">Cung ứng định kỳ & Smart Reorder</button>
-            <span className="text-[#D0D5DD]">·</span>
-            <button type="button" onClick={() => navigate('/pricing')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">Bảng giá gói DN</button>
-            <span className="text-[#D0D5DD]">·</span>
-            <button type="button" onClick={() => navigate('/journal')} className="text-[#155EEF] font-semibold hover:underline cursor-pointer">BIZBOX Journal</button>
-          </div>
-        </section>
-
-        {/* Official Mall Spotlight */}
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-bold text-[#101828]">{t.home.mallTitle}</h2>
-              <p className="text-xs text-[#667085] mt-1">
-                Thương hiệu chính hãng & nhà phân phối ủy quyền đã kiểm duyệt hồ sơ (mua gói trả phí không tự động cấp tích xác thực).
+      <div className="max-w-[1360px] mx-auto px-4 lg:px-6 space-y-14 pt-12">
+        {/* 3. Signature Differentiator Bar: One Request & Near Me */}
+        <section className="grid md:grid-cols-2 gap-5">
+          <div className="border border-[#E4E7EC] bg-[#F5F7FA] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" /> BIZBOX One Request
+              </p>
+              <h2 className="text-lg font-bold text-[#101828]">Một mô tả nhu cầu — tách sẵn mọi hạng mục</h2>
+              <p className="text-xs text-[#475467]">
+                Nhập 1 câu về mở văn phòng hoặc mua sắm định kỳ để tự động tách mặt bằng, nội thất, dịch vụ và thuê thiết bị.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => setActiveNav('mall')}
+              onClick={() => navigate('/one-request')}
+              className="h-10 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Mở One Request
+            </button>
+          </div>
+
+          <div className="border border-[#E4E7EC] bg-[#F5F7FA] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#FF7500] inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5" /> BIZBOX Near Me
+              </p>
+              <h2 className="text-lg font-bold text-[#101828]">Khám phá quanh bạn trên bản đồ OpenStreetMap</h2>
+              <p className="text-xs text-[#475467]">
+                Lọc văn phòng, phòng họp đặt ngay, dịch vụ VP và nhà cung cấp theo bán kính đường chim bay.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/near-me')}
+              className="h-10 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md hover:bg-[#1D2939] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Mở bản đồ
+            </button>
+          </div>
+        </section>
+
+        {/* 4. Official Mall Spotlight + Prepared ROAR Coffee Storefront Slot */}
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-[#155EEF]">BIZBOX Mall · Gian hàng thương hiệu</p>
+              <h2 className="text-2xl font-bold text-[#101828] mt-0.5">Sản phẩm chính hãng & đối tác nổi bật</h2>
+              <p className="text-xs text-[#667085] mt-1">
+                Hồ sơ ủy quyền được thẩm định độc lập (gói trả phí không tự động cấp tích xác thực).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/mall')}
               className="text-xs font-semibold text-[#155EEF] hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
-              Vào BIZBOX Mall
+              Xem toàn bộ Mall
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
+
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {mallProducts.slice(0, 4).map((product) => {
+            {mallProducts.slice(0, 3).map((product) => {
               const offer = product.offers.find((o) => o.channel === 'mall') ?? product.offers[0];
               const brand = catalog.brands.find((b) => b.id === product.brandId);
               const seller = catalog.sellers.find((s) => s.id === offer.sellerId);
               return (
                 <article
                   key={product.id}
-                  className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden flex flex-col hover:border-[#155EEF]/60 transition-colors"
+                  className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden flex flex-col biz-card-hover group"
                 >
-                  <div className="aspect-[4/3] bg-[#F5F7FA] border-b border-[#E4E7EC] overflow-hidden">
+                  <div
+                    onClick={() => navigate(`/product/${product.slug}`)}
+                    className="aspect-[4/3] bg-[#F5F7FA] border-b border-[#E4E7EC] overflow-hidden cursor-pointer"
+                  >
                     <SafeImage
                       src={product.imageUrl}
                       alt={product.name}
                       fallbackLabel={product.name}
                       fallbackTone={product.visualTone}
+                      className="w-full h-full object-cover biz-img-zoom"
                     />
                   </div>
                   <div className="p-4 flex flex-col flex-1">
                     <p className="text-[11px] text-[#667085]">
-                      {brand?.name} · {brand?.isOfficialVerified ? 'Đã ủy quyền' : 'Chờ thẩm định'}
+                      {brand?.name} · {brand?.isOfficialVerified ? 'Đã ủy quyền (DEMO)' : 'Chờ thẩm định'}
                     </p>
-                    <h3 className="text-sm font-semibold text-[#101828] mt-1 line-clamp-2 leading-snug">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/product/${product.slug}`)}
+                      className="text-left text-sm font-semibold text-[#101828] hover:text-[#155EEF] mt-1 line-clamp-2 leading-snug cursor-pointer"
+                    >
                       {product.name}
-                    </h3>
+                    </button>
                     <p className="text-xs text-[#667085] mt-1 truncate">
-                      Bán bởi: {seller?.name}
+                      {seller?.name}
                     </p>
-                    <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+                    <div className="mt-auto pt-4 flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-bold font-mono tabular-nums text-[#101828]">
+                        <p className="text-base font-bold font-mono tabular-nums text-[#101828]">
                           {formatVND(offer.unitPriceVnd)}
                         </p>
                         <p className="text-[11px] text-[#667085]">
@@ -294,7 +488,7 @@ export function HomeView() {
                             warrantyProvider: offer.warrantyProvider,
                           })
                         }
-                        className="h-8 px-3 bg-[#155EEF] text-white text-xs font-medium rounded hover:bg-[#104BC4] whitespace-nowrap cursor-pointer"
+                        className="h-9 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded hover:bg-[#104BC4] whitespace-nowrap cursor-pointer"
                       >
                         {t.actions.addToCart}
                       </button>
@@ -303,10 +497,151 @@ export function HomeView() {
                 </article>
               );
             })}
+
+            {/* Prepared ROAR Coffee Storefront Preview Slot (Honest asset readiness disclosure) */}
+            <article className="bg-[#F5F7FA] border border-dashed border-[#D0D5DD] rounded-lg p-5 flex flex-col justify-between">
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-semibold text-[#B54708]">
+                  Gian hàng đối tác chuẩn bị sẵn · Chờ ảnh chính thức
+                </p>
+                <h3 className="text-lg font-bold text-[#101828]">
+                  {ROAR_COFFEE_PREPARED_SLOT.brandName}
+                </h3>
+                <p className="text-xs text-[#475467] leading-relaxed">
+                  {ROAR_COFFEE_PREPARED_SLOT.description}
+                </p>
+                <p className="text-[11px] text-[#667085] pt-1">
+                  {ROAR_COFFEE_PREPARED_SLOT.assetReadinessNote}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(ROAR_COFFEE_PREPARED_SLOT.targetRoute)}
+                className="mt-5 h-9 px-3.5 bg-white border border-[#D0D5DD] rounded text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] inline-flex items-center justify-center gap-1 cursor-pointer"
+              >
+                {ROAR_COFFEE_PREPARED_SLOT.contactActionLabel}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </article>
           </div>
         </section>
 
-        {/* Factory Direct & Trading side-by-side split */}
+        {/* 5. Expanded 30-Category Marketplace Taxonomy */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold text-[#101828]">30 ngành hàng doanh nghiệp</h2>
+              <p className="text-xs text-[#667085] mt-1">
+                Phân loại rõ ràng cho mua sắm hàng ngày, hạ tầng IT, vận hành tòa nhà, pantry và nguồn xưởng.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md text-xs">
+              {[
+                { id: 'all', label: 'Tất cả (30)' },
+                { id: 'office_core', label: 'Văn phòng' },
+                { id: 'it_infra', label: 'IT & Thiết bị' },
+                { id: 'facility_ops', label: 'Vận hành' },
+                { id: 'pantry_life', label: 'Pantry' },
+                { id: 'factory_industrial', label: 'Xưởng & Kho' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCatGroup(tab.id)}
+                  className={`px-3 py-1.5 rounded font-medium cursor-pointer transition-colors ${
+                    catGroup === tab.id ? 'bg-white text-[#101828] shadow-xs' : 'text-[#667085] hover:text-[#101828]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {visibleCategories.map((cat) => (
+              <button
+                key={cat.slug}
+                type="button"
+                onClick={() => navigate(`/category/${slugify(cat.nameEn)}`)}
+                className="text-left p-3.5 bg-white border border-[#E4E7EC] rounded-lg hover:border-[#155EEF] transition-colors cursor-pointer group"
+              >
+                <p className="text-xs font-bold text-[#101828] group-hover:text-[#155EEF] truncate">
+                  {cat.name}
+                </p>
+                <p className="text-[11px] text-[#667085] mt-1 line-clamp-1">
+                  {cat.subcategories.slice(0, 2).join(' · ')}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. Services, Space, Rental & Setup photographic showcase */}
+        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              title: 'Dịch vụ doanh nghiệp',
+              metric: `${catalog.services.length} gói mẫu · 21 danh mục`,
+              desc: 'Vệ sinh, bảo trì điều hòa, IT Support, cải tạo nội thất, kế toán thuế.',
+              img: LOCAL_ASSET_PATHS.officeCleaning,
+              path: '/services',
+            },
+            {
+              title: 'Văn phòng & Phòng họp',
+              metric: `${catalog.spaces.length} mặt bằng · Bản đồ OSM`,
+              desc: 'Văn phòng dịch vụ, truyền thống, phòng họp giờ và kho vận tiêu chuẩn.',
+              img: LOCAL_ASSET_PATHS.coworkingSpace,
+              path: '/space',
+            },
+            {
+              title: 'Thuê thiết bị văn phòng',
+              metric: `${catalog.rentals.length} nhóm thiết bị sẵn có`,
+              desc: 'Máy photocopy A3, laptop doanh nghiệp, máy chiếu 4K & điều hòa sự kiện.',
+              img: LOCAL_ASSET_PATHS.rentalPrinter,
+              path: '/rental',
+            },
+            {
+              title: 'Office Setup Studio',
+              metric: 'Cấu hình 10–200 nhân sự',
+              desc: 'Dự toán trọn gói nội thất, IT, mạng, máy lạnh, pantry theo tiến độ.',
+              img: LOCAL_ASSET_PATHS.officeDesks,
+              path: '/setup',
+            },
+          ].map((card) => (
+            <article
+              key={card.path}
+              className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden flex flex-col biz-card-hover group"
+            >
+              <div
+                onClick={() => navigate(card.path)}
+                className="aspect-[16/10] bg-[#F5F7FA] border-b border-[#E4E7EC] overflow-hidden cursor-pointer"
+              >
+                <SafeImage
+                  src={card.img}
+                  alt={`${card.title} (ảnh minh họa)`}
+                  fallbackLabel={card.title}
+                  className="w-full h-full object-cover biz-img-zoom"
+                />
+              </div>
+              <div className="p-4 flex flex-col flex-1">
+                <p className="text-[11px] font-medium text-[#155EEF]">{card.metric}</p>
+                <h3 className="text-base font-bold text-[#101828] mt-1">{card.title}</h3>
+                <p className="text-xs text-[#667085] mt-1.5 leading-relaxed flex-1">{card.desc}</p>
+                <button
+                  type="button"
+                  onClick={() => navigate(card.path)}
+                  className="mt-4 h-9 px-3 border border-[#D0D5DD] rounded text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  Khám phá ngay
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </section>
+
+        {/* 7. Factory Direct & Trading side-by-side */}
         <section className="grid lg:grid-cols-2 gap-6">
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
@@ -321,10 +656,10 @@ export function HomeView() {
               </div>
               <button
                 type="button"
-                onClick={() => setActiveNav('factory')}
+                onClick={() => navigate('/factory')}
                 className="text-xs font-semibold text-[#155EEF] whitespace-nowrap hover:underline cursor-pointer"
               >
-                Khám phá
+                Vào Factory
               </button>
             </div>
             <div className="divide-y divide-[#E4E7EC]">
@@ -334,7 +669,13 @@ export function HomeView() {
                 return (
                   <div key={p.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#101828] truncate">{p.name}</p>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/product/${p.slug}`)}
+                        className="text-sm font-semibold text-[#101828] hover:text-[#155EEF] truncate block cursor-pointer"
+                      >
+                        {p.name}
+                      </button>
                       <p className="text-xs text-[#667085]">
                         MOQ {offer.moq} {p.unit} · OEM/ODM · Làm mẫu thử
                       </p>
@@ -345,7 +686,7 @@ export function HomeView() {
                       </p>
                       <button
                         type="button"
-                        onClick={() => setActiveNav('factory')}
+                        onClick={() => navigate('/rfq')}
                         className="text-xs text-[#155EEF] hover:underline cursor-pointer"
                       >
                         Báo giá sỉ
@@ -370,10 +711,10 @@ export function HomeView() {
               </div>
               <button
                 type="button"
-                onClick={() => setActiveNav('shopping')}
+                onClick={() => navigate('/shopping')}
                 className="text-xs font-semibold text-[#155EEF] whitespace-nowrap hover:underline cursor-pointer"
               >
-                Vào sàn
+                So sánh giá
               </button>
             </div>
             <div className="divide-y divide-[#E4E7EC]">
@@ -382,7 +723,13 @@ export function HomeView() {
                 return (
                   <div key={p.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#101828] truncate">{p.name}</p>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/product/${p.slug}`)}
+                        className="text-sm font-semibold text-[#101828] hover:text-[#155EEF] truncate block cursor-pointer"
+                      >
+                        {p.name}
+                      </button>
                       <p className="text-xs text-[#667085]">
                         {p.offers.length} nhà bán cạnh tranh · {p.isRecurringEligible ? 'Hỗ trợ định kỳ' : 'Giao nhanh'}
                       </p>
@@ -393,7 +740,7 @@ export function HomeView() {
                       </p>
                       <button
                         type="button"
-                        onClick={() => setActiveNav('shopping')}
+                        onClick={() => navigate(`/product/${p.slug}`)}
                         className="text-xs text-[#155EEF] hover:underline cursor-pointer"
                       >
                         {t.actions.compareOffers}
@@ -406,65 +753,9 @@ export function HomeView() {
           </div>
         </section>
 
-        {/* Services, Space, Rental & Setup row */}
-        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[
-            {
-              title: t.home.servicesTitle,
-              metric: `${catalog.services.length} gói mẫu · 21 danh mục`,
-              desc: 'Vệ sinh, bảo trì điều hòa, IT Support, cải tạo nội thất, kế toán thuế.',
-              img: catalog.services[0]?.imageUrl,
-              nav: 'services' as const,
-            },
-            {
-              title: t.home.spaceTitle,
-              metric: `${catalog.spaces.length} mặt bằng · 13 loại hình`,
-              desc: 'Văn phòng dịch vụ, truyền thống, phòng họp giờ, kho vận tiêu chuẩn.',
-              img: catalog.spaces[0]?.imageUrl,
-              nav: 'space' as const,
-            },
-            {
-              title: t.home.rentalTitle,
-              metric: `${catalog.rentals.length} nhóm thiết bị sẵn có`,
-              desc: 'Máy photocopy, laptop doanh nghiệp, máy chiếu 4K & điều hòa sự kiện.',
-              img: catalog.rentals[0]?.imageUrl,
-              nav: 'rental' as const,
-            },
-            {
-              title: t.home.setupTitle,
-              metric: 'Cấu hình 10–200 nhân sự',
-              desc: 'Tạo gói nội thất, IT, mạng, máy lạnh, pantry theo ngân sách & tiến độ.',
-              img: catalog.products[1]?.imageUrl,
-              nav: 'setup' as const,
-            },
-          ].map((card) => (
-            <div
-              key={card.nav}
-              className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden flex flex-col hover:border-[#155EEF] transition-colors"
-            >
-              <div className="aspect-[16/10] bg-[#F5F7FA] border-b border-[#E4E7EC] overflow-hidden">
-                <SafeImage src={card.img} alt={card.title} fallbackLabel={card.title} />
-              </div>
-              <div className="p-4 flex flex-col flex-1">
-                <p className="text-[11px] font-medium text-[#155EEF]">{card.metric}</p>
-                <h3 className="text-sm font-semibold text-[#101828] mt-1">{card.title}</h3>
-                <p className="text-xs text-[#667085] mt-1.5 leading-relaxed flex-1">{card.desc}</p>
-                <button
-                  type="button"
-                  onClick={() => setActiveNav(card.nav)}
-                  className="mt-4 h-9 px-3 border border-[#D0D5DD] rounded text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  Truy cập phân hệ
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </section>
-
-        {/* Group Buying & Clearance */}
+        {/* 8. Group Buying & Circular Clearance */}
         <section className="grid lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
+          <div className="lg:col-span-7 bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-[#101828] flex items-center gap-2">
                 <Users className="w-5 h-5 text-[#155EEF]" />
@@ -472,17 +763,17 @@ export function HomeView() {
               </h2>
               <button
                 type="button"
-                onClick={() => setActiveNav('business')}
+                onClick={() => navigate('/supply')}
                 className="text-xs font-semibold text-[#155EEF] hover:underline cursor-pointer"
               >
-                Quản lý hợp đồng
+                Cung ứng định kỳ
               </button>
             </div>
             <div className="space-y-4">
               {groupBuys.map((gb) => {
                 const pct = Math.min(100, Math.round((gb.currentUnits / gb.targetUnits) * 100));
                 return (
-                  <div key={gb.id} className="p-4 bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg space-y-2.5">
+                  <div key={gb.id} className="p-4 bg-white border border-[#E4E7EC] rounded-lg space-y-2.5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold text-[#101828]">{gb.title}</p>
@@ -525,7 +816,7 @@ export function HomeView() {
               <h2 className="text-lg font-bold text-[#101828]">{t.home.clearanceTitle}</h2>
               <button
                 type="button"
-                onClick={() => setActiveNav('clearance')}
+                onClick={() => navigate('/clearance')}
                 className="text-xs font-semibold text-[#155EEF] hover:underline cursor-pointer"
               >
                 Xem chợ
@@ -537,7 +828,13 @@ export function HomeView() {
                 return (
                   <div key={p.id} className="py-3 flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#101828]">{p.name}</p>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/product/${p.slug}`)}
+                        className="text-left text-sm font-semibold text-[#101828] hover:text-[#155EEF] cursor-pointer"
+                      >
+                        {p.name}
+                      </button>
                       <p className="text-xs text-[#667085] mt-0.5">
                         Phân loại: {offer.conditionGrade ?? 'Grade B'} · Tồn {offer.stockQty}
                       </p>
@@ -551,10 +848,7 @@ export function HomeView() {
             </div>
             <button
               type="button"
-              onClick={() => {
-                setActiveNav('clearance');
-                toast('Đã mở Chợ thanh lý & Kinh tế tuần hoàn', 'info');
-              }}
+              onClick={() => navigate('/clearance')}
               className="w-full h-9 border border-[#D0D5DD] rounded text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
             >
               Gửi yêu cầu thu mua / thanh lý lô tài sản
@@ -562,16 +856,55 @@ export function HomeView() {
           </div>
         </section>
 
-        {/* Pricing plans (Supplier / Business / AI) */}
-        <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-5">
+        {/* 9. Knowledge Journal & Free Tools Strip */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold text-[#101828]">Tri thức thu mua & công cụ miễn phí</h2>
+              <p className="text-xs text-[#667085] mt-1">
+                Cẩm nang vận hành văn phòng, tính toán chi phí thuê và biểu mẫu tải về.
+              </p>
+            </div>
+            <div className="flex items-center gap-4 text-xs font-semibold text-[#155EEF]">
+              <button type="button" onClick={() => navigate('/tools')} className="hover:underline cursor-pointer">
+                Trung tâm công cụ
+              </button>
+              <button type="button" onClick={() => navigate('/journal')} className="hover:underline cursor-pointer">
+                Đọc BIZBOX Journal
+              </button>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-5">
+            {JOURNAL_ARTICLES.map((art) => (
+              <article key={art.slug} className="bg-white border border-[#E4E7EC] rounded-lg p-5 flex flex-col biz-card-hover">
+                <p className="text-[11px] font-medium text-[#667085]">
+                  {art.category} · {art.readTime}
+                </p>
+                <h3 className="text-sm font-bold text-[#101828] mt-1.5 leading-snug">{art.title}</h3>
+                <p className="text-xs text-[#475467] mt-2 leading-relaxed flex-1">{art.summary}</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/journal')}
+                  className="mt-4 text-left text-xs font-semibold text-[#155EEF] hover:underline cursor-pointer"
+                >
+                  Đọc chi tiết
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 10. Pricing plans (Supplier / Business / AI) */}
+        <section className="bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold text-[#101828]">{t.home.pricingTitle}</h2>
               <p className="text-xs text-[#667085] mt-1">
-                Biểu phí mẫu có thể chỉnh sửa trực tiếp trong Super Admin. Mua gói không tự động cấp xác thực Mall.
+                Biểu phí mẫu (DEMO). Mua gói trả phí không tự động cấp tích xác thực Mall.
               </p>
             </div>
-            <div className="flex items-center gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
+            <div className="flex items-center gap-1 p-1 bg-white border border-[#E4E7EC] rounded-md">
               {[
                 { id: 'business', label: 'Doanh nghiệp' },
                 { id: 'supplier', label: 'Nhà cung cấp' },
@@ -582,7 +915,7 @@ export function HomeView() {
                   type="button"
                   onClick={() => setPricingAudience(tab.id as typeof pricingAudience)}
                   className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer transition-colors ${
-                    pricingAudience === tab.id ? 'bg-white text-[#101828] shadow-xs' : 'text-[#667085] hover:text-[#101828]'
+                    pricingAudience === tab.id ? 'bg-[#101828] text-white' : 'text-[#667085] hover:text-[#101828]'
                   }`}
                 >
                   {tab.label}
@@ -595,8 +928,8 @@ export function HomeView() {
             {plans.map((plan) => (
               <div
                 key={plan.id}
-                className={`p-5 rounded-lg border flex flex-col ${
-                  plan.recommended ? 'border-[#155EEF] bg-[#155EEF]/[0.02]' : 'border-[#E4E7EC] bg-white'
+                className={`p-5 rounded-lg border flex flex-col bg-white ${
+                  plan.recommended ? 'border-[#155EEF]' : 'border-[#E4E7EC]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -631,7 +964,7 @@ export function HomeView() {
           </div>
         </section>
 
-        {/* Trust & Verification Standards */}
+        {/* 11. Trust Standards & Partner CTA */}
         <section className="grid md:grid-cols-3 gap-5">
           {[
             {
@@ -641,13 +974,13 @@ export function HomeView() {
             },
             {
               icon: Scale,
-              title: 'Minh bạch GMV & Doanh thu nền tảng',
-              desc: 'Luật thứ tự ưu tiên biểu phí (precedence) ngăn cộng dồn chồng chéo. Lưu vết đầy đủ phiên bản và kiểm toán.',
+              title: 'Minh bạch nguồn dữ liệu & giá',
+              desc: 'Phân biệt rõ dữ liệu tham khảo, giá mô phỏng DEMO và báo giá thương mại thực tế khi phát hành.',
             },
             {
               icon: Building2,
-              title: 'Đa doanh nghiệp & An toàn dữ liệu',
-              desc: 'Tách biệt tenant, ẩn danh thông tin liên hệ trên RFQ cho đến khi duyệt mở khóa, không giữ tiền ký quỹ trái phép.',
+              title: 'Cô lập dữ liệu đa doanh nghiệp',
+              desc: 'Giỏ hàng, đơn hàng và RFQ tách biệt theo từng tổ chức đang chọn; không giữ tiền ký quỹ trái phép.',
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -661,7 +994,7 @@ export function HomeView() {
           })}
         </section>
 
-        {/* FAQ */}
+        {/* 12. FAQ */}
         <section className="bg-white border border-[#E4E7EC] rounded-lg p-6">
           <h2 className="text-xl font-bold text-[#101828] mb-4">{t.home.faqTitle}</h2>
           <div className="divide-y divide-[#E4E7EC]">

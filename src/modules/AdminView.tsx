@@ -26,9 +26,13 @@ export function AdminView() {
     toggleFeatureFlag,
     auditLogs,
     toast,
+    dynamicCatalog,
+    setCatalogProductStatus,
+    sellerOnboarding,
+    adCampaigns,
   } = useApp();
 
-  const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'ecosystem' | 'flags' | 'audit'>('financial');
+  const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'moderation' | 'ecosystem' | 'flags' | 'audit'>('financial');
   const [scenarioMultiplier, setScenarioMultiplier] = useState(1.0);
 
   const simulatedYears = financialYears.map((fy) => {
@@ -54,6 +58,7 @@ export function AdminView() {
             { id: 'financial', label: 'Tài chính 2027–2031' },
             { id: 'policies', label: 'Biểu phí REV01–08' },
             { id: 'verify', label: 'Thẩm định NCC' },
+            { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
             { id: 'flags', label: 'Feature Flags' },
             { id: 'audit', label: 'Audit Logs' },
@@ -71,6 +76,50 @@ export function AdminView() {
           ))}
         </div>
       </div>
+
+      {tab === 'moderation' && (
+        <div className="space-y-5">
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-2 text-xs">
+            <h2 className="text-sm font-bold text-[#101828]">Hồ sơ Onboarding nhà bán mới nhất</h2>
+            <p className="text-[#475467]">
+              Công ty: <strong>{sellerOnboarding.companyName || 'Chưa có hồ sơ mới'}</strong> · Trạng thái: <strong className="text-[#155EEF]">{sellerOnboarding.status}</strong> · Hoạt động: {sellerOnboarding.activities.join(', ')}
+            </p>
+            <p className="text-[#667085]">Chiến dịch quảng cáo đang theo dõi: {adCampaigns.length} (tách biệt hoàn toàn khỏi tích xác thực).</p>
+          </div>
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 overflow-x-auto">
+            <h2 className="text-sm font-bold text-[#101828] mb-3">Hàng đợi kiểm duyệt sản phẩm (Seller Studio → Marketplace)</h2>
+            <table className="w-full text-xs text-left min-w-[680px]">
+              <thead className="border-b border-[#E4E7EC] text-[#667085]">
+                <tr>
+                  <th className="py-2 pr-3">Sản phẩm</th>
+                  <th className="py-2 px-3">Danh mục</th>
+                  <th className="py-2 px-3">Offers</th>
+                  <th className="py-2 px-3">Trạng thái</th>
+                  <th className="py-2 pl-3 text-right">Kiểm duyệt</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC]">
+                {dynamicCatalog.products.map((p) => {
+                  const st = p.status || 'approved';
+                  return (
+                    <tr key={p.id}>
+                      <td className="py-2.5 pr-3 font-medium text-[#101828]">{p.name}</td>
+                      <td className="py-2.5 px-3 text-[#475467]">{p.category}</td>
+                      <td className="py-2.5 px-3 font-mono">{p.offers.length}</td>
+                      <td className="py-2.5 px-3 font-semibold">{st}</td>
+                      <td className="py-2.5 pl-3 text-right space-x-2">
+                        <button type="button" onClick={() => setCatalogProductStatus(p.id, 'approved')} className="text-[#067647] font-semibold hover:underline cursor-pointer">Duyệt</button>
+                        <button type="button" onClick={() => setCatalogProductStatus(p.id, 'rejected')} className="text-[#B42318] font-semibold hover:underline cursor-pointer">Từ chối</button>
+                        <button type="button" onClick={() => setCatalogProductStatus(p.id, 'archived')} className="text-[#667085] hover:underline cursor-pointer">Lưu trữ</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {tab === 'financial' && (
         <div className="space-y-6">

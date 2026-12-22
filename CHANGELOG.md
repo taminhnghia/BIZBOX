@@ -1,5 +1,24 @@
 # Changelog
 
+## V4.0 (Phases 21–30 — Premium Intelligent Marketplace Experience)
+- Bumped package version to `bizbox-platform@4.0.0`.
+- Redesigned public `HomeView.tsx` into a bright, white-dominant, photographic marketplace with hero carousel (hover pause + explicit Pause/Play), 6 primary customer action cards, One Request & Near Me highlights, 30-category taxonomy filter (`PRODUCT_CATEGORIES_V4`), and prepared ROAR Coffee Roastery storefront preview slot.
+- Replaced static schematic SVG map with reusable **Leaflet + OpenStreetMap HTTPS street map engine** (`src/components/BizboxMap.tsx`), featuring custom HTML pins, `ResizeObserver` `invalidateSize()`, tile-error fallback, fullscreen toggle, geolocation, bounds sync, and Haversine straight-line radius filtering (`src/lib/geo.ts`).
+- Added `/near-me` (`NearMeView.tsx`) cross-category map discovery and `/one-request` (`OneRequestView.tsx`) deterministic natural-language business requirement parser creating structured DEMO RFQs.
+- Enhanced `NavigationShell.tsx` with city/district selector, Web Speech API voice search with fallback notice, local heuristic image search modal (client-side only, zero server upload), and 30-category mega menu.
+- Upgraded `DetailViews.tsx` with product gallery thumbnails + fullscreen lightbox, source metadata labels, ROAR Coffee asset-readiness disclosure, and embedded OpenStreetMap preview on `SpaceDetailView`.
+- Added root `ErrorBoundary` wrapping `<main>` in `src/App.tsx`, Media Asset Registry (`src/data/mediaRegistry.ts`), V4 compositor-only reduced-motion CSS utilities, and 10 V4 documentation guides.
+
+## V3.0 (Phases 13–20 — Intelligent Marketplace & Business Operating Platform)
+- Renamed package to `bizbox-platform@3.0.0` and added `typecheck`, `smoke`, and `test` scripts.
+- Hardened `POST /api/v1/orders` with `CATALOG_VERSION = '2026.12.v3'`, duplicate `offerId` line aggregation before MOQ/stock validation, strong UUID IDs, and SHA-256 request fingerprinting (`409 IDEMPOTENCY_CONFLICT`).
+- Upgraded `LocalDemoAdapter` to Schema v3 (`bizbox_v3_*`) with `v1`/`v2` migration, runtime snapshot validation, unsupported version rejection, honest partial-failure reporting, and IndexedDB helper.
+- Added dynamic catalog repository (`src/lib/catalogRepository.ts`) and RFC 4180 CSV + SheetJS XLSX import/export engine (`src/lib/importExport.ts`).
+- Implemented strict client-side organization isolation for carts, orders, procurement requests, saved purchase lists, project rooms, and affiliate records.
+- Built Seller Studio (`/seller`), Buyer & Procurement Studio (`/buyer`), Brand Center (`/brands`), Distribution Marketplace (`/distribution`), Building Marketplace (`/building`), Project Room (`/project-room`), Demand Exchange (`/demand`), Founding Partner (`/founding-partner`), 9 Segment Solutions (`/solutions/:segment`), Affiliate Center (`/affiliate`), Advertising Center (`/ads`), and 8-Scenario Demo Tour (`/demo-tour`).
+- Added Catalog Moderation Queue in Admin Control Tower (`/admin`) and unified Workspace Switcher in Header.
+- Added automated unit test suite (`scripts/run-tests.ts`) and expanded deployment smoke test (`scripts/smoke-test.mjs`).
+
 ## V2.0 (Phases 07–12 — Demo First, Commercial Ready)
 - Replaced tab-only navigation with full History API URL routing covering 33+ routes, breadcrumbs, dynamic metadata, and a custom 404 view.
 - Added Vercel serverless API handlers (`/api/v1/*` and `/api/[...path].ts`) sharing `/api/_shared/*` logic with local `server.ts`.

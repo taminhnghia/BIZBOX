@@ -1,8 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { validateAndPriceOrder } from '../_shared/catalogPricing.js';
+import {
+  CATALOG_VERSION,
+  computeOrderFingerprint,
+  createStrongId,
+  validateAndPriceOrder,
+} from '../_shared/catalogPricing.js';
 
 // Demonstration-only in-memory idempotency cache (NOT durable across serverless instances).
-const processedOrderKeys = new Map<string, Record<string, unknown>>();
+const processedOrderKeys = new Map<string, { fingerprint: string; payload: Record<string, unknown> }>();
 
 async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<Record<string, unknown>> {
   if (req.body && typeof req.body === 'object') return req.body as Record<string, unknown>;
@@ -40,13 +45,6 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     return;
   }
 
-  const existing = processedOrderKeys.get(idempotencyKey);
-  if (existing) {
-    res.statusCode = 200;
-    res.end(JSON.stringify({ ...existing, duplicate: true }));
-    return;
-  }
-
   const priced = validateAndPriceOrder({
     items: body.items,
     currency: body.currency,
@@ -58,9 +56,36 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     return;
   }
 
+  const fingerprint = computeOrderFingerprint(
+    priced.currency || 'VND',
+    (body.items as { offerId: string; qty: number }[]).map((x) => ({
+      offerId: String(x.offerId),
+      qty: Number(x.qty),
+    }))
+  );
+
+  const existing = processedOrderKeys.get(idempotencyKey);
+  if (existing) {
+    if (existing.fingerprint !== fingerprint) {
+      res.statusCode = 409;
+      res.end(
+        JSON.stringify({
+          error: 'Conflicting payload for an existing idempotencyKey.',
+          code: 'IDEMPOTENCY_CONFLICT',
+        })
+      );
+      return;
+    }
+    res.statusCode = 200;
+    res.end(JSON.stringify({ ...existing.payload, duplicate: true }));
+    return;
+  }
+
   const responsePayload = {
-    orderId: `BBX-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+    orderId: createStrongId('BBX'),
     idempotencyKey,
+    requestFingerprint: fingerprint.slice(0, 16),
+    catalogVersion: CATALOG_VERSION,
     idempotencyNote: 'in_memory_demo_only_not_durable_across_serverless_instances',
     createdAt: new Date().toISOString(),
     demoOnly: true,
@@ -75,7 +100,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     subOrders: priced.subOrders,
   };
 
-  processedOrderKeys.set(idempotencyKey, responsePayload);
+  processedOrderKeys.set(idempotencyKey, { fingerprint, payload: responsePayload });
   res.statusCode = 201;
   res.end(JSON.stringify({ ...responsePayload, duplicate: false }));
 }

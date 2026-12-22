@@ -6,6 +6,7 @@ import { Breadcrumbs } from './components/Breadcrumbs';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { ActivityDrawer } from './components/ActivityDrawer';
 import { SiteFooter } from './components/SiteFooter';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeView } from './modules/HomeView';
 
 // Route-level code splitting for heavy modules
@@ -99,6 +100,49 @@ const NotFoundView = lazy(() =>
   import('./modules/SecondaryViews').then((m) => ({ default: m.NotFoundView }))
 );
 
+const SellerStudioView = lazy(() =>
+  import('./modules/SellerStudioView').then((m) => ({ default: m.SellerStudioView }))
+);
+const BuyerStudioView = lazy(() =>
+  import('./modules/BuyerStudioView').then((m) => ({ default: m.BuyerStudioView }))
+);
+const BrandCenterView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.BrandCenterView }))
+);
+const DistributionMarketplaceView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.DistributionMarketplaceView }))
+);
+const BuildingMarketplaceView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.BuildingMarketplaceView }))
+);
+const ProjectRoomView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.ProjectRoomView }))
+);
+const DemandExchangeView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.DemandExchangeView }))
+);
+const FoundingPartnerView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.FoundingPartnerView }))
+);
+const SegmentSolutionsView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.SegmentSolutionsView }))
+);
+const AffiliateCenterView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.AffiliateCenterView }))
+);
+const AdvertisingCenterView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.AdvertisingCenterView }))
+);
+const DemoTourView = lazy(() =>
+  import('./modules/EcosystemCentersView').then((m) => ({ default: m.DemoTourView }))
+);
+const NearMeView = lazy(() =>
+  import('./modules/NearMeView').then((m) => ({ default: m.NearMeView }))
+);
+const OneRequestView = lazy(() =>
+  import('./modules/OneRequestView').then((m) => ({ default: m.OneRequestView }))
+);
+
 function RouteSkeleton() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6" aria-busy="true" aria-label="Đang tải trang">
@@ -187,8 +231,31 @@ function WorkspaceShell() {
       case 'supply':
         return <SupplyView />;
       case 'rfq':
-      case 'demand':
         return <RfqProcurementView />;
+      case 'demand':
+        return <DemandExchangeView />;
+      case 'seller':
+        return <SellerStudioView />;
+      case 'buyer':
+        return <BuyerStudioView />;
+      case 'brands':
+        return <BrandCenterView />;
+      case 'distribution':
+        return <DistributionMarketplaceView />;
+      case 'founding_partner':
+        return <FoundingPartnerView />;
+      case 'building':
+        return <BuildingMarketplaceView />;
+      case 'project_room':
+        return <ProjectRoomView />;
+      case 'affiliate':
+        return <AffiliateCenterView />;
+      case 'ads':
+        return <AdvertisingCenterView />;
+      case 'solutions':
+        return <SegmentSolutionsView segment={route.param || 'startups'} />;
+      case 'demo_tour':
+        return <DemoTourView />;
       case 'partner':
         return <PartnerView />;
       case 'business':
@@ -217,6 +284,10 @@ function WorkspaceShell() {
         return <JournalPageView />;
       case 'legal':
         return <LegalPageView />;
+      case 'near_me':
+        return <NearMeView />;
+      case 'one_request':
+        return <OneRequestView />;
       case 'not_found':
       default:
         return <NotFoundView />;
@@ -228,7 +299,9 @@ function WorkspaceShell() {
       <AppHeader />
       <Breadcrumbs />
       <main className="flex-1">
-        <Suspense fallback={<RouteSkeleton />}>{renderView()}</Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<RouteSkeleton />}>{renderView()}</Suspense>
+        </ErrorBoundary>
       </main>
       <SiteFooter />
       <MobileBottomNav />

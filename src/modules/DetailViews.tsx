@@ -1,19 +1,31 @@
-import { useEffect, useState } from 'react';
-import { ShieldCheck, Factory, Check, ArrowLeft, Calculator, Calendar } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { ShieldCheck, Factory, Check, ArrowLeft, Calculator, Calendar, Maximize2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { slugify } from '../lib/router';
 import { formatVND } from '../lib/tokens';
 import { resolveUnitPrice } from '../lib/pricing';
+import { getSourceMeta, ROAR_COFFEE_PREPARED_SLOT } from '../data/catalogV4';
+import { getMediaFallbackForCategory, LOCAL_ASSET_PATHS } from '../data/mediaRegistry';
+import { getDemoSpaceCoord } from '../lib/geo';
 import { SafeImage } from '../components/SafeImage';
+
+const BizboxMap = lazy(() =>
+  import('../components/BizboxMap').then((m) => ({ default: m.BizboxMap }))
+);
 
 export function ProductDetailView({ slug }: { slug: string }) {
   const { catalog, addToCart, markViewed, navigate } = useApp();
   const product = catalog.products.find((p) => p.slug === slug) ?? catalog.products[0];
   const [sortBy, setSortBy] = useState<'landed' | 'warranty' | 'speed'>('landed');
   const [qty, setQty] = useState<number>(product?.offers[0]?.moq ?? 1);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
-    if (product) markViewed(product.id);
+    if (product) {
+      markViewed(product.id);
+      setActivePhotoIdx(0);
+    }
   }, [product, markViewed]);
 
   if (!product) {
@@ -26,6 +38,14 @@ export function ProductDetailView({ slug }: { slug: string }) {
 
   const brand = catalog.brands.find((b) => b.id === product.brandId);
   const mfr = catalog.manufacturers.find((m) => m.id === product.manufacturerId);
+  const sourceMeta = getSourceMeta(product.id);
+  const fallbackAsset = getMediaFallbackForCategory(product.category);
+  const gallery = [
+    { src: product.imageUrl || fallbackAsset.path, label: 'Ảnh đại diện sản phẩm (minh họa)' },
+    { src: fallbackAsset.path, label: 'Bối cảnh sử dụng trong văn phòng' },
+    { src: LOCAL_ASSET_PATHS.heroOffice, label: 'Phối cảnh không gian doanh nghiệp' },
+  ];
+  const currentPhoto = gallery[activePhotoIdx] ?? gallery[0];
 
   const sortedOffers = [...product.offers].sort((a, b) => {
     const qtyA = Math.max(qty, a.moq);
@@ -48,8 +68,36 @@ export function ProductDetailView({ slug }: { slug: string }) {
       </button>
 
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 grid lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-5 aspect-[4/3] bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg overflow-hidden">
-          <SafeImage src={product.imageUrl} alt={product.name} fallbackLabel={product.name} fallbackTone={product.visualTone} />
+        <div className="lg:col-span-5 space-y-3">
+          <div className="relative aspect-[4/3] bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg overflow-hidden group">
+            <SafeImage src={currentPhoto.src} alt={product.name} fallbackLabel={product.name} fallbackTone={product.visualTone} />
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label="Phóng to ảnh sản phẩm"
+              className="absolute right-2.5 bottom-2.5 h-8 px-2.5 bg-[#101828]/80 text-white text-[11px] font-medium rounded inline-flex items-center gap-1 cursor-pointer hover:bg-[#101828]"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              Phóng to
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {gallery.map((item, idx) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setActivePhotoIdx(idx)}
+                className={`aspect-[4/3] rounded overflow-hidden border-2 cursor-pointer ${
+                  activePhotoIdx === idx ? 'border-[#155EEF]' : 'border-[#E4E7EC] opacity-80 hover:opacity-100'
+                }`}
+              >
+                <SafeImage src={item.src} alt={item.label} fallbackLabel={item.label} />
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#667085]">
+            {sourceMeta.priceDisclaimer} · Mã tham chiếu: <span className="font-mono">{sourceMeta.modelReference}</span>
+          </p>
         </div>
         <div className="lg:col-span-7 space-y-4">
           <p className="text-xs text-[#667085]">
@@ -57,6 +105,8 @@ export function ProductDetailView({ slug }: { slug: string }) {
             <button type="button" onClick={() => navigate(`/category/${slugify(product.category)}`)} className="text-[#155EEF] hover:underline cursor-pointer">
               {product.category}
             </button>
+            {' · '}
+            Nguồn: {sourceMeta.sourceType}
           </p>
           <h1 className="text-2xl font-bold text-[#101828]">{product.name}</h1>
           <p className="text-sm text-[#475467] leading-relaxed">{product.shortSpec}</p>
@@ -196,6 +246,23 @@ export function ProductDetailView({ slug }: { slug: string }) {
           })}
         </div>
       </section>
+
+      {/* Lightbox fullscreen preview */}
+      {lightboxOpen && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-[#101828]/85" onClick={() => setLightboxOpen(false)}>
+          <div className="relative max-w-4xl w-full bg-white rounded-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E7EC]">
+              <p className="text-xs font-semibold text-[#101828] truncate">{product.name} — {currentPhoto.label}</p>
+              <button type="button" onClick={() => setLightboxOpen(false)} className="text-[#475467] hover:text-[#101828] cursor-pointer" aria-label="Đóng ảnh">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="aspect-[16/10] bg-[#F5F7FA]">
+              <SafeImage src={currentPhoto.src} alt={product.name} fallbackLabel={product.name} className="w-full h-full object-contain" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -230,6 +297,11 @@ export function BrandStorefrontView({ brandSlug }: { brandSlug: string }) {
             Phạm vi ủy quyền: {brand.authorizationScope}
             {brand.authorizationExpiry ? ` · Hết hạn: ${brand.authorizationExpiry}` : ''}
           </p>
+        )}
+        {(brandSlug === ROAR_COFFEE_PREPARED_SLOT.slug || brand.id === 'br-roar') && (
+          <div className="p-3.5 bg-[#FFF4E5] border border-[#FDB022] rounded text-xs text-[#7A2E0E]">
+            <strong>Ghi chú sẵn sàng tài nguyên (ROAR Coffee):</strong> {ROAR_COFFEE_PREPARED_SLOT.assetReadinessNote}
+          </div>
         )}
       </div>
 
@@ -505,6 +577,29 @@ export function SpaceDetailView({ slug }: { slug: string }) {
             <p className="text-lg font-bold font-mono tabular-nums text-[#7A2E0E] mt-1">{formatVND(refundableDeposit)}</p>
           </div>
         </div>
+      </section>
+
+      {/* Street Map Location Preview */}
+      <section className="space-y-2">
+        <h2 className="text-base font-bold text-[#101828]">Vị trí khu vực trên bản đồ OpenStreetMap (tọa độ DEMO)</h2>
+        <Suspense fallback={<div className="h-[340px] bg-white border border-[#E4E7EC] rounded-lg biz-skeleton" />}>
+          <BizboxMap
+            markers={[
+              {
+                id: sp.id,
+                title: sp.title,
+                subtitle: `${sp.district} · ${sp.address}`,
+                priceLabel: sp.type === 'Meeting Room' ? `${Math.round(sp.monthlyRentVnd / 1000)}k/h` : `${(sp.monthlyRentVnd / 1_000_000).toFixed(1)}tr/th`,
+                category: sp.instantBooking ? 'instant' : 'space',
+                coord: getDemoSpaceCoord(sp.id, 0),
+                isDemoCoord: true,
+              },
+            ]}
+            center={getDemoSpaceCoord(sp.id, 0)}
+            zoom={14}
+            heightClass="h-[340px]"
+          />
+        </Suspense>
       </section>
     </div>
   );

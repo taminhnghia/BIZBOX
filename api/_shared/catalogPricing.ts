@@ -1,3 +1,7 @@
+import crypto from 'crypto';
+
+export const CATALOG_VERSION = '2026.12.v3';
+
 export type ServerChannelType = 'mall' | 'factory' | 'trading' | 'clearance';
 
 export interface ServerOfferRecord {
@@ -309,6 +313,25 @@ export interface OrderValidationResult {
   grandTotalVnd?: number;
   requiresApproval?: boolean;
   currency?: 'VND';
+  catalogVersion?: string;
+}
+
+export function createStrongId(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+}
+
+/**
+ * Computes a deterministic SHA-256 fingerprint for an order payload so conflicting
+ * requests reusing the same idempotencyKey are rejected with HTTP 409.
+ */
+export function computeOrderFingerprint(currency: string, items: { offerId: string; qty: number }[]): string {
+  const normalized = [...items]
+    .map((x) => ({ offerId: x.offerId.trim(), qty: Number(x.qty) }))
+    .sort((a, b) => a.offerId.localeCompare(b.offerId) || a.qty - b.qty);
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ currency, items: normalized }))
+    .digest('hex');
 }
 
 function resolveTierPrice(offer: ServerOfferRecord, qty: number): number {
@@ -356,29 +379,41 @@ export function validateAndPriceOrder(input: {
     };
   }
 
-  const bySeller = new Map<string, ValidatedSubOrder>();
-
+  // First pass: validate basic shape and aggregate duplicate offerId lines to prevent stock/MOQ bypass
+  const aggregatedQty = new Map<string, number>();
   for (let i = 0; i < input.items.length; i++) {
     const raw = input.items[i] as Partial<OrderLineInput>;
     if (!raw || typeof raw.offerId !== 'string' || !raw.offerId.trim()) {
       return { ok: false, status: 400, code: 'INVALID_OFFER_ID', error: `Line ${i + 1}: valid offerId is required.` };
     }
-    const offer = SERVER_OFFER_REGISTRY[raw.offerId];
-    if (!offer) {
-      return { ok: false, status: 404, code: 'OFFER_NOT_FOUND', error: `Offer "${raw.offerId}" was not found.` };
-    }
-    if (!offer.sellerActive || !offer.offerActive) {
-      return { ok: false, status: 409, code: 'OFFER_UNAVAILABLE', error: `Offer "${raw.offerId}" is inactive.` };
-    }
+    const offerId = raw.offerId.trim();
     const qty = Number(raw.qty);
     if (!Number.isInteger(qty) || qty <= 0) {
-      return { ok: false, status: 400, code: 'INVALID_QTY', error: `Offer "${raw.offerId}": quantity must be a positive integer.` };
+      return { ok: false, status: 400, code: 'INVALID_QTY', error: `Offer "${offerId}": quantity must be a positive integer.` };
+    }
+    aggregatedQty.set(offerId, (aggregatedQty.get(offerId) ?? 0) + qty);
+  }
+
+  const bySeller = new Map<string, ValidatedSubOrder>();
+
+  for (const [offerId, qty] of aggregatedQty.entries()) {
+    const offer = SERVER_OFFER_REGISTRY[offerId];
+    if (!offer) {
+      return { ok: false, status: 404, code: 'OFFER_NOT_FOUND', error: `Offer "${offerId}" was not found.` };
+    }
+    if (!offer.sellerActive || !offer.offerActive) {
+      return { ok: false, status: 409, code: 'OFFER_UNAVAILABLE', error: `Offer "${offerId}" is inactive.` };
     }
     if (qty < offer.moq) {
-      return { ok: false, status: 400, code: 'BELOW_MOQ', error: `Offer "${raw.offerId}" requires MOQ of ${offer.moq}.` };
+      return { ok: false, status: 400, code: 'BELOW_MOQ', error: `Offer "${offerId}" requires MOQ of ${offer.moq}.` };
     }
     if (qty > offer.stockQty) {
-      return { ok: false, status: 409, code: 'INSUFFICIENT_STOCK', error: `Offer "${raw.offerId}" exceeds available stock (${offer.stockQty}).` };
+      return {
+        ok: false,
+        status: 409,
+        code: 'INSUFFICIENT_STOCK',
+        error: `Offer "${offerId}" total aggregated quantity (${qty}) exceeds available stock (${offer.stockQty}).`,
+      };
     }
 
     const appliedUnitPriceVnd = resolveTierPrice(offer, qty);
@@ -388,7 +423,7 @@ export function validateAndPriceOrder(input: {
     let sub = bySeller.get(offer.sellerId);
     if (!sub) {
       sub = {
-        subOrderId: `SUB-${offer.sellerId.slice(-4).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        subOrderId: createStrongId(`SUB-${offer.sellerId.slice(-4).toUpperCase()}`),
         sellerId: offer.sellerId,
         sellerName: offer.sellerName,
         channel: offer.channel,
@@ -443,5 +478,6 @@ export function validateAndPriceOrder(input: {
     grandTotalVnd,
     requiresApproval: totalGmvVnd >= 20_000_000,
     currency: 'VND',
+    catalogVersion: CATALOG_VERSION,
   };
 }

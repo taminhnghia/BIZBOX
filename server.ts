@@ -1,7 +1,12 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'path';
 import dotenv from 'dotenv';
-import { validateAndPriceOrder } from './api/_shared/catalogPricing.ts';
+import {
+  CATALOG_VERSION,
+  computeOrderFingerprint,
+  createStrongId,
+  validateAndPriceOrder,
+} from './api/_shared/catalogPricing.ts';
 import { runServerAiAssist } from './api/_shared/aiService.ts';
 import { ECOSYSTEM_ADAPTERS_SERVER, getHealthPayload } from './api/_shared/platformInfo.ts';
 
@@ -53,18 +58,13 @@ app.get('/api/v1/integrations/status', (_req: Request, res: Response) => {
   });
 });
 
-// In-memory demo idempotency map (NOT durable across serverless instances)
-const processedOrderKeys = new Map<string, Record<string, unknown>>();
+// In-memory demo idempotency map bound to SHA-256 payload fingerprint (NOT durable across serverless instances)
+const processedOrderKeys = new Map<string, { fingerprint: string; payload: Record<string, unknown> }>();
 
 app.post('/api/v1/orders', (req: Request, res: Response) => {
   const idempotencyKey = typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey.trim() : '';
   if (!idempotencyKey || idempotencyKey.length < 6 || idempotencyKey.length > 120) {
     res.status(400).json({ error: 'Valid idempotencyKey (6–120 chars) is required.' });
-    return;
-  }
-  const existing = processedOrderKeys.get(idempotencyKey);
-  if (existing) {
-    res.json({ ...existing, duplicate: true });
     return;
   }
 
@@ -78,9 +78,32 @@ app.post('/api/v1/orders', (req: Request, res: Response) => {
     return;
   }
 
+  const fingerprint = computeOrderFingerprint(
+    priced.currency || 'VND',
+    (req.body.items as { offerId: string; qty: number }[]).map((x) => ({
+      offerId: String(x.offerId),
+      qty: Number(x.qty),
+    }))
+  );
+
+  const existing = processedOrderKeys.get(idempotencyKey);
+  if (existing) {
+    if (existing.fingerprint !== fingerprint) {
+      res.status(409).json({
+        error: 'Conflicting payload for an existing idempotencyKey.',
+        code: 'IDEMPOTENCY_CONFLICT',
+      });
+      return;
+    }
+    res.json({ ...existing.payload, duplicate: true });
+    return;
+  }
+
   const record = {
-    orderId: `BBX-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+    orderId: createStrongId('BBX'),
     idempotencyKey,
+    requestFingerprint: fingerprint.slice(0, 16),
+    catalogVersion: CATALOG_VERSION,
     idempotencyNote: 'in_memory_demo_only_not_durable_across_serverless_instances',
     createdAt: new Date().toISOString(),
     demoOnly: true,
@@ -94,7 +117,7 @@ app.post('/api/v1/orders', (req: Request, res: Response) => {
     requiresApproval: priced.requiresApproval,
     subOrders: priced.subOrders,
   };
-  processedOrderKeys.set(idempotencyKey, record);
+  processedOrderKeys.set(idempotencyKey, { fingerprint, payload: record });
   res.status(201).json({ ...record, duplicate: false });
 });
 

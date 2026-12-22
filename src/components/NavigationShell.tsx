@@ -1,23 +1,29 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Building2,
+  Camera,
   ChevronDown,
   Compass,
   Heart,
   Home,
   LayoutGrid,
+  MapPin,
   Menu,
+  Mic,
   Search,
   ShoppingCart,
   Sparkles,
+  Upload,
   User,
   X,
   ClipboardList,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LOCALE_OPTIONS } from '../lib/i18n';
-import { PRODUCT_CATEGORIES, USER_ROLES } from '../data/seed';
+import { USER_ROLES } from '../data/seed';
+import { PRODUCT_CATEGORIES_V4 } from '../data/catalogV4';
+import { CITY_HUBS } from '../lib/geo';
 import { runUniversalSearch } from '../lib/search';
 import { slugify } from '../lib/router';
 import type { NavSection } from '../data/types';
@@ -46,6 +52,7 @@ export function AppHeader() {
     activeRoleLabel,
     catalog,
     rfqs,
+    toast,
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -53,6 +60,13 @@ export function AppHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [selectedCityId, setSelectedCityId] = useState('hcmc');
+  const [listening, setListening] = useState(false);
+  const [imageSearchOpen, setImageSearchOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [imageMetaInfo, setImageMetaInfo] = useState<string | null>(null);
+  const [imageMatches, setImageMatches] = useState<{ title: string; subtitle: string; path: string }[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -80,10 +94,10 @@ export function AppHeader() {
   ];
 
   const secondaryDesktopLinks: { label: string; path: string }[] = [
-    { label: 'Setup VP', path: '/setup' },
-    { label: 'Công cụ', path: '/tools' },
-    { label: 'Đối tác', path: '/partner' },
-    { label: 'Quản trị', path: '/admin' },
+    { label: 'Near Me', path: '/near-me' },
+    { label: 'One Request', path: '/one-request' },
+    { label: 'Seller', path: '/seller' },
+    { label: 'Buyer', path: '/buyer' },
   ];
 
   const go = (path: string) => {
@@ -91,6 +105,7 @@ export function AppHeader() {
     setMobileMenuOpen(false);
     setMegaOpen(false);
     setSearchFocused(false);
+    setImageSearchOpen(false);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -99,6 +114,100 @@ export function AppHeader() {
     addSearchHistory(globalSearch);
     setSearchFocused(false);
     navigate('/shopping');
+  };
+
+  const handleVoiceSearch = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: { 0: { 0: { transcript: string } } } }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: { 0: { 0: { transcript: string } } } }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      toast('Trình duyệt này chưa hỗ trợ tìm kiếm giọng nói. Bạn có thể gõ từ khóa trực tiếp.', 'warning');
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = locale === 'en' ? 'en-US' : locale === 'ja' ? 'ja-JP' : locale === 'zh' ? 'zh-CN' : 'vi-VN';
+      rec.interimResults = false;
+      setListening(true);
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          setGlobalSearch(transcript);
+          addSearchHistory(transcript);
+          toast(`Đã nhận giọng nói: "${transcript}"`, 'success');
+          navigate('/shopping');
+        }
+      };
+      rec.onerror = () => {
+        toast('Không thu được giọng nói. Vui lòng kiểm tra quyền micro.', 'warning');
+      };
+      rec.onend = () => {
+        setListening(false);
+      };
+      rec.start();
+    } catch {
+      setListening(false);
+      toast('Không thể khởi động micro trên thiết bị này.', 'warning');
+    }
+  };
+
+  const handleImagePicked = (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast('Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP).', 'warning');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast('Tệp ảnh vượt quá giới hạn 5 MB.', 'warning');
+      return;
+    }
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    const url = URL.createObjectURL(file);
+    setImagePreviewUrl(url);
+
+    // Heuristic local keyword match from filename (honest DEMO search, never fake AI vision)
+    const rawTokens = file.name
+      .replace(/\.[a-z0-9]+$/i, '')
+      .split(/[-_\s.]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.length >= 2);
+
+    setImageMetaInfo(`${file.name} · ${(file.size / 1024).toFixed(0)} KB · Gợi ý cục bộ theo tên tệp (DEMO)`);
+
+    const matched: { title: string; subtitle: string; path: string }[] = [];
+    for (const token of rawTokens) {
+      const hits = runUniversalSearch(token, { ...catalog, rfqs });
+      for (const h of hits) {
+        if (!matched.some((m) => m.path === h.path && m.title === h.title)) {
+          matched.push({ title: h.title, subtitle: h.subtitle, path: h.path });
+        }
+        if (matched.length >= 6) break;
+      }
+      if (matched.length >= 6) break;
+    }
+    if (matched.length === 0) {
+      // Suggest top catalog categories cleanly
+      catalog.products.slice(0, 4).forEach((p) => {
+        matched.push({ title: p.name, subtitle: `${p.category} · Gợi ý danh mục tương tự`, path: `/product/${p.slug}` });
+      });
+    }
+    setImageMatches(matched);
   };
 
   return (
@@ -125,9 +234,9 @@ export function AppHeader() {
         </div>
       </div>
 
-      {/* Main sticky enterprise header */}
+      {/* Main sticky marketplace header */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E4E7EC]">
-        <div className="max-w-[1360px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4 lg:gap-6">
+        <div className="max-w-[1360px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3 lg:gap-5">
           {/* Wordmark */}
           <button
             type="button"
@@ -139,7 +248,28 @@ export function AppHeader() {
             <span className="text-[#155EEF]">BOX</span>
           </button>
 
-          {/* Universal Search with live autocomplete dropdown */}
+          {/* Location selector (desktop) */}
+          <div className="hidden xl:flex items-center gap-1 text-xs text-[#475467] shrink-0">
+            <MapPin className="w-3.5 h-3.5 text-[#155EEF]" />
+            <select
+              aria-label="Chọn khu vực"
+              value={selectedCityId}
+              onChange={(e) => {
+                setSelectedCityId(e.target.value);
+                const hub = CITY_HUBS.find((c) => c.id === e.target.value);
+                if (hub) toast(`Đã đặt khu vực ưu tiên: ${hub.label}`, 'info');
+              }}
+              className="bg-transparent font-medium text-[#101828] focus:outline-none cursor-pointer"
+            >
+              {CITY_HUBS.map((hub) => (
+                <option key={hub.id} value={hub.id}>
+                  {hub.shortLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Universal Search with autocomplete, voice & image search */}
           <div className="hidden md:block flex-1 max-w-xl relative">
             <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
               <Search className="w-4 h-4 text-[#667085] absolute left-3 pointer-events-none" />
@@ -150,14 +280,36 @@ export function AppHeader() {
                 onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full h-10 pl-9 pr-24 text-sm bg-[#F5F7FA] border border-[#D0D5DD] rounded-md text-[#101828] placeholder:text-[#667085] focus:bg-white focus:border-[#155EEF] focus:outline-none"
+                className="w-full h-10 pl-9 pr-36 text-sm bg-[#F5F7FA] border border-[#D0D5DD] rounded-md text-[#101828] placeholder:text-[#667085] focus:bg-white focus:border-[#155EEF] focus:outline-none"
               />
-              <button
-                type="submit"
-                className="absolute right-1.5 h-7 px-3 text-xs font-medium bg-[#155EEF] text-white rounded hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {t.searchCta}
-              </button>
+              <div className="absolute right-1.5 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleVoiceSearch}
+                  title="Tìm kiếm bằng giọng nói"
+                  aria-label="Tìm kiếm bằng giọng nói"
+                  className={`w-7 h-7 rounded flex items-center justify-center cursor-pointer transition-colors ${
+                    listening ? 'bg-[#FF7500] text-white' : 'text-[#475467] hover:bg-[#E4E7EC]'
+                  }`}
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImageSearchOpen(true)}
+                  title="Tìm theo hình ảnh (DEMO cục bộ)"
+                  aria-label="Tìm theo hình ảnh"
+                  className="w-7 h-7 rounded flex items-center justify-center text-[#475467] hover:bg-[#E4E7EC] cursor-pointer transition-colors"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="submit"
+                  className="h-7 px-3 text-xs font-medium bg-[#155EEF] text-white rounded hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {t.searchCta}
+                </button>
+              </div>
             </form>
 
             {searchFocused && (globalSearch.trim() || searchHistory.length > 0) && (
@@ -166,8 +318,8 @@ export function AppHeader() {
                   searchHits.length === 0 ? (
                     <div className="px-4 py-3 text-xs text-[#667085]">
                       Không tìm thấy kết quả trực tiếp cho "{globalSearch}". Nhấn Enter để lọc trong sàn hoặc{' '}
-                      <button type="button" onClick={() => go('/rfq')} className="text-[#155EEF] font-medium underline cursor-pointer">
-                        gửi RFQ
+                      <button type="button" onClick={() => go('/one-request')} className="text-[#155EEF] font-medium underline cursor-pointer">
+                        gửi One Request
                       </button>.
                     </div>
                   ) : (
@@ -342,6 +494,33 @@ export function AppHeader() {
                       Không cấp quyền thật trên server — chỉ phục vụ mô phỏng UX trong DEMO_MODE.
                     </p>
                   </div>
+                  <div className="pt-2 border-t border-[#E4E7EC] space-y-2">
+                    <p className="text-[11px] font-semibold text-[#667085]">Chuyển Workspace (1 nền tảng)</p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                      {[
+                        { label: 'Buyer Studio', path: '/buyer' },
+                        { label: 'Seller Studio', path: '/seller' },
+                        { label: 'Brand Center', path: '/brands' },
+                        { label: 'Building Hub', path: '/building' },
+                        { label: 'Project Room', path: '/project-room' },
+                        { label: 'Affiliate', path: '/affiliate' },
+                        { label: 'Ads Center', path: '/ads' },
+                        { label: 'Admin Tower', path: '/admin' },
+                      ].map((ws) => (
+                        <button
+                          key={ws.path}
+                          type="button"
+                          onClick={() => {
+                            go(ws.path);
+                            setAccountOpen(false);
+                          }}
+                          className="h-7 px-2 border border-[#E4E7EC] rounded text-left font-medium text-[#101828] hover:border-[#155EEF] truncate cursor-pointer"
+                        >
+                          {ws.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="pt-2 border-t border-[#E4E7EC] grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -431,29 +610,32 @@ export function AppHeader() {
             <div className="absolute left-0 right-0 bg-white border-b border-[#E4E7EC] shadow-lg z-40">
               <div className="max-w-[1360px] mx-auto px-6 py-6 grid grid-cols-12 gap-6">
                 <div className="col-span-9">
-                  <p className="text-xs font-bold text-[#101828] mb-3">25 danh mục sản phẩm doanh nghiệp</p>
+                  <p className="text-xs font-bold text-[#101828] mb-3">30 danh mục sản phẩm doanh nghiệp</p>
                   <div className="grid grid-cols-3 lg:grid-cols-5 gap-2">
-                    {PRODUCT_CATEGORIES.map((cat) => (
+                    {PRODUCT_CATEGORIES_V4.map((cat) => (
                       <button
-                        key={cat}
+                        key={cat.slug}
                         type="button"
-                        onClick={() => go(`/category/${slugify(cat)}`)}
+                        onClick={() => go(`/category/${slugify(cat.nameEn)}`)}
                         className="text-left text-xs text-[#475467] hover:text-[#155EEF] py-1 cursor-pointer truncate"
                       >
-                        {cat}
+                        {cat.name}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt nhanh</p>
+                  <p className="font-bold text-[#101828]">Lối tắt nhanh V4.0</p>
                   {[
+                    { label: 'BIZBOX One Request', path: '/one-request' },
+                    { label: 'BIZBOX Near Me (Bản đồ)', path: '/near-me' },
                     { label: 'Cung ứng định kỳ & Mua chung', path: '/supply' },
                     { label: 'Sàn nhu cầu (Demand)', path: '/demand' },
                     { label: 'Office Setup Studio', path: '/setup' },
                     { label: 'Trung tâm Công cụ miễn phí', path: '/tools' },
                     { label: 'BIZBOX Journal', path: '/journal' },
-                    { label: 'Bảng giá & Gói thuê bao', path: '/pricing' },
+                    { label: 'Admin Control Tower', path: '/admin' },
+                    { label: 'Demo Tour (A–H)', path: '/demo-tour' },
                   ].map((l) => (
                     <button
                       key={l.path}
@@ -482,6 +664,16 @@ export function AppHeader() {
                 className="flex-1 h-10 px-3 text-sm bg-[#F5F7FA] border border-[#D0D5DD] rounded-md"
               />
               <button
+                type="button"
+                onClick={handleVoiceSearch}
+                aria-label="Tìm giọng nói"
+                className={`w-10 h-10 rounded-md border border-[#D0D5DD] inline-flex items-center justify-center shrink-0 ${
+                  listening ? 'bg-[#FF7500] text-white border-[#FF7500]' : 'bg-white text-[#475467]'
+                }`}
+              >
+                <Mic className="w-4 h-4" />
+              </button>
+              <button
                 type="submit"
                 className="h-10 px-4 bg-[#155EEF] text-white text-xs font-medium rounded-md shrink-0"
               >
@@ -489,7 +681,14 @@ export function AppHeader() {
               </button>
             </form>
             <div className="grid grid-cols-2 gap-2">
-              {[...primaryDesktopNav, ...secondaryDesktopLinks.map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })), { id: 'home' as NavSection, label: 'Cung ứng định kỳ', path: '/supply' }, { id: 'home' as NavSection, label: 'Tài khoản', path: '/account' }].map((item) => (
+              {[
+                ...primaryDesktopNav,
+                ...secondaryDesktopLinks.map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })),
+                { id: 'home' as NavSection, label: 'Cung ứng định kỳ', path: '/supply' },
+                { id: 'home' as NavSection, label: 'Admin', path: '/admin' },
+                { id: 'home' as NavSection, label: 'Demo Tour', path: '/demo-tour' },
+                { id: 'home' as NavSection, label: 'Tài khoản', path: '/account' },
+              ].map((item) => (
                 <button
                   key={item.path}
                   type="button"
@@ -503,6 +702,82 @@ export function AppHeader() {
           </div>
         )}
       </header>
+
+      {/* Local heuristic Image Search modal */}
+      {imageSearchOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-[#101828]/50" onClick={() => setImageSearchOpen(false)} />
+          <div className="relative z-10 w-full max-w-lg bg-white border border-[#E4E7EC] rounded-lg shadow-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#E4E7EC] flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#101828]">Tìm kiếm theo hình ảnh (DEMO cục bộ)</h2>
+                <p className="text-[11px] text-[#667085] mt-0.5">
+                  Ảnh được xử lý trực tiếp trên trình duyệt theo tên tệp để gợi ý sản phẩm — không tải lên máy chủ và không dùng AI nhận diện thương mại.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImageSearchOpen(false)}
+                className="text-[#667085] hover:text-[#101828] cursor-pointer"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => handleImagePicked(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full py-6 border-2 border-dashed border-[#D0D5DD] hover:border-[#155EEF] rounded-lg bg-[#F5F7FA] flex flex-col items-center justify-center gap-2 text-xs text-[#475467] cursor-pointer transition-colors"
+              >
+                <Upload className="w-5 h-5 text-[#155EEF]" />
+                <span className="font-semibold text-[#101828]">Chọn tệp ảnh từ thiết bị (tối đa 5 MB)</span>
+                <span>Ví dụ: ghe-cong-thai-hoc.jpg, giay-a4.png</span>
+              </button>
+
+              {imagePreviewUrl && (
+                <div className="flex items-center gap-3 p-3 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
+                  <img
+                    src={imagePreviewUrl}
+                    alt="Ảnh đã chọn để gợi ý tìm kiếm"
+                    className="w-16 h-16 rounded object-cover border border-[#E4E7EC] shrink-0"
+                  />
+                  <div className="min-w-0 text-xs">
+                    <p className="font-semibold text-[#101828] truncate">Đã đọc thông tin tệp</p>
+                    <p className="text-[11px] text-[#667085] mt-0.5 break-words">{imageMetaInfo}</p>
+                  </div>
+                </div>
+              )}
+
+              {imageMatches.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-[#101828]">Gợi ý phù hợp trong danh mục:</p>
+                  <div className="divide-y divide-[#E4E7EC] border border-[#E4E7EC] rounded-md max-h-52 overflow-y-auto">
+                    {imageMatches.map((m) => (
+                      <button
+                        key={m.path + m.title}
+                        type="button"
+                        onClick={() => go(m.path)}
+                        className="w-full text-left px-3 py-2.5 hover:bg-[#F5F7FA] cursor-pointer"
+                      >
+                        <p className="text-xs font-semibold text-[#101828]">{m.title}</p>
+                        <p className="text-[11px] text-[#667085]">{m.subtitle}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

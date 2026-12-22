@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BIZBOX V2.0 Deployment Smoke Test
+ * BIZBOX V3.0 Deployment Smoke Test
  * Usage:
  *   BASE_URL=https://bizbox-nine.vercel.app node scripts/smoke-test.mjs
  *   (Defaults to http://localhost:3000)
@@ -40,7 +40,7 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX V2.0 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX V3.0 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
@@ -63,28 +63,27 @@ async function run() {
     `count=${integrations.json?.adapters?.length}`
   );
 
-  // 3. Valid order with tampered client totals (must be ignored and recomputed server-side)
-  const testKey = `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  // 3. Valid order with tampered client totals
+  const testKey = `smoke-v3-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const validOrder = await fetchJson('/api/v1/orders', {
     method: 'POST',
     body: JSON.stringify({
       idempotencyKey: testKey,
       currency: 'VND',
       items: [{ offerId: 'off-e9-1', qty: 2 }],
-      // Attempted client tampering — server MUST ignore these fields:
       totalGmvVnd: 1,
       grandTotalVnd: 1,
       unitPriceVnd: 1,
     }),
   });
-  check('POST /api/v1/orders valid request returns 201', validOrder.status === 201, `status=${validOrder.status} body=${validOrder.text}`);
+  check('POST /api/v1/orders valid request returns 201 with catalogVersion', validOrder.status === 201 && Boolean(validOrder.json?.catalogVersion), `status=${validOrder.status}`);
   check(
     'Server ignores tampered client total and calculates GMV = 9,700,000 VND',
     validOrder.json?.totalGmvVnd === 9_700_000 && validOrder.json?.duplicate === false,
     `totalGmvVnd=${validOrder.json?.totalGmvVnd}`
   );
 
-  // 4. Duplicate idempotency key
+  // 4. Same idempotencyKey + identical payload -> 200 duplicate: true
   const dupOrder = await fetchJson('/api/v1/orders', {
     method: 'POST',
     body: JSON.stringify({
@@ -93,20 +92,45 @@ async function run() {
       items: [{ offerId: 'off-e9-1', qty: 2 }],
     }),
   });
-  check('Duplicate idempotencyKey returns 200 duplicate: true', dupOrder.status === 200 && dupOrder.json?.duplicate === true && dupOrder.json?.orderId === validOrder.json?.orderId);
+  check('Duplicate idempotencyKey with same payload returns 200 duplicate: true', dupOrder.status === 200 && dupOrder.json?.duplicate === true && dupOrder.json?.orderId === validOrder.json?.orderId);
 
-  // 5. Below MOQ rejection
+  // 5. Same idempotencyKey + conflicting payload -> 409 IDEMPOTENCY_CONFLICT
+  const conflictOrder = await fetchJson('/api/v1/orders', {
+    method: 'POST',
+    body: JSON.stringify({
+      idempotencyKey: testKey,
+      currency: 'VND',
+      items: [{ offerId: 'off-e9-1', qty: 3 }],
+    }),
+  });
+  check('Conflicting payload with same idempotencyKey returns 409 IDEMPOTENCY_CONFLICT', conflictOrder.status === 409 && conflictOrder.json?.code === 'IDEMPOTENCY_CONFLICT', `status=${conflictOrder.status} code=${conflictOrder.json?.code}`);
+
+  // 6. Duplicate line aggregation prevents stock bypass
+  const dupLineBypass = await fetchJson('/api/v1/orders', {
+    method: 'POST',
+    body: JSON.stringify({
+      idempotencyKey: `${testKey}-agg`,
+      currency: 'VND',
+      items: [
+        { offerId: 'off-e9-3', qty: 10 },
+        { offerId: 'off-e9-3', qty: 10 },
+      ],
+    }),
+  });
+  check('Duplicate offerId lines exceeding stock (10+10 > 18) return 409 INSUFFICIENT_STOCK', dupLineBypass.status === 409 && dupLineBypass.json?.code === 'INSUFFICIENT_STOCK', `status=${dupLineBypass.status} code=${dupLineBypass.json?.code}`);
+
+  // 7. Below MOQ rejection
   const belowMoq = await fetchJson('/api/v1/orders', {
     method: 'POST',
     body: JSON.stringify({
       idempotencyKey: `${testKey}-moq`,
       currency: 'VND',
-      items: [{ offerId: 'off-desk-1', qty: 1 }], // MOQ is 5
+      items: [{ offerId: 'off-desk-1', qty: 1 }],
     }),
   });
   check('POST /api/v1/orders below MOQ returns 400 JSON error', belowMoq.status === 400 && Boolean(belowMoq.json?.error), `status=${belowMoq.status}`);
 
-  // 6. Unknown offer rejection
+  // 8. Unknown offer rejection
   const badOffer = await fetchJson('/api/v1/orders', {
     method: 'POST',
     body: JSON.stringify({
@@ -117,7 +141,7 @@ async function run() {
   });
   check('POST /api/v1/orders unknown offerId returns 404 JSON error', badOffer.status === 404 && Boolean(badOffer.json?.error), `status=${badOffer.status}`);
 
-  // 7. AI assist deterministic fallback (when AI_ENABLED=false)
+  // 9. AI assist deterministic fallback
   const aiRes = await fetchJson('/api/v1/ai/assist', {
     method: 'POST',
     body: JSON.stringify({
@@ -127,19 +151,16 @@ async function run() {
   });
   check('POST /api/v1/ai/assist returns 200 JSON', aiRes.status === 200 && aiRes.contentType.includes('application/json') && aiRes.json !== null, `status=${aiRes.status}`);
 
-  // 8. Missing API endpoint must return JSON 404 (not SPA index.html)
+  // 10. Missing API endpoint must return JSON 404
   const missingApi = await fetchJson('/api/v1/nonexistent-endpoint');
-  check(
-    'GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)',
-    missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'),
-    `status=${missingApi.status} content-type=${missingApi.contentType}`
-  );
+  check('GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)', missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'));
 
-  // 9. SPA deep route fallback returns HTML 200
-  const spaRes = await fetch(`${BASE_URL}/product/ghe-cong-thai-hoc-ergoviet-e9-pro`);
-  const spaType = spaRes.headers.get('content-type') || '';
-  const spaOk = spaRes.status === 200 && spaType.includes('text/html');
-  check('GET /product/:slug deep route serves SPA HTML 200', spaOk, `status=${spaRes.status} content-type=${spaType}`);
+  // 11. V3 & V4 deep SPA routes return HTML 200
+  for (const path of ['/seller', '/buyer', '/demand', '/demo-tour', '/near-me', '/one-request', '/product/ghe-cong-thai-hoc-ergoviet-e9-pro']) {
+    const spaRes = await fetch(`${BASE_URL}${path}`);
+    const spaType = spaRes.headers.get('content-type') || '';
+    check(`GET ${path} serves SPA HTML 200`, spaRes.status === 200 && spaType.includes('text/html'), `status=${spaRes.status}`);
+  }
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
   process.exit(failed > 0 ? 1 : 0);

@@ -1,23 +1,26 @@
-# BIZBOX Business & Workplace Super App (V2.0)
+# BIZBOX V4.0 — Premium Intelligent Marketplace Experience
 
 **One Platform. Every Business Need.**  
 **Một nền tảng. Mọi nhu cầu doanh nghiệp.**
 
-BIZBOX V2.0 is a unified, modular-monolith Business & Workplace Super App designed for Vietnam first (`VND`, `Asia/Ho_Chi_Minh`, default `vi` with `en`/`zh`/`ja` localization) and built for zero-credential Vercel demonstration (`DEMO_MODE`).
+Package: `bizbox-platform@4.0.0` · Catalog Version: `2026.12.v3` · Demo Schema: `v3` (`bizbox_v3_*`) · Map: Leaflet + OpenStreetMap (free, no API key).
 
-## Highlights (V2.0 Upgrade)
-- **Real History API URL Routing**: 33+ shareable routes (`/`, `/mall`, `/mall/:brandSlug`, `/factory`, `/factory/:supplierSlug`, `/shopping`, `/category/:slug`, `/product/:slug`, `/supplier/:slug`, `/services`, `/services/:slug`, `/space`, `/space/:slug`, `/rental`, `/rental/:slug`, `/setup`, `/supply`, `/clearance`, `/rfq`, `/demand`, `/partner`, `/business`, `/tools`, `/ai`, `/pricing`, `/account`, `/orders`, `/bookings`, `/favorites`, `/messages`, `/admin`, `/help`, `/journal`, `/legal`, plus custom 404).
-- **Vercel Serverless APIs**: Native `/api/v1/*` serverless handlers sharing core logic under `/api/_shared/*`, reused by local `server.ts`. Missing API endpoints return JSON `404` (never SPA HTML).
-- **Authoritative Server-Side Pricing**: `POST /api/v1/orders` recalculates unit price, tier discounts, VAT, delivery fees, channel commissions, and approval thresholds server-side from `SERVER_OFFER_REGISTRY`, ignoring client-supplied totals.
-- **Honest Storage & AI Modes**: Versioned `bizbox_v2_*` demo storage with migration from `v1`, export/import/reset, honest `DEMO_MODE` / `CONNECTED_MODE` diagnostics, and server-only AI configuration defaulting to deterministic fallback (`AI_ENABLED=false`).
-- **New V2 Modules**: Smart Basket Optimizer, Universal Search Autocomplete (Vietnamese accent-insensitive), Product/Brand/Factory/Service/Space/Rental Detail Views, Free Tools Center (`/tools`), Supply & Smart Reorder (`/supply`), Pricing, Journal, Help, Legal, and Account Data Management.
-
-## Local Development
+## Scripts
 ```bash
-npm install
-npm run dev       # runs tsx server.ts on http://localhost:3000
-npm run build     # production Vite build with vendor chunking
-node scripts/smoke-test.mjs
+npm run dev         # Start Express + Vite dev server on http://localhost:3000
+npm run typecheck   # TypeScript typecheck (tsc --noEmit)
+npm run build       # Production Vite build with vendor chunking
+npm test            # Automated deterministic unit tests (tsx scripts/run-tests.ts)
+npm run smoke       # Deployment smoke tests against local/Vercel URL
 ```
 
-See `DEMO_USER_GUIDE.md`, `VERCEL_SMOKE_TEST.md`, `SECURITY_REVIEW.md`, and `COMMERCIAL_ACTIVATION_CHECKLIST.md` for details.
+## Key V4.0 Additions
+- **Redesigned Public Marketplace (`/`)**: Bright, white-dominant photographic hero carousel, 6 primary actions, 30-category taxonomy, One Request & Near Me highlights, and ROAR Coffee prepared partner slot.
+- **BIZBOX Near Me (`/near-me`) & Street Map (`SpaceView`)**: Free Leaflet + OpenStreetMap street map engine with custom HTML pins, bounds sync, geolocation, and straight-line Haversine radius filter.
+- **BIZBOX One Request (`/one-request`)**: Natural-language business brief parser splitting requests into space, setup, product, rental, and service lines before generating a DEMO RFQ.
+- **Universal Multi-Modal Search**: Text autocomplete, Web Speech API voice search (with fallback notice), and client-side heuristic image search modal.
+
+## Workspaces Preserved from V3.0
+- **Seller Studio (`/seller`)**, **Buyer & Procurement Studio (`/buyer`)**, **Brand Center (`/brands`)**, **Distribution Marketplace (`/distribution`)**, **Building Marketplace (`/building`)**, **Project Room (`/project-room`)**, **Demand Exchange (`/demand`)**, **Founding Partner (`/founding-partner`)**, **Segment Solutions (`/solutions/:segment`)**, **Affiliate (`/affiliate`)**, **Advertising (`/ads`)**, **Demo Tour (`/demo-tour`)**, and **Admin Control Tower (`/admin`)**.
+
+See `V4_RELEASE_REPORT.md`, `COMPETITIVE_BENCHMARK.md`, `DESIGN_SYSTEM_V4.md`, `REAL_CATALOG_GUIDE.md`, `MEDIA_ASSET_REGISTRY.md`, `IMAGE_RIGHTS_POLICY.md`, `MAP_ENGINE_GUIDE.md`, `CUSTOMER_JOURNEY_V4.md`, `PERFORMANCE_REPORT.md`, and `MOBILE_UX_TEST_REPORT.md`.

@@ -2,6 +2,7 @@ export type RouteName =
   | 'home'
   | 'mall'
   | 'mall_brand'
+  | 'brands'
   | 'factory'
   | 'factory_supplier'
   | 'shopping'
@@ -20,10 +21,20 @@ export type RouteName =
   | 'rfq'
   | 'demand'
   | 'partner'
+  | 'founding_partner'
+  | 'distribution'
   | 'business'
+  | 'seller'
+  | 'buyer'
+  | 'building'
+  | 'project_room'
+  | 'affiliate'
+  | 'ads'
   | 'tools'
   | 'ai'
   | 'pricing'
+  | 'solutions'
+  | 'demo_tour'
   | 'account'
   | 'orders'
   | 'bookings'
@@ -33,6 +44,8 @@ export type RouteName =
   | 'help'
   | 'journal'
   | 'legal'
+  | 'near_me'
+  | 'one_request'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -61,6 +74,7 @@ export function parseRoute(pathname: string): ParsedRoute {
   if (parts.length === 1) {
     const simple: Record<string, RouteName> = {
       mall: 'mall',
+      brands: 'brands',
       factory: 'factory',
       shopping: 'shopping',
       services: 'services',
@@ -72,10 +86,19 @@ export function parseRoute(pathname: string): ParsedRoute {
       rfq: 'rfq',
       demand: 'demand',
       partner: 'partner',
+      'founding-partner': 'founding_partner',
+      distribution: 'distribution',
       business: 'business',
+      seller: 'seller',
+      buyer: 'buyer',
+      building: 'building',
+      'project-room': 'project_room',
+      affiliate: 'affiliate',
+      ads: 'ads',
       tools: 'tools',
       ai: 'ai',
       pricing: 'pricing',
+      'demo-tour': 'demo_tour',
       account: 'account',
       orders: 'orders',
       bookings: 'bookings',
@@ -85,6 +108,8 @@ export function parseRoute(pathname: string): ParsedRoute {
       help: 'help',
       journal: 'journal',
       legal: 'legal',
+      'near-me': 'near_me',
+      'one-request': 'one_request',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -100,6 +125,7 @@ export function parseRoute(pathname: string): ParsedRoute {
     if (first === 'services') return { name: 'service_detail', pathname: clean, param: slug };
     if (first === 'space') return { name: 'space_detail', pathname: clean, param: slug };
     if (first === 'rental') return { name: 'rental_detail', pathname: clean, param: slug };
+    if (first === 'solutions') return { name: 'solutions', pathname: clean, param: slug };
   }
 
   return { name: 'not_found', pathname: clean };
@@ -112,12 +138,82 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX';
+  const base = 'BIZBOX V4.0';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
-      title: `${base} — Một nền tảng. Mọi nhu cầu doanh nghiệp.`,
-      description: 'Nền tảng thương mại B2B, dịch vụ văn phòng, mặt bằng, thuê thiết bị và quản trị thu mua hợp nhất (DEMO).',
+      title: `BIZBOX — Một nền tảng. Mọi nhu cầu doanh nghiệp.`,
+      description: 'Nền tảng thương mại B2B, dịch vụ văn phòng, mặt bằng trên bản đồ OpenStreetMap, thuê thiết bị và quản trị thu mua hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+    },
+    near_me: {
+      title: `BIZBOX Near Me — Bản đồ khám phá doanh nghiệp | ${base}`,
+      description: 'Tìm văn phòng, phòng họp, dịch vụ và nhà cung cấp theo bán kính trên bản đồ đường phố miễn phí OpenStreetMap.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Near Me', path: '/near-me' }],
+    },
+    one_request: {
+      title: `BIZBOX One Request — Tách yêu cầu tự động | ${base}`,
+      description: 'Nhập một mô tả nhu cầu bằng ngôn ngữ tự nhiên để tự động tách hạng mục mặt bằng, nội thất, dịch vụ và thuê thiết bị.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'One Request', path: '/one-request' }],
+    },
+    seller: {
+      title: `Seller Studio — Không gian Nhà cung cấp | ${base}`,
+      description: 'Onboarding 9 bước, quản lý sản phẩm chuẩn, import CSV/XLSX, thiết kế gian hàng và KPI.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Seller Studio', path: '/seller' }],
+    },
+    buyer: {
+      title: `Buyer & Procurement Studio | ${base}`,
+      description: 'Quy trình PR → Duyệt → RFQ → PO → Nghiệm thu, import danh sách mua CSV/XLSX và chính sách ngân sách.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Buyer Studio', path: '/buyer' }],
+    },
+    brands: {
+      title: `Brand Center — Quản trị Thương hiệu & Ủy quyền | ${base}`,
+      description: 'Mạng lưới nhà phân phối, hồ sơ ủy quyền độc lập, bảo hành và báo cáo hàng giả.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Brand Center', path: '/brands' }],
+    },
+    distribution: {
+      title: `Distribution Marketplace — Tuyển đại lý & OEM | ${base}`,
+      description: 'Cơ hội làm đại lý, nhà phân phối vùng, đối tác OEM và nhượng quyền doanh nghiệp.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Distribution Marketplace', path: '/distribution' }],
+    },
+    founding_partner: {
+      title: `Founding Partner Program | ${base}`,
+      description: 'Chương trình đối tác sáng lập với cấu hình ưu đãi minh bạch (không bịa số lượng đối tác).',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Founding Partner', path: '/founding-partner' }],
+    },
+    building: {
+      title: `Building Marketplace — Không gian Tòa nhà | ${base}`,
+      description: 'Kết nối ban quản lý, nhà thầu được duyệt, thông báo tòa nhà và mua chung theo tầng.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Building Marketplace', path: '/building' }],
+    },
+    project_room: {
+      title: `Multi-service Project Room | ${base}`,
+      description: 'Điều phối nhiều nhà thầu trong dự án mở văn phòng, cải tạo, lắp đặt IT và bảo trì.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Project Room', path: '/project-room' }],
+    },
+    affiliate: {
+      title: `Affiliate & Referral Center | ${base}`,
+      description: 'Quản lý mã giới thiệu, ghi nhận hoa hồng mô phỏng và chính sách đối soát.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Affiliate Center', path: '/affiliate' }],
+    },
+    ads: {
+      title: `Advertising Center — Quảng cáo & Sponsored | ${base}`,
+      description: 'Quản lý chiến dịch tài trợ hiển thị tách biệt hoàn toàn với tích xác thực.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Advertising Center', path: '/ads' }],
+    },
+    demand: {
+      title: `Demand Exchange — Sàn Nhu cầu Doanh nghiệp | ${base}`,
+      description: 'Khám phá nhu cầu mua sỉ, dịch vụ, mặt bằng, OEM/ODM và gửi báo giá kín.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Demand Exchange', path: '/demand' }],
+    },
+    solutions: {
+      title: `Giải pháp theo phân khúc: ${route.param} | ${base}`,
+      description: 'Gói công cụ và quy trình thu mua tối ưu cho từng mô hình doanh nghiệp.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Giải pháp', path: route.pathname }],
+    },
+    demo_tour: {
+      title: `Demo Tour — 8 Kịch bản Trình diễn (A–H) | ${base}`,
+      description: 'Hướng dẫn trải nghiệm tương tác toàn bộ luồng nghiệp vụ BIZBOX V3.0.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Demo Tour', path: '/demo-tour' }],
     },
     mall: {
       title: `BIZBOX Mall — Thương hiệu chính hãng | ${base}`,
@@ -141,7 +237,7 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
     },
     shopping: {
       title: `Mua sắm hợp nhất & Trading Marketplace | ${base}`,
-      description: 'So sánh nhiều nhà bán trên cùng sản phẩm chuẩn, tối ưu Smart Basket.',
+      description: 'So sánh nhiều nhà bán trên cùng sản phẩm chuẩn, tối ưu Smart Basket V2.',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Mua sắm', path: '/shopping' }],
     },
     category: {
@@ -151,7 +247,7 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
     },
     product: {
       title: `Chi tiết sản phẩm: ${route.param} | ${base}`,
-      description: 'So sánh đề xuất nhiều nhà bán theo Tổng chi phí thực tế (Landed Cost), VAT, MOQ và bảo hành.',
+      description: 'So sánh đề xuất nhiều nhà bán theo tổng chi phí thực tế, VAT, MOQ và bảo hành.',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Mua sắm', path: '/shopping' }, { label: route.param || '', path: route.pathname }],
     },
     supplier: {
@@ -209,11 +305,6 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
       description: 'Gửi RFQ đa mặt hàng, báo giá kín, so sánh TCO và phê duyệt PO.',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'RFQ', path: '/rfq' }],
     },
-    demand: {
-      title: `Sàn nhu cầu doanh nghiệp (Demand Marketplace) | ${base}`,
-      description: 'Đăng tải nhu cầu mua sỉ, dịch vụ, mặt bằng và tìm kiếm nhà cung cấp.',
-      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Sàn nhu cầu', path: '/demand' }],
-    },
     partner: {
       title: `Partner Center & Tuyển dụng đối tác | ${base}`,
       description: 'Đăng ký nhà cung cấp, chương trình Founding Partner và Import Catalog.',
@@ -226,7 +317,7 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
     },
     tools: {
       title: `Trung tâm Công cụ Doanh nghiệp miễn phí | ${base}`,
-      description: '12 công cụ tính chi phí văn phòng, VAT, thuê vs mua, so sánh báo giá và kiểm kê.',
+      description: 'Công cụ tính chi phí văn phòng, VAT, thuê vs mua, so sánh báo giá và kiểm kê.',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Công cụ miễn phí', path: '/tools' }],
     },
     ai: {
@@ -235,13 +326,13 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Trợ lý AI', path: '/ai' }],
     },
     pricing: {
-      title: `Bảng giá & Mô hình doanh thu | ${base}`,
+      title: `Bảng giá & Mô hình doanh thu (8 dòng) | ${base}`,
       description: 'Các gói thuê bao doanh nghiệp, nhà cung cấp và AI (cấu hình DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Bảng giá', path: '/pricing' }],
     },
     account: {
-      title: `Tài khoản & Chuyển đổi vai trò DEMO | ${base}`,
-      description: 'Cài đặt doanh nghiệp, quản lý bản sao lưu dữ liệu DEMO và chuyển đổi vai trò.',
+      title: `Tài khoản, Cô lập dữ liệu & Sao lưu DEMO | ${base}`,
+      description: 'Chuyển đổi công ty/vai trò, kiểm tra chẩn đoán storage v3, xuất/nhập snapshot.',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Tài khoản', path: '/account' }],
     },
     orders: {
@@ -265,9 +356,9 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Tin nhắn', path: '/messages' }],
     },
     admin: {
-      title: `Super Admin & Hoạch định Tài chính | ${base}`,
-      description: 'Trung tâm kiểm soát nền tảng, tài chính 2027–2031, biểu phí và audit logs.',
-      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Quản trị', path: '/admin' }],
+      title: `Admin Control Tower & Tài chính | ${base}`,
+      description: 'Trung tâm kiểm soát nền tảng, kiểm duyệt, tài chính 2027–2031, biểu phí và audit logs.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Admin Control Tower', path: '/admin' }],
     },
     help: {
       title: `Trung tâm hỗ trợ & FAQ | ${base}`,
@@ -307,7 +398,6 @@ export function applyDocumentMetadata(route: ParsedRoute) {
   setMeta('meta[property="og:title"]', 'content', meta.title);
   setMeta('meta[property="og:description"]', 'content', meta.description);
 
-  // Prevent fictional demo listings from being indexed as genuine commercial offers unless explicitly enabled
   const allowIndexing = import.meta.env.VITE_PUBLIC_INDEXING_ENABLED === 'true';
   let robots = document.querySelector('meta[name="robots"]');
   if (!robots) {
