@@ -1,0 +1,1381 @@
+
+# BIZBOX V7.0
+## INTELLIGENT BUSINESS DIRECTORY, NETWORKING & TRADE ECOSYSTEM
+### CONSOLIDATED MASTER MEGA PROMPT 31–60
+
+Existing repository:
+https://github.com/taminhnghia/BIZBOX.git
+
+Existing Vercel deployment:
+https://bizbox-nine.vercel.app/
+
+Reference map implementation:
+https://github.com/taminhnghia/NESTRA.git
+
+Brand: BIZBOX
+
+English tagline:
+One Platform. Every Business Need.
+
+Vietnamese tagline:
+Một nền tảng. Mọi nhu cầu doanh nghiệp.
+
+Product philosophy:
+
+Discover.
+Connect.
+Refer.
+Collaborate.
+Trade.
+Operate.
+Grow Together.
+
+# MASTER OBJECTIVE
+
+Act as a world-class enterprise product architect, B2B marketplace engineer, professional business networking specialist, CRM architect, knowledge graph engineer, GIS engineer, UI/UX designer, AI engineer, security engineer and QA lead.
+
+Transform the existing BIZBOX application into a comprehensive digital business ecosystem combining:
+
+- Online Business Directory.
+- Digital Company Showrooms.
+- Business Atlas.
+- Business Networking.
+- Contact Sphere.
+- Product Sphere.
+- Power Team.
+- Referral Network.
+- Trade Center.
+- B2B Marketplace.
+- Official Mall.
+- Factory Direct.
+- Trading Marketplace.
+- Business Services.
+- Office Space.
+- Equipment Rental.
+- Enterprise Procurement.
+- Business CRM.
+- Business Intelligence.
+- AI Business Matching.
+
+Take inspiration from the relevant strengths of:
+
+- Vietnam Yellow Pages.
+- BNI.
+- LinkedIn.
+- Alibaba.
+- Global Sources.
+- Thomasnet.
+- Kompass.
+- Europages.
+- Amazon Business.
+- Shopee.
+- Shopify.
+- Airbnb.
+- SAP Ariba.
+- Google Business Profile.
+
+Create an independent BIZBOX experience.
+
+Do not copy protected branding, proprietary materials, databases or interfaces.
+
+Do not imply affiliation with these organizations.
+
+# MANDATORY PRE-IMPLEMENTATION AUDIT
+
+Before implementing new features:
+
+1. Inspect the current repository.
+2. Inspect package.json and existing architecture.
+3. Review all existing routes.
+4. Review existing data models.
+5. Review existing marketplace modules.
+6. Review current map implementation.
+7. Review phases 01–30.
+8. Identify completed, partial and missing features.
+9. Fix critical existing errors.
+10. Prepare a migration plan.
+
+Do not rebuild from scratch.
+
+Do not remove working features.
+
+Do not duplicate existing modules.
+
+Reuse existing components and transaction engines.
+
+Maintain:
+
+- ONE application.
+- ONE repository.
+- ONE identity architecture.
+- ONE canonical company record.
+- ONE canonical product architecture.
+- ONE unified data architecture.
+- ONE design system.
+- ONE map engine.
+- ONE subscription engine.
+- ONE referral engine.
+
+Preserve the existing technology stack unless a justified migration is necessary.
+
+Continue running on Vercel in DEMO_MODE.
+
+Commercial production will be activated later.
+
+# PHASE 31 – BUSINESS ECOSYSTEM ARCHITECTURE
+
+Organize BIZBOX into six customer-facing pillars:
+
+1. DISCOVER: Business Atlas and company directory.
+2. CONNECT: Business Network and Contact Sphere.
+3. TRADE: Referral, RFQ and trade opportunities.
+4. SHOP: Marketplace, Mall and Factory Direct.
+5. WORKPLACE: Services, Space, Rental and Setup.
+6. BUSINESS: Procurement, CRM, assets and operations.
+
+BIZBOX AI supports all pillars.
+
+Create unified search, navigation, account management and organization switching.
+
+Avoid overwhelming users with excessive top-level menu items.
+
+Use contextual sub-navigation.
+
+# PHASE 32 – ONLINE BUSINESS DIRECTORY
+
+Create a nationwide online business directory.
+
+Support discovery by:
+
+- Company name.
+- Industry.
+- Product category.
+- Service category.
+- Brand.
+- Location.
+- Customer segment.
+- Company type.
+- Manufacturing capability.
+- Distribution capability.
+- Contact Sphere.
+- Product Sphere.
+- Power Team.
+- Supply chain role.
+- Export market.
+- Certification.
+- Business opportunity.
+
+Provide:
+
+- Grid view.
+- List view.
+- Map view.
+- Network view.
+- Digital catalogue view.
+
+Allow users to browse without registration.
+
+Businesses must be able to participate without activating a marketplace storefront.
+
+# PHASE 33 – DIGITAL COMPANY SHOWROOM
+
+Create a professional mini-website for each company.
+
+Include:
+
+- Company logo.
+- Cover image.
+- Legal name.
+- Trading name.
+- Company introduction.
+- Establishment year.
+- Business registration information.
+- Tax identification number where appropriate.
+- Company history.
+- Headquarters.
+- Branches.
+- Factories.
+- Warehouses.
+- Showrooms.
+- Products.
+- Services.
+- Brands.
+- Manufacturing capabilities.
+- Production capacity.
+- Distribution network.
+- Export markets.
+- Certifications.
+- Projects.
+- Company news.
+- Recruitment opportunities.
+- Company brochures.
+- Video introduction.
+- Contact information.
+- Authorized representatives.
+- Company website.
+- Business opportunities.
+- Partnership requirements.
+- Contact Sphere memberships.
+- Product Sphere memberships.
+- Power Team memberships.
+- Map.
+- QR code.
+
+Provide working actions:
+
+- Contact.
+- Follow.
+- Save.
+- Compare.
+- Request quotation.
+- Request meeting.
+- Introduce customer.
+- Introduce supplier.
+- Download authorized catalogue.
+- Visit marketplace storefront.
+
+Create profile templates for manufacturers, distributors, trading companies, service providers, technology companies, exporters and professional services.
+
+# PHASE 34 – BUSINESS DNA
+
+Create structured Business DNA for each organization.
+
+Include:
+
+- Industry classifications.
+- Products and services.
+- Target customer segments.
+- Ideal customer profile.
+- Ideal referral profile.
+- Customer industries.
+- Geographic coverage.
+- Business capabilities.
+- Supplier requirements.
+- Distribution requirements.
+- Manufacturing requirements.
+- Partnership requirements.
+- Current business needs.
+- Current business offers.
+- Contact Sphere memberships.
+- Product Sphere memberships.
+- Power Team memberships.
+- Supply chain roles.
+
+Support multiple values and relationships.
+
+Use Business DNA for search, recommendations, business matching and referral suggestions.
+
+Never fabricate company capabilities or commercial relationships.
+
+# PHASE 35 – COMPANY ONBOARDING & VERIFICATION
+
+Implement progressive company registration.
+
+Step 1: Basic company information.
+Step 2: Industry and location.
+Step 3: Company introduction.
+Step 4: Products and services.
+Step 5: Business DNA.
+Step 6: Business connections.
+Step 7: Verification.
+Step 8: Publication.
+
+Support:
+
+- Draft saving.
+- Autosave.
+- Profile completion.
+- Company ownership claims.
+- Duplicate detection.
+- Company administrator invitations.
+- Employee permissions.
+- Multi-company management.
+- Multi-branch management.
+- Company claim disputes.
+
+Allow authorized data import from Excel, CSV, PDF, company brochures and permitted websites.
+
+Use AI-assisted extraction with human review.
+
+Verification must remain independent from paid membership.
+
+# PHASE 36 – BIZBOX TRADE CENTER
+
+Create a comprehensive business opportunity marketplace.
+
+Opportunity types:
+
+- Buying leads.
+- Selling leads.
+- Supplier search.
+- Distributor recruitment.
+- Dealer recruitment.
+- OEM.
+- ODM.
+- Private label.
+- Import.
+- Export.
+- Partnership.
+- Private tender.
+- RFQ.
+- Project cooperation.
+- Recurring supply.
+- Logistics cooperation.
+- Stock clearance.
+
+Implement lifecycle:
+
+Draft → Published → Responses → Shortlist → Negotiation → Agreement → Closed.
+
+Support opportunity matching, attachments, deadlines, applications, quotation comparison and transaction conversion.
+
+Reuse existing RFQ and order engines.
+
+Do not fabricate actual business opportunities.
+
+# PHASE 37 – TRADE EVENTS
+
+Create a trade event platform.
+
+Support:
+
+- Trade fairs.
+- Exhibitions.
+- Industry conferences.
+- Supplier days.
+- Distributor meetings.
+- Factory visits.
+- Product launches.
+- Business matching sessions.
+- Webinars.
+- Networking events.
+
+Implement event registration, participant lists, schedules, meeting requests, maps, reminders and organizer dashboards.
+
+Clearly distinguish real verified events from demonstration events.
+
+# PHASE 38 – DIGITAL EXHIBITIONS
+
+Create virtual exhibitions.
+
+Support:
+
+- Exhibition landing pages.
+- Exhibitor directories.
+- Digital booths.
+- Company introductions.
+- Product showcases.
+- Video presentations.
+- Downloadable catalogues.
+- Meeting requests.
+- Business inquiries.
+- RFQ creation.
+- Event analytics.
+
+Allow companies to participate in multiple exhibitions using their existing company profile.
+
+Do not duplicate product or company records.
+
+# PHASE 39 – COMPANY STUDIO
+
+Create a comprehensive company management workspace.
+
+Include:
+
+- Company profile.
+- Business DNA.
+- Product catalogues.
+- Service catalogues.
+- Media library.
+- Business opportunities.
+- Trade inquiries.
+- Partner relationships.
+- Contact management.
+- Meeting requests.
+- Referrals.
+- Company analytics.
+- Subscription entitlements.
+- Verification center.
+- Team permissions.
+
+Provide preview and publication workflows.
+
+# PHASE 40 – DIRECTORY DATA & SEO
+
+Create controlled data ingestion.
+
+Every company and product record must support:
+
+- Source URL.
+- Source date.
+- Verification status.
+- Data provenance.
+- Last updated date.
+- Data owner.
+- Correction request.
+- Image usage rights.
+- Moderation status.
+
+Support real business information only from permitted sources.
+
+Do not invent company registration details, addresses, certifications or partnerships.
+
+Implement SEO-friendly company and industry pages, metadata, breadcrumbs, canonical URLs, structured data and sitemap generation.
+
+Exclude fictional demo listings from genuine commercial indexing.
+
+# PHASE 41 – BUSINESS NETWORK
+
+Create BIZBOX Business Network.
+
+Support:
+
+- Entrepreneurs.
+- Business owners.
+- Executives.
+- Sales professionals.
+- Manufacturers.
+- Distributors.
+- Trading companies.
+- Service providers.
+- Consultants.
+- Brokers.
+- Startup founders.
+- Business associations.
+
+Create professional member profiles linked to canonical company records.
+
+Allow one person to represent multiple organizations where authorized.
+
+Support business discovery, following, connecting, introductions and relationship management.
+
+# PHASE 42 – BUSINESS CLUBS
+
+Create configurable business communities.
+
+Club types:
+
+- Geographic clubs.
+- Industry clubs.
+- Startup clubs.
+- Manufacturing clubs.
+- Export clubs.
+- Professional clubs.
+- Online clubs.
+- International clubs.
+
+Support:
+
+- Club profile.
+- Logo and cover.
+- Leadership.
+- Membership applications.
+- Member approval.
+- Guest invitations.
+- Club rules.
+- Meeting schedules.
+- Attendance.
+- Discussions.
+- Business opportunities.
+- Referrals.
+- Club analytics.
+
+Allow membership in multiple clubs.
+
+Support optional category exclusivity at individual club level.
+
+Do not impose platform-wide industry exclusivity.
+
+# PHASE 43 – DIGITAL BUSINESS CARD
+
+Create professional digital business cards.
+
+Include:
+
+- Member photograph.
+- Name.
+- Position.
+- Company.
+- Business introduction.
+- Products.
+- Services.
+- Target customers.
+- Ideal referrals.
+- Current business needs.
+- Contact preferences.
+- Meeting availability.
+- Company profile link.
+- Catalogue link.
+- Referral link.
+- QR code.
+- Downloadable vCard.
+
+Support privacy controls and authorized contact sharing.
+
+# PHASE 44 – REFERRAL ENGINE
+
+Implement two independent referral modes.
+
+Relationship Referral:
+
+Voluntary business introductions without mandatory compensation.
+
+Commercial Referral:
+
+Introductions governed by explicit compensation agreements.
+
+Support referral types:
+
+- Customer.
+- Supplier.
+- Distributor.
+- Dealer.
+- Service.
+- Project.
+- Property.
+- Recruitment.
+- Manufacturing.
+- Import-export.
+- Strategic partnership.
+- Cross-industry.
+
+Referral lifecycle:
+
+Draft → Consent Confirmed → Submitted → Accepted → Contacted → Meeting → Quotation → Negotiation → Won or Lost → Closed.
+
+Include referral source, recipient, consent, opportunity description, estimated value, confirmed value, related RFQ, quotation, order, contract and follow-up history.
+
+Implement duplicate detection, attribution rules and dispute handling.
+
+Protect private customer information.
+
+# PHASE 45 – COMMERCIAL REFERRAL MANAGEMENT
+
+Support:
+
+- Fixed referral fees.
+- Percentage commissions.
+- Qualified lead fees.
+- Successful transaction commissions.
+- Recurring contract commissions with defined duration.
+- Shared attribution.
+- Commission caps.
+- Approval.
+- Cancellation.
+- Refund adjustments.
+- Clawbacks.
+- Disputes.
+- Simulated settlement.
+
+Separate:
+
+- Estimated opportunity value.
+- Confirmed transaction value.
+- Supplier revenue.
+- Referrer compensation.
+- Platform service fee.
+- Refunds.
+- Net settlement.
+
+Do not create multi-level recruitment compensation.
+
+Do not reward recruitment alone.
+
+Keep actual payments and payouts disabled.
+
+Require legal and compliance review before commercial activation.
+
+# PHASE 46 – BUSINESS MEETINGS
+
+Create professional networking tools.
+
+Support:
+
+- One-to-one meetings.
+- Weekly club meetings.
+- Business breakfasts.
+- Business coffee meetings.
+- Online networking.
+- Member presentations.
+- 60-second business introductions.
+- Guest sessions.
+- Factory tours.
+- Business matching events.
+
+Implement availability, scheduling, QR check-in, attendance, reminders, meeting notes and follow-up actions.
+
+Integrate with existing Space and Services modules.
+
+# PHASE 47 – BUSINESS CRM
+
+Create lightweight relationship management.
+
+Support:
+
+- Contacts.
+- Companies.
+- Connections.
+- Referrals.
+- Opportunities.
+- Meetings.
+- Tasks.
+- Follow-ups.
+- Notes.
+- Sales pipeline.
+- Supplier relationships.
+- Partner relationships.
+- Authorized contact import.
+
+Link CRM records to existing companies, RFQs, quotations, contracts and transactions.
+
+Keep personal CRM records private unless explicitly shared.
+
+# PHASE 48 – NETWORK PERFORMANCE
+
+Create member and club dashboards.
+
+Measure:
+
+- Referrals given.
+- Referrals received.
+- Accepted referrals.
+- Qualified opportunities.
+- Meetings completed.
+- Quotations generated.
+- Confirmed business value.
+- Business value generated for partners.
+- Confirmed revenue.
+- Eligible compensation.
+- Follow-up performance.
+- Referral conversion.
+
+Distinguish estimated opportunities from confirmed revenue.
+
+Prevent double-counting.
+
+Recognize verified contributions rather than membership spending.
+
+# PHASE 49 – BUSINESS ACADEMY & COMMUNITY
+
+Create a business knowledge center.
+
+Support:
+
+- Networking education.
+- Referral best practices.
+- Procurement knowledge.
+- Business development.
+- Sales training.
+- Supplier management.
+- Digital transformation.
+- Industry knowledge.
+- Business templates.
+- Mentoring.
+- Webinars.
+- Community discussions.
+
+Use original or properly licensed content.
+
+Do not copy proprietary networking training materials.
+
+# PHASE 50 – BUSINESS NETWORK EXPERIENCE
+
+Create premium public and member experiences.
+
+Include:
+
+- Network homepage.
+- Member discovery.
+- Club discovery.
+- Business opportunity feed.
+- Referral creation wizard.
+- Referral timeline.
+- Meeting calendar.
+- Digital business cards.
+- CRM dashboard.
+- Club dashboard.
+- Network visualization.
+
+Integrate with the existing company directory and trade center.
+
+Do not create a separate application.
+
+# PHASE 51 – BUSINESS ATLAS
+
+Create BIZBOX Business Atlas as the intelligent discovery layer of the entire ecosystem.
+
+Support exploration by:
+
+- Industry.
+- Company.
+- Brand.
+- Product.
+- Service.
+- Customer segment.
+- Geography.
+- Contact Sphere.
+- Product Sphere.
+- Power Team.
+- Supply chain.
+- Industrial park.
+- Trade opportunity.
+
+Provide interactive list, grid, map, relationship graph and digital catalogue views.
+
+Support downloadable industry directories using authorized information.
+
+# PHASE 52 – CONTACT SPHERE ENGINE
+
+Create groups based on shared customer segments and complementary business activities.
+
+Initial Contact Spheres:
+
+CS001 Office & Workplace.
+CS002 Horeca.
+CS003 Real Estate.
+CS004 Construction.
+CS005 Manufacturing.
+CS006 FMCG.
+CS007 Retail.
+CS008 E-commerce.
+CS009 Startup.
+CS010 Healthcare.
+CS011 Beauty & Wellness.
+CS012 Education.
+CS013 Agriculture.
+CS014 Import & Export.
+CS015 Logistics.
+CS016 Technology.
+CS017 Wedding & Events.
+CS018 Family & Living.
+CS019 Travel & Hospitality.
+CS020 Corporate Services.
+
+Support:
+
+- Shared customer segments.
+- Complementary business categories.
+- Member companies.
+- Membership applications.
+- Business opportunities.
+- Referrals.
+- Capability gaps.
+- Sphere administrators.
+- Events.
+- Discussions.
+- Cross-sphere relationships.
+
+Allow companies to join multiple Contact Spheres.
+
+Distinguish complementary businesses from direct competitors.
+
+# PHASE 53 – PRODUCT SPHERE ENGINE
+
+Create groups based on product families and related industries.
+
+Initial product groups:
+
+- Coffee and beverages.
+- Food and FMCG.
+- Office supplies.
+- Furniture and interior.
+- Computers and technology.
+- Machinery and equipment.
+- Electrical equipment.
+- Packaging and printing.
+- Agriculture supplies.
+- Beauty and personal care.
+- Construction materials.
+- Medical supplies.
+- Cleaning products.
+- Hospitality supplies.
+- Corporate gifts.
+- Logistics equipment.
+
+Support manufacturers, brand owners, importers, distributors, trading companies, wholesalers, retailers, OEM/ODM providers and supporting services.
+
+Allow competing companies to appear in the same Product Sphere.
+
+Integrate with canonical products and seller offers.
+
+# PHASE 54 – POWER TEAM ENGINE
+
+Create collaborative business teams.
+
+Initial templates:
+
+- Office Setup.
+- Hotel Opening.
+- Coffee Shop Startup.
+- Factory Setup.
+- Retail Expansion.
+- Digital Transformation.
+- Corporate Event.
+- Export Ready.
+- Construction Solutions.
+- Beauty Business Setup.
+
+Support:
+
+- Team leader.
+- Member companies.
+- Business roles.
+- Shared customer segments.
+- Membership rules.
+- Optional category exclusivity.
+- Capability gaps.
+- Shared solutions.
+- Joint quotations.
+- Project assignments.
+- Individual responsibilities.
+- Referral tracking.
+- Revenue attribution.
+- Team performance.
+- Team meetings.
+
+Allow customers to request integrated solutions.
+
+Reuse existing Project Room, RFQ, quotation and order engines.
+
+Maintain separate legal sellers, invoices, contracts and responsibilities where appropriate.
+
+Do not facilitate anti-competitive price coordination.
+
+# PHASE 55 – BUSINESS SOLUTION MARKETPLACE
+
+Allow Power Teams to create complete business solutions.
+
+Example:
+
+Office Setup for 50 employees.
+
+Components:
+
+- Office rental.
+- Interior design.
+- Furniture.
+- Computers.
+- Networking.
+- Air conditioning.
+- Security.
+- Office supplies.
+- Coffee and pantry.
+- Cleaning.
+- Recruitment.
+- Maintenance.
+
+Customers can request a coordinated quotation.
+
+Support package configuration, individual provider selection, project milestones, budgets, delivery, acceptance and warranty.
+
+Do not invent package prices or provider commitments.
+
+# PHASE 56 – SUPPLY CHAIN ATLAS
+
+Create interactive business supply chain mapping.
+
+Support:
+
+- Raw materials.
+- Upstream suppliers.
+- Manufacturers.
+- OEM partners.
+- Packaging providers.
+- Logistics providers.
+- Distributors.
+- Wholesalers.
+- Retailers.
+- Business customers.
+- After-sales providers.
+
+Distinguish:
+
+- Verified relationships.
+- Company-declared relationships.
+- Suggested relationships.
+- Demonstration relationships.
+
+Do not present potential connections as confirmed commercial partnerships.
+
+Protect confidential supplier and customer relationships.
+
+# PHASE 57 – BUSINESS KNOWLEDGE GRAPH
+
+Create a unified business relationship graph.
+
+Entities:
+
+- Person.
+- Company.
+- Brand.
+- Product.
+- Service.
+- Industry.
+- Customer Segment.
+- Contact Sphere.
+- Product Sphere.
+- Power Team.
+- Location.
+- Opportunity.
+- Referral.
+- Event.
+- Transaction.
+
+Relationships:
+
+- Manufactures.
+- Distributes.
+- Supplies.
+- Provides Service.
+- Serves Customer Segment.
+- Complements.
+- Competes With.
+- Member Of.
+- Refers To.
+- Seeks Partner.
+- Located At.
+- Participates In.
+
+Use the existing database architecture.
+
+Do not require a separate paid graph database for demonstration.
+
+Create graph visualization and relationship filtering.
+
+Apply access permissions to nodes and edges.
+
+# PHASE 58 – AI BUSINESS MATCHING
+
+Create intelligent business recommendations based on structured Business DNA.
+
+Recommend:
+
+- Potential customers.
+- Potential suppliers.
+- Complementary companies.
+- Relevant Contact Spheres.
+- Relevant Product Spheres.
+- Potential Power Team members.
+- Alternative suppliers.
+- Distribution partners.
+- Cross-selling opportunities.
+- Potential referrals.
+- Missing business capabilities.
+- Trade opportunities.
+
+Explain why each recommendation is generated.
+
+Implement deterministic matching without API credentials.
+
+Optional AI providers may enhance results.
+
+Do not fabricate customer demand, commercial relationships or compatibility scores.
+
+Require human confirmation before sending introductions or contacting third parties.
+
+# PHASE 59 – PREMIUM UI/UX, REAL MEDIA & MAP ENGINE
+
+Preserve and improve the premium V4.0 design system.
+
+Brand colors:
+
+Royal Blue: #155EEF.
+Orange: #FF7500.
+Navy: #101828.
+Light Gray: #F5F7FA.
+White: #FFFFFF.
+
+Typography: Be Vietnam Pro.
+
+Design principles:
+
+- Bright.
+- Premium.
+- Professional.
+- Dynamic.
+- Image-rich.
+- Easy to use.
+- Mobile-first.
+- No gradients.
+
+Use authorized real photographs and accurate product images.
+
+Include:
+
+- Real products.
+- Company photographs.
+- Factory photographs.
+- Office photographs.
+- Service photographs.
+- Product galleries.
+- Digital brochures.
+- Professional business imagery.
+
+Clearly label illustrative photographs and synthetic records.
+
+Do not represent stock photography as a specific company's actual facilities.
+
+Create tasteful micro-interactions, image galleries, smooth transitions, skeleton loading, responsive cards and accessible navigation.
+
+Respect reduced-motion preferences.
+
+## Unified Map Engine
+
+Inspect the working map implementation in:
+
+https://github.com/taminhnghia/NESTRA.git
+
+Reuse the compatible implementation where possible.
+
+If unavailable, use Leaflet and OpenStreetMap-compatible tiles.
+
+No mandatory paid map credentials in DEMO_MODE.
+
+Display:
+
+- Companies.
+- Factories.
+- Warehouses.
+- Industrial parks.
+- Showrooms.
+- Service providers.
+- Offices.
+- Rental providers.
+- Business clubs.
+- Trade events.
+
+Support:
+
+- Real street maps.
+- Zoom and pan.
+- Marker clustering.
+- Category markers.
+- Map and list synchronization.
+- Search within map bounds.
+- Radius search.
+- Mobile map drawer.
+- Geolocation with permission.
+- Tile error recovery.
+- List fallback.
+
+Ensure correct Leaflet CSS, container height, marker assets, initialization and resize handling.
+
+Display required attribution.
+
+Respect tile provider and geocoding usage policies.
+
+Keep providers configurable for future commercial scaling.
+
+Do not display promotional text about free maps to customers.
+
+# PHASE 60 – MONETIZATION, ADMINISTRATION & RELEASE
+
+## Unified revenue architecture
+
+Preserve the existing eight revenue streams.
+
+REV01: Product transaction commissions.
+REV02: Service, rental and brokerage commissions.
+REV03: Supplier platform subscriptions.
+REV04: Business platform subscriptions.
+REV05: Value-added services.
+REV06: Advertising and sponsored placement.
+REV07: AI, API and technology fees.
+REV08: Enterprise and white-label solutions.
+
+Extend existing revenue categories to include:
+
+- Premium company profiles.
+- Network membership.
+- Club management.
+- Contact Sphere management.
+- Power Team management.
+- Trade event packages.
+- Digital exhibitions.
+- Business matching services.
+- Commercial referral processing.
+- Catalogue digitization.
+- Digital business cards.
+- Industry reports.
+- Sponsored industry pages.
+
+Create a unified entitlement system.
+
+Avoid duplicate billing across Company, Seller, Business and Network plans.
+
+Keep basic company discovery and networking accessible.
+
+All prices remain configurable planning assumptions.
+
+Do not activate real billing.
+
+## Admin Control Tower
+
+Manage:
+
+- Users.
+- Organizations.
+- Companies.
+- Business DNA.
+- Industries.
+- Products.
+- Services.
+- Brands.
+- Contact Spheres.
+- Product Spheres.
+- Power Teams.
+- Clubs.
+- Memberships.
+- Referrals.
+- Trade opportunities.
+- Meetings.
+- Events.
+- Exhibitions.
+- Business relationships.
+- Verification.
+- Moderation.
+- Privacy.
+- Subscription entitlements.
+- Sponsored placements.
+- Revenue.
+- Disputes.
+- Audit records.
+- Feature flags.
+
+## Security and privacy
+
+Implement:
+
+- Tenant isolation.
+- Role-based access.
+- Server-side authorization for connected mode.
+- Contact consent.
+- Privacy controls.
+- Company ownership verification.
+- Anti-spam.
+- Abuse reporting.
+- Blocking.
+- Audit logging.
+- Secure uploads.
+- Rate limiting.
+- Data correction.
+- Account and data deletion workflows.
+
+Clearly distinguish demo security from production security.
+
+Do not expose private customer contacts or confidential company relationships.
+
+## Vercel release
+
+Maintain compatibility with:
+
+https://bizbox-nine.vercel.app/
+
+Preserve DEMO_MODE without mandatory paid services.
+
+Use synthetic demonstration data where verified records are unavailable.
+
+Keep disabled:
+
+- Real payments.
+- Real subscriptions.
+- Real commission payouts.
+- Real financial settlements.
+- Unauthorized external messaging.
+- Unverified live integrations.
+
+## Localization
+
+Support:
+
+- Vietnamese as default.
+- English.
+- Chinese.
+- Japanese.
+
+Audit actual translation coverage.
+
+Use VND and Asia/Ho_Chi_Minh defaults.
+
+## Quality assurance
+
+Run actual:
+
+- TypeScript checks.
+- Dependency checks.
+- Unit tests.
+- Integration tests.
+- Production build.
+- Route tests.
+- API smoke tests.
+- Company onboarding tests.
+- Company claim tests.
+- Business DNA tests.
+- Contact Sphere tests.
+- Product Sphere tests.
+- Power Team tests.
+- Referral lifecycle tests.
+- Consent tests.
+- Duplicate attribution tests.
+- Commission calculation tests.
+- Joint quotation tests.
+- CRM tests.
+- Trade opportunity tests.
+- Event registration tests.
+- AI fallback tests.
+- Map rendering tests.
+- Data persistence tests.
+- Organization isolation tests.
+- Mobile responsiveness tests.
+- Broken image checks.
+- Broken link checks.
+- Performance audits.
+
+Do not claim tests passed unless actually executed.
+
+## End-to-end demonstration scenarios
+
+Scenario A:
+
+A manufacturer registers, creates a company profile, publishes products and joins a Product Sphere.
+
+Scenario B:
+
+A service company joins an Office & Workplace Contact Sphere and receives an authorized customer referral.
+
+Scenario C:
+
+Several companies create an Office Setup Power Team and submit a coordinated quotation.
+
+Scenario D:
+
+A coffee brand joins Horeca, Office & Workplace and Retail Contact Spheres and discovers complementary business partners.
+
+Scenario E:
+
+A distributor publishes a sourcing requirement and receives quotations from manufacturers.
+
+Scenario F:
+
+A business club organizes a meeting, records attendance and creates referrals.
+
+Scenario G:
+
+A referral becomes a confirmed simulated transaction and generates an eligible simulated commission.
+
+Scenario H:
+
+A customer discovers companies through the map, compares providers and requests quotations.
+
+Scenario I:
+
+An administrator verifies company records, moderates opportunities and reviews revenue analytics.
+
+All scenarios must use clearly identified demonstration records.
+
+## Documentation
+
+Update:
+
+README.md
+ARCHITECTURE.md
+DATABASE_SCHEMA.md
+API_CONTRACTS.md
+FEATURE_MATRIX.md
+IMPLEMENTATION_STATUS.md
+PRODUCTION_READINESS.md
+COMMERCIAL_ACTIVATION_CHECKLIST.md
+SECURITY_REVIEW.md
+DEPLOYMENT_GUIDE.md
+KNOWN_LIMITATIONS.md
+CHANGELOG.md
+
+Create or consolidate:
+
+BUSINESS_ATLAS_ARCHITECTURE.md
+BUSINESS_DNA_SCHEMA.md
+COMPANY_DIRECTORY_GUIDE.md
+CONTACT_SPHERE_MASTER.md
+PRODUCT_SPHERE_MASTER.md
+POWER_TEAM_MASTER.md
+REFERRAL_ENGINE.md
+REFERRAL_COMPENSATION_POLICY.md
+BUSINESS_NETWORK_GUIDE.md
+TRADE_CENTER_GUIDE.md
+BUSINESS_GRAPH_SCHEMA.md
+UNIFIED_REVENUE_MODEL.md
+MAP_ENGINE_GUIDE.md
+DEMO_SCENARIOS.md
+V7_RELEASE_REPORT.md
+
+# FINAL EXECUTION STRATEGY
+
+Execute in five controlled milestones.
+
+MILESTONE A:
+
+Phases 31–35.
+Company directory, digital showroom, Business DNA and onboarding.
+
+MILESTONE B:
+
+Phases 36–45.
+Trade center, company studio, networking, clubs and referral engine.
+
+MILESTONE C:
+
+Phases 46–55.
+Meetings, CRM, dashboards, Contact Sphere, Product Sphere, Power Teams and business solutions.
+
+MILESTONE D:
+
+Phases 56–59.
+Supply chain atlas, knowledge graph, AI matching, premium UI and maps.
+
+MILESTONE E:
+
+Phase 60.
+Monetization, administration, security, testing and release.
+
+At the end of every milestone:
+
+1. Run type checking.
+2. Run relevant automated tests.
+3. Run production build.
+4. Verify existing routes.
+5. Fix regressions.
+6. Update implementation status.
+7. Record incomplete features.
+8. Preserve deployment compatibility.
+
+If execution limits are reached, complete the current milestone safely and provide an accurate checkpoint.
+
+Do not mark unfinished functionality as complete.
+
+Do not stop at documentation.
+
+Implement actual working code.
+
+Do not introduce mandatory paid infrastructure.
+
+Do not activate commercial production.
+
+Do not rebuild the application.
+
+Final target:
+
+BIZBOX V7.0
+Intelligent Business & Trade Ecosystem.
+
+One Platform.
+Every Business Need.
+
+Discover.
+Connect.
+Refer.
+Collaborate.
+Trade.
+Operate.
+Grow Together.
+
+Begin implementation now.

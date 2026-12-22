@@ -26,6 +26,22 @@ import { PRODUCT_CATEGORIES_V4, ROAR_COFFEE_PREPARED_SLOT } from '../src/data/ca
 import { MEDIA_ASSET_REGISTRY } from '../src/data/mediaRegistry.ts';
 import { haversineDistanceKm, CITY_HUBS } from '../src/lib/geo.ts';
 import { parseOneRequestText } from '../src/lib/oneRequestParser.ts';
+import {
+  SEED_COMPANIES,
+  SEED_CONTACT_SPHERES,
+  SEED_NETWORK_MEMBERS,
+  SEED_POWER_TEAMS,
+  SEED_PRODUCT_SPHERES,
+  SEED_REFERRALS,
+} from '../src/data/ecosystemSeed.ts';
+import {
+  buildBusinessGraph,
+  calculateReferralSettlement,
+  computeCompanyCompleteness,
+  detectDuplicateReferral,
+  generateVCard,
+  matchCompaniesByDna,
+} from '../src/lib/ecosystemEngine.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -212,6 +228,96 @@ test('One Request parser extracts headcount, area, location, and multi-category 
 test('Router parses V4 /near-me and /one-request routes', () => {
   assert.equal(parseRoute('/near-me').name, 'near_me');
   assert.equal(parseRoute('/one-request').name, 'one_request');
+});
+
+// 6. BIZBOX V7.0 Ecosystem Checks
+test('V7 defines 20 Contact Spheres (CS001..CS020), 16 Product Spheres, and 10 Power Teams', () => {
+  assert.equal(SEED_CONTACT_SPHERES.length, 20);
+  assert.equal(SEED_CONTACT_SPHERES[0].code, 'CS001');
+  assert.equal(SEED_CONTACT_SPHERES[19].code, 'CS020');
+  assert.equal(SEED_PRODUCT_SPHERES.length, 16);
+  assert.equal(SEED_POWER_TEAMS.length, 10);
+});
+
+test('ROAR Coffee remains honestly flagged awaiting_approved_assets in V7 directory', () => {
+  const roar = SEED_COMPANIES.find((c) => c.slug === 'roar-coffee-roastery');
+  assert.ok(roar);
+  assert.equal(roar.verificationStatus, 'awaiting_approved_assets');
+  assert.equal(roar.certifications.length, 0);
+});
+
+test('matchCompaniesByDna returns explainable matches without excluding complementary partners', () => {
+  const ergo = SEED_COMPANIES.find((c) => c.id === 'co-ergoviet')!;
+  const matches = matchCompaniesByDna(ergo, SEED_COMPANIES, SEED_CONTACT_SPHERES, SEED_PRODUCT_SPHERES);
+  assert.ok(matches.length >= 2);
+  assert.ok(matches.every((m) => m.reasons.length > 0));
+  assert.ok(matches.every((m) => m.company.id !== ergo.id));
+});
+
+test('detectDuplicateReferral flags active duplicate prospect-company pair', () => {
+  const existing = SEED_REFERRALS[0];
+  const dup = detectDuplicateReferral(SEED_REFERRALS, {
+    fromMemberId: 'mem-hang',
+    toCompanyId: existing.toCompanyId,
+    prospectLabel: existing.prospectLabel.toUpperCase(),
+  });
+  assert.ok(dup);
+  assert.equal(dup.id, existing.id);
+});
+
+test('calculateReferralSettlement enforces non-MLM single-tier cap and refund adjustment', () => {
+  const res = calculateReferralSettlement(200_000_000, {
+    model: 'percentage',
+    ratePercent: 10,
+    fixedFeeVnd: 0,
+    capVnd: 12_000_000,
+    platformFeePercent: 10,
+    refundAdjustmentVnd: 50_000_000,
+  });
+  assert.equal(res.isMlmAllowed, false);
+  // Effective base 150M * 10% = 15M -> capped at 12M
+  assert.equal(res.grossReferrerFeeVnd, 15_000_000);
+  assert.equal(res.cappedReferrerFeeVnd, 12_000_000);
+  assert.equal(res.platformServiceFeeVnd, 1_200_000);
+  assert.equal(res.netReferrerSettlementVnd, 10_800_000);
+  assert.equal(res.supplierNetRevenueVnd, 138_000_000);
+});
+
+test('generateVCard produces valid vCard 3.0 payload respecting phone privacy', () => {
+  const member = { ...SEED_NETWORK_MEMBERS[0], sharePhonePublic: false };
+  const co = SEED_COMPANIES[0];
+  const vcf = generateVCard(member, co);
+  assert.ok(vcf.includes('BEGIN:VCARD'));
+  assert.ok(vcf.includes('VERSION:3.0'));
+  assert.ok(vcf.includes(`FN:${member.fullName}`));
+  assert.ok(!vcf.includes('TEL;TYPE=WORK:'));
+  assert.ok(vcf.includes('END:VCARD'));
+});
+
+test('buildBusinessGraph produces provenance-tagged nodes and edges', () => {
+  const graph = buildBusinessGraph(SEED_COMPANIES, SEED_CONTACT_SPHERES, SEED_POWER_TEAMS);
+  assert.ok(graph.nodes.length >= SEED_COMPANIES.length);
+  assert.ok(graph.edges.some((e) => e.provenance === 'suggested'));
+  assert.ok(graph.edges.every((e) => ['verified', 'company_declared', 'suggested', 'demo'].includes(e.provenance)));
+});
+
+test('computeCompanyCompleteness and V7 routes work accurately', () => {
+  assert.equal(computeCompanyCompleteness({ legalName: 'A', tradingName: 'B' }), 22);
+  assert.equal(parseRoute('/directory').name, 'directory');
+  assert.equal(parseRoute('/atlas').name, 'atlas');
+  assert.equal(parseRoute('/company/ergoviet-pro').name, 'company');
+  assert.equal(parseRoute('/company/ergoviet-pro').param, 'ergoviet-pro');
+  assert.equal(parseRoute('/trade').name, 'trade');
+  assert.equal(parseRoute('/events').name, 'events');
+  assert.equal(parseRoute('/exhibitions').name, 'exhibitions');
+  assert.equal(parseRoute('/network').name, 'network');
+  assert.equal(parseRoute('/clubs').name, 'clubs');
+  assert.equal(parseRoute('/referrals').name, 'referrals');
+  assert.equal(parseRoute('/meetings').name, 'meetings');
+  assert.equal(parseRoute('/crm').name, 'crm');
+  assert.equal(parseRoute('/contact-spheres').name, 'contact_spheres');
+  assert.equal(parseRoute('/product-spheres').name, 'product_spheres');
+  assert.equal(parseRoute('/power-teams').name, 'power_teams');
 });
 
 console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);

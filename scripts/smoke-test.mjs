@@ -155,8 +155,31 @@ async function run() {
   const missingApi = await fetchJson('/api/v1/nonexistent-endpoint');
   check('GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)', missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'));
 
-  // 11. V3 & V4 deep SPA routes return HTML 200
-  for (const path of ['/seller', '/buyer', '/demand', '/demo-tour', '/near-me', '/one-request', '/product/ghe-cong-thai-hoc-ergoviet-e9-pro']) {
+  // 11. V3, V4 & V7 deep SPA routes return HTML 200
+  for (const path of [
+    '/seller',
+    '/buyer',
+    '/demand',
+    '/demo-tour',
+    '/near-me',
+    '/one-request',
+    '/product/ghe-cong-thai-hoc-ergoviet-e9-pro',
+    '/directory',
+    '/atlas',
+    '/company/ergoviet-pro',
+    '/company-onboarding',
+    '/trade',
+    '/events',
+    '/exhibitions',
+    '/network',
+    '/clubs',
+    '/referrals',
+    '/meetings',
+    '/crm',
+    '/contact-spheres',
+    '/product-spheres',
+    '/power-teams',
+  ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';
     check(`GET ${path} serves SPA HTML 200`, spaRes.status === 200 && spaType.includes('text/html'), `status=${spaRes.status}`);

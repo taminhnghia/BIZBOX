@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { ShieldCheck, Sliders, Plug, Activity } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useEcosystem } from '../context/EcosystemContext';
 import { REVENUE_BREAKDOWN_2031, SEED_INTEGRATIONS } from '../data/seed';
 import { formatDateVN } from '../lib/tokens';
 
@@ -31,8 +32,19 @@ export function AdminView() {
     sellerOnboarding,
     adCampaigns,
   } = useApp();
+  const {
+    companies,
+    contactSpheres,
+    productSpheres,
+    powerTeams,
+    opportunities,
+    referrals,
+    approveCompanyModeration,
+    verifyCompanyDemo,
+    resetEcosystemDemo,
+  } = useEcosystem();
 
-  const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'moderation' | 'ecosystem' | 'flags' | 'audit'>('financial');
+  const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'moderation' | 'v7_governance' | 'ecosystem' | 'flags' | 'audit'>('financial');
   const [scenarioMultiplier, setScenarioMultiplier] = useState(1.0);
 
   const simulatedYears = financialYears.map((fy) => {
@@ -59,6 +71,7 @@ export function AdminView() {
             { id: 'policies', label: 'Biểu phí REV01–08' },
             { id: 'verify', label: 'Thẩm định NCC' },
             { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
+            { id: 'v7_governance', label: 'Quản trị V7.0' },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
             { id: 'flags', label: 'Feature Flags' },
             { id: 'audit', label: 'Audit Logs' },
@@ -115,6 +128,90 @@ export function AdminView() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'v7_governance' && (
+        <div className="space-y-5">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+            {[
+              { label: 'Hồ sơ DN (Directory)', value: String(companies.length) },
+              { label: 'Contact / Product Spheres', value: `${contactSpheres.length} / ${productSpheres.length}` },
+              { label: 'Power Teams', value: String(powerTeams.length) },
+              { label: 'Cơ hội Trade Center', value: String(opportunities.length) },
+              { label: 'Referrals (1 cấp)', value: String(referrals.length) },
+            ].map((kpi) => (
+              <div key={kpi.label} className="bg-white border border-[#E4E7EC] rounded-lg p-4">
+                <p className="text-[#667085]">{kpi.label}</p>
+                <p className="text-xl font-bold font-mono text-[#101828] mt-1">{kpi.value}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#101828]">Kiểm duyệt & Xác minh Hồ sơ Doanh nghiệp (V7.0)</h2>
+                <p className="text-xs text-[#667085]">Gói trả phí hoàn toàn độc lập với huy hiệu xác minh. Mọi thao tác chỉ lưu cục bộ DEMO_MODE.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetEcosystemDemo();
+                  toast('Đã khôi phục dữ liệu hệ sinh thái V7.0 về mặc định DEMO.', 'info');
+                }}
+                className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
+              >
+                Khôi phục dữ liệu V7
+              </button>
+            </div>
+            <table className="w-full text-xs text-left min-w-[720px]">
+              <thead className="border-b border-[#E4E7EC] text-[#667085]">
+                <tr>
+                  <th className="py-2 pr-3">Doanh nghiệp</th>
+                  <th className="py-2 px-3">Gói</th>
+                  <th className="py-2 px-3">Nguồn</th>
+                  <th className="py-2 px-3">Kiểm duyệt</th>
+                  <th className="py-2 px-3">Xác minh</th>
+                  <th className="py-2 pl-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC]">
+                {companies.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-2.5 pr-3 font-semibold text-[#101828]">{c.tradingName}</td>
+                    <td className="py-2.5 px-3 font-mono">{c.paidPlanTier}</td>
+                    <td className="py-2.5 px-3 font-mono">{c.provenance}</td>
+                    <td className="py-2.5 px-3">{c.moderationStatus}</td>
+                    <td className="py-2.5 px-3 font-medium">{c.verificationStatus}</td>
+                    <td className="py-2.5 pl-3 text-right space-x-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => approveCompanyModeration(c.id, 'approved')}
+                        className="text-[#067647] font-semibold hover:underline cursor-pointer"
+                      >
+                        Duyệt hiển thị
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => verifyCompanyDemo(c.id, 'verified_demo')}
+                        className="text-[#155EEF] font-semibold hover:underline cursor-pointer"
+                      >
+                        Xác minh DEMO
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => approveCompanyModeration(c.id, 'flagged')}
+                        className="text-[#B42318] font-semibold hover:underline cursor-pointer"
+                      >
+                        Gắn cờ
+                      </button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

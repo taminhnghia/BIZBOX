@@ -59,6 +59,7 @@ export function AppHeader() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
+  const [openPillar, setOpenPillar] = useState<string | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCityId, setSelectedCityId] = useState('hcmc');
   const [listening, setListening] = useState(false);
@@ -100,10 +101,89 @@ export function AppHeader() {
     { label: 'Buyer', path: '/buyer' },
   ];
 
+  const v7Pillars: { id: string; label: string; path: string; items: { label: string; path: string }[] }[] = [
+    {
+      id: 'discover',
+      label: '1. Khám phá',
+      path: '/directory',
+      items: [
+        { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
+        { label: 'Business Atlas & Knowledge Graph', path: '/atlas' },
+        { label: 'Near Me (Bản đồ OpenStreetMap)', path: '/near-me' },
+        { label: 'Đăng ký / Nhận quyền DN (8 bước)', path: '/company-onboarding' },
+        { label: 'Company Studio', path: '/company-studio' },
+      ],
+    },
+    {
+      id: 'connect',
+      label: '2. Kết nối',
+      path: '/network',
+      items: [
+        { label: 'Business Network & Danh thiếp số', path: '/network' },
+        { label: 'CLB Doanh nhân (Clubs)', path: '/clubs' },
+        { label: '20 Contact Spheres (CS001–CS020)', path: '/contact-spheres' },
+        { label: '16 Product Spheres', path: '/product-spheres' },
+        { label: '10 Power Teams', path: '/power-teams' },
+        { label: 'Cuộc họp & QR Check-in', path: '/meetings' },
+      ],
+    },
+    {
+      id: 'trade',
+      label: '3. Giao thương',
+      path: '/trade',
+      items: [
+        { label: 'Trade Center (17 loại cơ hội)', path: '/trade' },
+        { label: 'Referral Engine (1 cấp, không MLM)', path: '/referrals' },
+        { label: 'Sự kiện & Kết nối Giao thương', path: '/events' },
+        { label: 'Triển lãm số (Digital Exhibitions)', path: '/exhibitions' },
+        { label: 'Sàn nhu cầu (Demand) & RFQ', path: '/demand' },
+        { label: 'Chợ Giải pháp Phối hợp', path: '/solutions-marketplace' },
+      ],
+    },
+    {
+      id: 'shop',
+      label: '4. Mua sắm',
+      path: '/shopping',
+      items: [
+        { label: 'Sàn mua sắm B2B', path: '/shopping' },
+        { label: 'BIZBOX Mall chính hãng', path: '/mall' },
+        { label: 'Factory Direct (Giá xưởng)', path: '/factory' },
+        { label: 'Thanh lý tuần hoàn', path: '/clearance' },
+        { label: 'Cung ứng định kỳ & Mua chung', path: '/supply' },
+      ],
+    },
+    {
+      id: 'workplace',
+      label: '5. Văn phòng',
+      path: '/space',
+      items: [
+        { label: 'BIZBOX Space (Mặt bằng & Kho)', path: '/space' },
+        { label: 'Dịch vụ doanh nghiệp (21 nhóm)', path: '/services' },
+        { label: 'Thuê thiết bị (Rental)', path: '/rental' },
+        { label: 'Office Setup Studio', path: '/setup' },
+        { label: 'BIZBOX One Request', path: '/one-request' },
+      ],
+    },
+    {
+      id: 'business',
+      label: '6. Doanh nghiệp',
+      path: '/business',
+      items: [
+        { label: 'Trung tâm Doanh nghiệp', path: '/business' },
+        { label: 'Buyer & Procurement Studio', path: '/buyer' },
+        { label: 'Seller Studio', path: '/seller' },
+        { label: 'CRM riêng tư', path: '/crm' },
+        { label: 'Công cụ miễn phí', path: '/tools' },
+        { label: 'Admin Control Tower', path: '/admin' },
+      ],
+    },
+  ];
+
   const go = (path: string) => {
     navigate(path);
     setMobileMenuOpen(false);
     setMegaOpen(false);
+    setOpenPillar(null);
     setSearchFocused(false);
     setImageSearchOpen(false);
   };
@@ -558,40 +638,81 @@ export function AppHeader() {
           </div>
         </div>
 
-        {/* Desktop navigation strip with expandable Mega Category Menu */}
+        {/* Desktop navigation strip — 6 V7 Pillars with clean dropdowns */}
         <nav
           aria-label="Primary modules"
           className="hidden lg:block border-t border-[#E4E7EC] bg-white relative"
+          onMouseLeave={() => setOpenPillar(null)}
         >
           <div className="max-w-[1360px] mx-auto px-6 h-11 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-5">
               <button
                 type="button"
-                onClick={() => setMegaOpen((v) => !v)}
+                onClick={() => {
+                  setMegaOpen((v) => !v);
+                  setOpenPillar(null);
+                }}
                 className="h-8 px-2.5 text-xs font-semibold text-[#101828] bg-[#F5F7FA] border border-[#E4E7EC] rounded inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer hover:border-[#155EEF]"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-[#155EEF]" />
                 Danh mục
                 <ChevronDown className="w-3 h-3" />
               </button>
-              {primaryDesktopNav.map((item) => {
-                const active = activeNav === item.id;
+
+              <button
+                type="button"
+                onClick={() => go('/')}
+                className={`h-11 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  activeNav === 'home'
+                    ? 'border-[#155EEF] text-[#155EEF] font-semibold'
+                    : 'border-transparent text-[#475467] hover:text-[#101828] font-medium'
+                }`}
+              >
+                {t.nav.home}
+              </button>
+
+              {v7Pillars.map((pillar) => {
+                const isOpen = openPillar === pillar.id;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => go(item.path)}
-                    className={`h-11 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[#155EEF] text-[#155EEF] font-semibold'
-                        : 'border-transparent text-[#475467] hover:text-[#101828] font-medium'
-                    }`}
+                  <div
+                    key={pillar.id}
+                    className="relative"
+                    onMouseEnter={() => {
+                      setOpenPillar(pillar.id);
+                      setMegaOpen(false);
+                    }}
                   >
-                    {item.label}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => go(pillar.path)}
+                      className={`h-11 text-[13px] whitespace-nowrap shrink-0 inline-flex items-center gap-1 border-b-2 transition-colors cursor-pointer ${
+                        isOpen
+                          ? 'border-[#155EEF] text-[#155EEF] font-semibold'
+                          : 'border-transparent text-[#475467] hover:text-[#101828] font-medium'
+                      }`}
+                    >
+                      {pillar.label}
+                      <ChevronDown className="w-3 h-3 opacity-70" />
+                    </button>
+                    {isOpen && (
+                      <div className="absolute left-0 top-11 w-64 bg-white border border-[#E4E7EC] rounded-b-lg shadow-lg py-2 z-50">
+                        {pillar.items.map((sub) => (
+                          <button
+                            key={sub.path}
+                            type="button"
+                            onClick={() => go(sub.path)}
+                            className="w-full text-left px-4 py-2 text-xs text-[#344054] hover:bg-[#F5F7FA] hover:text-[#155EEF] font-medium cursor-pointer"
+                          >
+                            {sub.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
+
             <div className="flex items-center gap-4 shrink-0 border-l border-[#E4E7EC] pl-4">
               {secondaryDesktopLinks.map((item) => (
                 <button
@@ -625,17 +746,17 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt nhanh V4.0</p>
+                  <p className="font-bold text-[#101828]">Lối tắt Hệ sinh thái V7.0</p>
                   {[
+                    { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
+                    { label: 'Business Atlas (Knowledge Graph)', path: '/atlas' },
+                    { label: 'Trade Center (17 loại cơ hội)', path: '/trade' },
+                    { label: 'Referral Engine (1 cấp)', path: '/referrals' },
+                    { label: '20 Contact Spheres', path: '/contact-spheres' },
+                    { label: '10 Power Teams', path: '/power-teams' },
                     { label: 'BIZBOX One Request', path: '/one-request' },
-                    { label: 'BIZBOX Near Me (Bản đồ)', path: '/near-me' },
-                    { label: 'Cung ứng định kỳ & Mua chung', path: '/supply' },
-                    { label: 'Sàn nhu cầu (Demand)', path: '/demand' },
-                    { label: 'Office Setup Studio', path: '/setup' },
-                    { label: 'Trung tâm Công cụ miễn phí', path: '/tools' },
-                    { label: 'BIZBOX Journal', path: '/journal' },
                     { label: 'Admin Control Tower', path: '/admin' },
-                    { label: 'Demo Tour (A–H)', path: '/demo-tour' },
+                    { label: 'Demo Tour', path: '/demo-tour' },
                   ].map((l) => (
                     <button
                       key={l.path}
@@ -682,11 +803,17 @@ export function AppHeader() {
             </form>
             <div className="grid grid-cols-2 gap-2">
               {[
+                { id: 'home' as NavSection, label: 'Danh bạ DN (V7)', path: '/directory' },
+                { id: 'home' as NavSection, label: 'Business Atlas', path: '/atlas' },
+                { id: 'home' as NavSection, label: 'Trade Center', path: '/trade' },
+                { id: 'home' as NavSection, label: 'Referral Engine', path: '/referrals' },
+                { id: 'home' as NavSection, label: 'Network & Cards', path: '/network' },
+                { id: 'home' as NavSection, label: 'Contact Spheres', path: '/contact-spheres' },
+                { id: 'home' as NavSection, label: 'Power Teams', path: '/power-teams' },
+                { id: 'home' as NavSection, label: 'CLB Doanh nhân', path: '/clubs' },
                 ...primaryDesktopNav,
                 ...secondaryDesktopLinks.map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })),
-                { id: 'home' as NavSection, label: 'Cung ứng định kỳ', path: '/supply' },
                 { id: 'home' as NavSection, label: 'Admin', path: '/admin' },
-                { id: 'home' as NavSection, label: 'Demo Tour', path: '/demo-tour' },
                 { id: 'home' as NavSection, label: 'Tài khoản', path: '/account' },
               ].map((item) => (
                 <button

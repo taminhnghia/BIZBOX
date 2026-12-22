@@ -1,0 +1,306 @@
+import { useMemo, useState } from 'react';
+import { Briefcase, Building2, CheckCircle2, FileText, Layers, Network, Users } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { useEcosystem } from '../context/EcosystemContext';
+
+export type SpheresTab = 'contact' | 'product' | 'power_teams' | 'solutions';
+
+export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?: SpheresTab }) {
+  const { navigate, toast } = useApp();
+  const {
+    companies,
+    contactSpheres,
+    productSpheres,
+    powerTeams,
+    toggleCompanySphereMembership,
+  } = useEcosystem();
+
+  const [tab, setTab] = useState<SpheresTab>(initialTab);
+  const [activeCompanyId, setActiveCompanyId] = useState(companies[0]?.id || '');
+  const [selectedPowerTeamId, setSelectedPowerTeamId] = useState(powerTeams[0]?.id || '');
+  const [quoteScopeNote, setQuoteScopeNote] = useState('Mở văn phòng 50 nhân sự — cần phối hợp bàn ghế, nội thất module, vệ sinh và IT.');
+
+  const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0];
+  const selectedPt = useMemo(
+    () => powerTeams.find((pt) => pt.id === selectedPowerTeamId) || powerTeams[0],
+    [powerTeams, selectedPowerTeamId]
+  );
+
+  return (
+    <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">
+            Contact Spheres · Product Spheres · Power Teams · V7.0
+          </p>
+          <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
+            Cấu trúc Hệ sinh thái Bổ trợ & Đội ngũ Giải pháp
+          </h1>
+          <p className="text-sm text-[#475467]">
+            Contact Spheres kết nối các ngành bổ trợ cùng tệp khách hàng. Product Spheres cho phép nhiều nhà cung cấp cùng ngành cạnh tranh minh bạch. Power Teams phối hợp báo giá nhưng giữ nguyên pháp nhân xuất hóa đơn riêng.
+          </p>
+        </div>
+        <select
+          aria-label="Chọn doanh nghiệp thao tác"
+          value={activeCompanyId}
+          onChange={(e) => setActiveCompanyId(e.target.value)}
+          className="h-10 px-3 text-xs border border-[#D0D5DD] rounded-md bg-white"
+        >
+          {companies.map((c) => (
+            <option key={c.id} value={c.id}>
+              Thao tác với: {c.tradingName}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-1 p-1 bg-white border border-[#E4E7EC] rounded-lg w-fit">
+        {[
+          { id: 'contact', label: `Contact Spheres (${contactSpheres.length})`, icon: Network },
+          { id: 'product', label: `Product Spheres (${productSpheres.length})`, icon: Layers },
+          { id: 'power_teams', label: `Power Teams (${powerTeams.length})`, icon: Users },
+          { id: 'solutions', label: 'Chợ Giải pháp Phối hợp', icon: Briefcase },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id as SpheresTab)}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
+                tab === item.id ? 'bg-[#101828] text-white' : 'text-[#475467] hover:text-[#101828]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === 'contact' && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {contactSpheres.map((s) => {
+            const members = companies.filter((c) => c.contactSphereIds.includes(s.id));
+            const joined = activeCompany ? activeCompany.contactSphereIds.includes(s.id) : false;
+            return (
+              <div key={s.id} className="bg-white border border-[#E4E7EC] rounded-lg p-4 flex flex-col gap-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[#155EEF]">{s.code}</span>
+                  <span className="text-[11px] text-[#667085]">{members.length} DN</span>
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-[#101828]">{s.nameVi}</h2>
+                  <p className="text-[11px] text-[#667085]">{s.name}</p>
+                </div>
+                <p className="text-[#475467] flex-1">{s.sharedCustomerSegment}</p>
+                {s.capabilityGaps.length > 0 && (
+                  <p className="text-[11px] text-[#B54708] bg-[#FFF4E5] border border-[#FDB022] rounded px-2 py-1">
+                    Còn thiếu: {s.capabilityGaps.join(', ')}
+                  </p>
+                )}
+                {members.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {members.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => navigate(`/company/${m.slug}`)}
+                        className="px-2 py-0.5 bg-[#F5F7FA] border border-[#E4E7EC] rounded text-[11px] hover:border-[#155EEF] cursor-pointer"
+                      >
+                        {m.tradingName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {activeCompany && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleCompanySphereMembership(activeCompany.id, s.id);
+                      toast(
+                        joined
+                          ? `Đã rời ${s.code} (${activeCompany.tradingName})`
+                          : `Đã thêm ${activeCompany.tradingName} vào ${s.code}`,
+                        'info'
+                      );
+                    }}
+                    className={`mt-auto h-8 rounded font-semibold cursor-pointer ${
+                      joined ? 'bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]' : 'bg-[#F5F7FA] text-[#101828] border border-[#D0D5DD] hover:border-[#155EEF]'
+                    }`}
+                  >
+                    {joined ? 'Đang tham gia ✓' : '+ Tham gia Sphere'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'product' && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {productSpheres.map((ps) => {
+            const members = companies.filter((c) => c.productSphereIds.includes(ps.id));
+            return (
+              <div key={ps.id} className="bg-white border border-[#E4E7EC] rounded-lg p-4 flex flex-col gap-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-[#FF7500]">Cạnh tranh mở</span>
+                  <span className="font-mono text-[#667085]">{members.length} NCC</span>
+                </div>
+                <h2 className="text-sm font-bold text-[#101828]">{ps.nameVi}</h2>
+                <p className="text-[#475467] flex-1">{ps.description}</p>
+                <p className="text-[11px] text-[#667085]">Vai trò: {ps.rolesSupported.join(' · ')}</p>
+                {members.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {members.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => navigate(`/company/${m.slug}`)}
+                        className="px-2 py-0.5 bg-[#EFF8FF] border border-[#B2DDFF] text-[#175CD3] rounded text-[11px] cursor-pointer"
+                      >
+                        {m.tradingName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'power_teams' && (
+        <div className="grid lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 space-y-2.5">
+            {powerTeams.map((pt) => {
+              const openGaps = pt.roles.filter((r) => r.status === 'open_gap').length;
+              const active = pt.id === selectedPt?.id;
+              return (
+                <button
+                  key={pt.id}
+                  type="button"
+                  onClick={() => setSelectedPowerTeamId(pt.id)}
+                  className={`w-full text-left p-4 rounded-lg border cursor-pointer transition-colors ${
+                    active ? 'bg-[#EFF8FF] border-[#155EEF]' : 'bg-white border-[#E4E7EC] hover:border-[#155EEF]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#101828]">{pt.nameVi}</span>
+                    <span className="text-[11px] font-mono text-[#667085]">
+                      {openGaps > 0 ? `Thiếu ${openGaps} vai trò` : 'Đủ đội hình'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#475467] mt-0.5">{pt.targetScenario}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedPt && (
+            <div className="lg:col-span-7 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-5 h-fit">
+              <div>
+                <p className="text-xs font-semibold text-[#FF7500]">{selectedPt.name} · Power Team</p>
+                <h2 className="text-xl font-bold text-[#101828] mt-0.5">{selectedPt.nameVi}</h2>
+                <p className="text-sm text-[#475467] mt-1">{selectedPt.solutionPackageSummary}</p>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <p className="font-bold text-[#101828]">Cấu trúc vai trò trong đội:</p>
+                {selectedPt.roles.map((r) => {
+                  const co = companies.find((c) => c.id === r.companyId);
+                  return (
+                    <div key={r.roleName} className="p-3 bg-[#F5F7FA] border border-[#E4E7EC] rounded flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[#101828]">{r.roleName}</p>
+                        {co ? (
+                          <button type="button" onClick={() => navigate(`/company/${co.slug}`)} className="text-[#155EEF] hover:underline cursor-pointer">
+                            {co.tradingName} ({co.city})
+                          </button>
+                        ) : (
+                          <span className="text-[#B54708]">Đang tìm đối tác phù hợp</span>
+                        )}
+                      </div>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${r.status === 'filled' ? 'bg-[#ECFDF3] text-[#067647]' : 'bg-[#FFF4E5] text-[#B54708]'}`}>
+                        {r.status === 'filled' ? 'Đã có DN' : 'Chỗ trống'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Coordinated Quotation Builder */}
+              <div className="p-4 bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg space-y-3 text-xs">
+                <div className="flex items-start gap-2">
+                  <FileText className="w-4 h-4 text-[#155EEF] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-[#101828]">Trình tạo Yêu cầu Báo giá Phối hợp (Coordinated Quotation)</p>
+                    <p className="text-[#667085] mt-0.5">
+                      Tuân thủ chống ấn định giá: mỗi doanh nghiệp thành viên gửi báo giá và xuất hóa đơn độc lập theo pháp nhân riêng.
+                    </p>
+                  </div>
+                </div>
+                <textarea
+                  rows={2}
+                  value={quoteScopeNote}
+                  onChange={(e) => setQuoteScopeNote(e.target.value)}
+                  className="w-full p-2.5 border border-[#D0D5DD] rounded bg-white"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast(`Đã tạo gói RFQ phối hợp gửi đến các thành viên ${selectedPt.nameVi} (báo giá tách riêng từng DN).`, 'success');
+                      navigate('/rfq');
+                    }}
+                    className="h-9 px-4 bg-[#155EEF] text-white font-semibold rounded cursor-pointer"
+                  >
+                    Gửi yêu cầu báo giá phối hợp →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/project-room')}
+                    className="h-9 px-4 bg-white border border-[#D0D5DD] text-[#101828] font-medium rounded cursor-pointer"
+                  >
+                    Mở Project Room
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'solutions' && (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {powerTeams.slice(0, 6).map((pt) => (
+            <div key={pt.id} className="bg-white border border-[#E4E7EC] rounded-lg p-5 flex flex-col gap-3 text-xs">
+              <div className="flex items-center gap-2 text-[#155EEF] font-semibold">
+                <Building2 className="w-4 h-4" /> Gói giải pháp phối hợp
+              </div>
+              <h2 className="text-base font-bold text-[#101828]">{pt.nameVi}</h2>
+              <p className="text-[#475467] flex-1">{pt.solutionPackageSummary}</p>
+              <div className="text-[11px] text-[#667085] space-y-1 pt-2 border-t border-[#E4E7EC]">
+                <p className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-[#067647]" /> Thời gian dự kiến: {pt.estimatedLeadTimeNote}</p>
+                <p>Phân khúc: {pt.sharedSegment}</p>
+                <p>Hóa đơn: Xuất độc lập theo từng nhà cung cấp</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPowerTeamId(pt.id);
+                  setTab('power_teams');
+                }}
+                className="h-9 bg-[#101828] text-white font-semibold rounded cursor-pointer"
+              >
+                Xem cấu trúc đội & Tạo RFQ
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

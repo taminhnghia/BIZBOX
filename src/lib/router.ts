@@ -46,6 +46,24 @@ export type RouteName =
   | 'legal'
   | 'near_me'
   | 'one_request'
+  | 'directory'
+  | 'atlas'
+  | 'company'
+  | 'company_onboarding'
+  | 'company_studio'
+  | 'trade'
+  | 'events'
+  | 'exhibitions'
+  | 'network'
+  | 'clubs'
+  | 'cards'
+  | 'referrals'
+  | 'meetings'
+  | 'crm'
+  | 'contact_spheres'
+  | 'product_spheres'
+  | 'power_teams'
+  | 'solutions_marketplace'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -110,6 +128,24 @@ export function parseRoute(pathname: string): ParsedRoute {
       legal: 'legal',
       'near-me': 'near_me',
       'one-request': 'one_request',
+      directory: 'directory',
+      atlas: 'atlas',
+      'company-onboarding': 'company_onboarding',
+      'company-studio': 'company_studio',
+      trade: 'trade',
+      events: 'events',
+      exhibitions: 'exhibitions',
+      network: 'network',
+      clubs: 'clubs',
+      cards: 'cards',
+      referrals: 'referrals',
+      meetings: 'meetings',
+      crm: 'crm',
+      spheres: 'contact_spheres',
+      'contact-spheres': 'contact_spheres',
+      'product-spheres': 'product_spheres',
+      'power-teams': 'power_teams',
+      'solutions-marketplace': 'solutions_marketplace',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -122,6 +158,7 @@ export function parseRoute(pathname: string): ParsedRoute {
     if (first === 'category') return { name: 'category', pathname: clean, param: slug };
     if (first === 'product') return { name: 'product', pathname: clean, param: slug };
     if (first === 'supplier') return { name: 'supplier', pathname: clean, param: slug };
+    if (first === 'company') return { name: 'company', pathname: clean, param: slug };
     if (first === 'services') return { name: 'service_detail', pathname: clean, param: slug };
     if (first === 'space') return { name: 'space_detail', pathname: clean, param: slug };
     if (first === 'rental') return { name: 'rental_detail', pathname: clean, param: slug };
@@ -138,12 +175,102 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX V4.0';
+  const base = 'BIZBOX V7.0';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Một nền tảng. Mọi nhu cầu doanh nghiệp.`,
-      description: 'Nền tảng thương mại B2B, dịch vụ văn phòng, mặt bằng trên bản đồ OpenStreetMap, thuê thiết bị và quản trị thu mua hợp nhất (DEMO).',
+      description: 'Hệ sinh thái Danh bạ doanh nghiệp, Mạng lưới kết nối, Referral một cấp, Giao thương B2B, Thương mại và Vận hành văn phòng hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+    },
+    directory: {
+      title: `Danh bạ Doanh nghiệp Số | ${base}`,
+      description: 'Khám phá hồ sơ doanh nghiệp theo Business DNA, bản đồ OpenStreetMap, Contact Spheres và Power Teams.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Danh bạ Doanh nghiệp', path: '/directory' }],
+    },
+    atlas: {
+      title: `Business Atlas & Knowledge Graph | ${base}`,
+      description: 'Sơ đồ tri thức liên kết doanh nghiệp, chuỗi cung ứng, Contact Spheres và Power Teams (không dùng graph DB trả phí).',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Business Atlas', path: '/atlas' }],
+    },
+    company: {
+      title: `Showroom Doanh nghiệp: ${route.param} | ${base}`,
+      description: 'Hồ sơ số doanh nghiệp, Business DNA, địa điểm, chứng chỉ và liên kết giao thương.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Danh bạ', path: '/directory' }, { label: route.param || '', path: route.pathname }],
+    },
+    company_onboarding: {
+      title: `Đăng ký / Nhận quyền hồ sơ DN (8 bước) | ${base}`,
+      description: 'Quy trình 8 bước tự động lưu nháp và kiểm duyệt độc lập.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Onboarding DN', path: '/company-onboarding' }],
+    },
+    company_studio: {
+      title: `Company Studio | ${base}`,
+      description: 'Quản trị Showroom, Business DNA, cơ hội giao thương và giới thiệu.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Company Studio', path: '/company-studio' }],
+    },
+    trade: {
+      title: `Trade Center — 17 loại cơ hội giao thương | ${base}`,
+      description: 'Kết nối Buying Lead, Selling Lead, OEM/ODM, xuất nhập khẩu và vòng đời 7 bước.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Trade Center', path: '/trade' }],
+    },
+    events: {
+      title: `Sự kiện & Kết nối Giao thương | ${base}`,
+      description: 'Lịch hội thảo, supplier day và bản đồ sự kiện doanh nghiệp DEMO.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Sự kiện', path: '/events' }],
+    },
+    exhibitions: {
+      title: `Triển lãm số (Digital Exhibitions) | ${base}`,
+      description: 'Tham quan gian hàng triển lãm số liên kết trực tiếp hồ sơ doanh nghiệp gốc.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Triển lãm số', path: '/exhibitions' }],
+    },
+    network: {
+      title: `Business Network & Danh thiếp số | ${base}`,
+      description: 'Mạng lưới doanh nhân, danh thiếp số vCard và mã QR kết nối.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Business Network', path: '/network' }],
+    },
+    clubs: {
+      title: `Business Clubs & Chapters | ${base}`,
+      description: 'Cộng đồng doanh nghiệp theo khu vực, ngành nghề và định hướng xuất khẩu.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'CLB Doanh nhân', path: '/clubs' }],
+    },
+    cards: {
+      title: `Danh thiếp số & vCard | ${base}`,
+      description: 'Chia sẻ danh thiếp số chuẩn QR và tải tệp .vcf.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Danh thiếp số', path: '/cards' }],
+    },
+    referrals: {
+      title: `Referral Engine (Quan hệ & Thương mại 1 cấp) | ${base}`,
+      description: 'Quản lý lời giới thiệu có xác nhận consent, kiểm tra trùng và đối soát không MLM.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Referral Engine', path: '/referrals' }],
+    },
+    meetings: {
+      title: `Business Meetings & QR Check-in | ${base}`,
+      description: 'Lịch họp 1-1, bài giới thiệu 60 giây và check-in bằng mã QR.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Cuộc họp', path: '/meetings' }],
+    },
+    crm: {
+      title: `CRM Riêng tư Doanh nghiệp | ${base}`,
+      description: 'Quản lý khách hàng tiềm năng, đối tác và nhiệm vụ tiếp theo riêng tư.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'CRM riêng tư', path: '/crm' }],
+    },
+    contact_spheres: {
+      title: `20 Contact Spheres (CS001–CS020) | ${base}`,
+      description: 'Nhóm ngành nghề bổ trợ cùng phục vụ một tệp khách hàng.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Contact Spheres', path: '/contact-spheres' }],
+    },
+    product_spheres: {
+      title: `16 Product Spheres | ${base}`,
+      description: 'Nhóm sản phẩm mở cho phép nhiều nhà cung cấp cạnh tranh minh bạch.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Product Spheres', path: '/product-spheres' }],
+    },
+    power_teams: {
+      title: `10 Power Teams & Báo giá Phối hợp | ${base}`,
+      description: 'Đội ngũ giải pháp phối hợp giữ nguyên pháp nhân xuất hóa đơn riêng.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Power Teams', path: '/power-teams' }],
+    },
+    solutions_marketplace: {
+      title: `Chợ Giải pháp Doanh nghiệp | ${base}`,
+      description: 'Các gói giải pháp phối hợp liên ngành cho mở văn phòng, nhà xưởng và bán lẻ.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Chợ Giải pháp', path: '/solutions-marketplace' }],
     },
     near_me: {
       title: `BIZBOX Near Me — Bản đồ khám phá doanh nghiệp | ${base}`,

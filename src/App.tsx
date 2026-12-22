@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
+import { EcosystemProvider } from './context/EcosystemContext';
 import { AppHeader, MobileBottomNav } from './components/NavigationShell';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
@@ -141,6 +142,27 @@ const NearMeView = lazy(() =>
 );
 const OneRequestView = lazy(() =>
   import('./modules/OneRequestView').then((m) => ({ default: m.OneRequestView }))
+);
+const DirectoryAtlasView = lazy(() =>
+  import('./modules/DirectoryAtlasView').then((m) => ({ default: m.DirectoryAtlasView }))
+);
+const CompanyShowroomView = lazy(() =>
+  import('./modules/CompanyShowroomView').then((m) => ({ default: m.CompanyShowroomView }))
+);
+const CompanyOnboardingView = lazy(() =>
+  import('./modules/CompanyShowroomView').then((m) => ({ default: m.CompanyOnboardingView }))
+);
+const CompanyStudioView = lazy(() =>
+  import('./modules/CompanyShowroomView').then((m) => ({ default: m.CompanyStudioView }))
+);
+const TradeEventsView = lazy(() =>
+  import('./modules/TradeEventsView').then((m) => ({ default: m.TradeEventsView }))
+);
+const NetworkClubsView = lazy(() =>
+  import('./modules/NetworkClubsView').then((m) => ({ default: m.NetworkClubsView }))
+);
+const SpheresPowerTeamsView = lazy(() =>
+  import('./modules/SpheresPowerTeamsView').then((m) => ({ default: m.SpheresPowerTeamsView }))
 );
 
 function RouteSkeleton() {
@@ -288,6 +310,41 @@ function WorkspaceShell() {
         return <NearMeView />;
       case 'one_request':
         return <OneRequestView />;
+      case 'directory':
+        return <DirectoryAtlasView mode="directory" />;
+      case 'atlas':
+        return <DirectoryAtlasView mode="atlas" />;
+      case 'company':
+        return <CompanyShowroomView slug={route.param || ''} />;
+      case 'company_onboarding':
+        return <CompanyOnboardingView />;
+      case 'company_studio':
+        return <CompanyStudioView />;
+      case 'trade':
+        return <TradeEventsView initialTab="trade" />;
+      case 'events':
+        return <TradeEventsView initialTab="events" />;
+      case 'exhibitions':
+        return <TradeEventsView initialTab="exhibitions" />;
+      case 'network':
+      case 'cards':
+        return <NetworkClubsView initialTab="cards" />;
+      case 'clubs':
+        return <NetworkClubsView initialTab="clubs" />;
+      case 'referrals':
+        return <NetworkClubsView initialTab="referrals" />;
+      case 'meetings':
+        return <NetworkClubsView initialTab="meetings" />;
+      case 'crm':
+        return <NetworkClubsView initialTab="crm" />;
+      case 'contact_spheres':
+        return <SpheresPowerTeamsView initialTab="contact" />;
+      case 'product_spheres':
+        return <SpheresPowerTeamsView initialTab="product" />;
+      case 'power_teams':
+        return <SpheresPowerTeamsView initialTab="power_teams" />;
+      case 'solutions_marketplace':
+        return <SpheresPowerTeamsView initialTab="solutions" />;
       case 'not_found':
       default:
         return <NotFoundView />;
@@ -315,7 +372,9 @@ function WorkspaceShell() {
 export default function App() {
   return (
     <AppProvider>
-      <WorkspaceShell />
+      <EcosystemProvider>
+        <WorkspaceShell />
+      </EcosystemProvider>
     </AppProvider>
   );
 }
