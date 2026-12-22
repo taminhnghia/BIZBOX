@@ -40,16 +40,16 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX V3.0 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V9.0 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
   check(
-    'All 8 production feature flags are false by default',
+    'All 13 production feature flags are false by default',
     health.json?.featureFlags &&
-      Object.values(health.json.featureFlags).length === 8 &&
+      Object.values(health.json.featureFlags).length === 13 &&
       Object.values(health.json.featureFlags).every((v) => v === false),
     JSON.stringify(health.json?.featureFlags)
   );
@@ -179,6 +179,20 @@ async function run() {
     '/contact-spheres',
     '/product-spheres',
     '/power-teams',
+    '/trust',
+    '/trust/appeals',
+    '/rewards',
+    '/fund',
+    '/event-studio',
+    '/mega-day',
+    '/awards',
+    '/community',
+    '/campaigns',
+    '/volunteer',
+    '/contributions',
+    '/impact-passport',
+    '/csr-report',
+    '/interlink',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

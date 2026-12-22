@@ -17,7 +17,7 @@ export function getHealthPayload() {
   return {
     status: 'ok',
     service: 'BIZBOX API v1',
-    version: '2.0.0-demo',
+    version: '9.0.0-demo',
     mode,
     databaseConnected: false,
     databaseConfigured: dbConfigured,
@@ -35,6 +35,11 @@ export function getHealthPayload() {
       REAL_CUSTOMER_DATA: false,
       PUBLIC_COMMERCIAL_LISTINGS: false,
       LIVE_BROKER_PAYOUTS: false,
+      LIVE_DONATIONS: false,
+      LIVE_FUND_DISBURSEMENTS: false,
+      LIVE_REWARD_REDEMPTION: false,
+      LIVE_EVENT_PAYMENTS: false,
+      PUBLIC_IMPACT_RANKINGS: false,
     },
     timestamp: new Date().toISOString(),
   };

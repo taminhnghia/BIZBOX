@@ -12,6 +12,7 @@ import {
 import { ShieldCheck, Sliders, Plug, Activity } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useEcosystem } from '../context/EcosystemContext';
+import { useBizbox360 } from '../context/Bizbox360Context';
 import { REVENUE_BREAKDOWN_2031, SEED_INTEGRATIONS } from '../data/seed';
 import { formatDateVN } from '../lib/tokens';
 
@@ -43,6 +44,14 @@ export function AdminView() {
     verifyCompanyDemo,
     resetEcosystemDemo,
   } = useEcosystem();
+  const {
+    trustAppeals,
+    fundProposals,
+    campaigns,
+    interlinks,
+    events: unifiedEvents,
+    resetBizbox360Demo,
+  } = useBizbox360();
 
   const [tab, setTab] = useState<'financial' | 'policies' | 'verify' | 'moderation' | 'v7_governance' | 'ecosystem' | 'flags' | 'audit'>('financial');
   const [scenarioMultiplier, setScenarioMultiplier] = useState(1.0);
@@ -71,9 +80,9 @@ export function AdminView() {
             { id: 'policies', label: 'Biểu phí REV01–08' },
             { id: 'verify', label: 'Thẩm định NCC' },
             { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
-            { id: 'v7_governance', label: 'Quản trị V7.0' },
+            { id: 'v7_governance', label: 'Quản trị V9.0' },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
-            { id: 'flags', label: 'Feature Flags' },
+            { id: 'flags', label: `Feature Flags (${featureFlags.length})` },
             { id: 'audit', label: 'Audit Logs' },
           ].map((t) => (
             <button
@@ -149,6 +158,41 @@ export function AdminView() {
                 <p className="text-xl font-bold font-mono text-[#101828] mt-1">{kpi.value}</p>
               </div>
             ))}
+          </div>
+
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V9.0.0)</h2>
+                <p className="text-xs text-[#667085]">
+                  Trust Appeals, Quỹ F01–F08 (maker-checker), Sự kiện hợp nhất, Chiến dịch Cộng đồng & Interlink. 13 cờ thương mại ở trạng thái tắt trên server.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetBizbox360Demo();
+                  toast('Đã khôi phục dữ liệu BIZBOX 360 V9.0 về mặc định DEMO.', 'info');
+                }}
+                className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
+              >
+                Khôi phục dữ liệu V9
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              {[
+                { label: 'Trust Appeals', value: String(trustAppeals.length) },
+                { label: 'Đề xuất Quỹ (F01–F08)', value: String(fundProposals.length) },
+                { label: 'Sự kiện (Canonical)', value: String(unifiedEvents.length) },
+                { label: 'Chiến dịch Cộng đồng', value: String(campaigns.length) },
+                { label: 'Liên kết Interlink', value: String(interlinks.length) },
+              ].map((kpi) => (
+                <div key={kpi.label} className="bg-[#F5F7FA] border border-[#E4E7EC] rounded p-3">
+                  <p className="text-[#667085]">{kpi.label}</p>
+                  <p className="text-lg font-bold font-mono text-[#101828] mt-0.5">{kpi.value}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 overflow-x-auto">

@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.0.0 (BIZBOX 360 — Trust, Rewards, Fund, Events, Community Impact & Interlink)
+- Bumped package version to `bizbox-platform@9.0.0` and API health version to `9.0.0-demo`.
+- Added 5 new disabled commercial flags (`LIVE_DONATIONS`, `LIVE_FUND_DISBURSEMENTS`, `LIVE_REWARD_REDEMPTION`, `LIVE_EVENT_PAYMENTS`, `PUBLIC_IMPACT_RANKINGS`) — 13 total flags defaulting to `false`.
+- Added `Bizbox360Context` (`bizbox_v9_360_state`, `schemaVersion: 9`), `bizbox360Types.ts`, `bizbox360Seed.ts`, and pure deterministic `bizbox360Engine.ts`.
+- Added 6 new V9 modules: `TrustCenterView`, `RewardsCenterView`, `FundCenterView`, `EventsHubView` (single canonical Event Engine for `/events`), `CommunityImpactView` (30 templates `IMP01`–`IMP30`, 15 contributions `CON01`–`CON15`, 2027 calendar, Impact Passport, CSV CSR export), and `InterlinkExplorerView`.
+- Aligned `NavigationShell.tsx` to 6 V9 pillars (Discover, Marketplace, Trade, Network, Events & Community, Business Workspace) and updated `AdminView.tsx` with V9 governance summary + reset control.
+- Expanded `scripts/run-tests.ts` and `scripts/smoke-test.mjs` (13 flags check + V9 routes) and added 10 V9 documentation guides.
+
 ## V4.0 (Phases 21–30 — Premium Intelligent Marketplace Experience)
 - Bumped package version to `bizbox-platform@4.0.0`.
 - Redesigned public `HomeView.tsx` into a bright, white-dominant, photographic marketplace with hero carousel (hover pause + explicit Pause/Play), 6 primary customer action cards, One Request & Near Me highlights, 30-category taxonomy filter (`PRODUCT_CATEGORIES_V4`), and prepared ROAR Coffee Roastery storefront preview slot.

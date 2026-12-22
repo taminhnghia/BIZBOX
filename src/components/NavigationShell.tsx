@@ -101,10 +101,10 @@ export function AppHeader() {
     { label: 'Buyer', path: '/buyer' },
   ];
 
-  const v7Pillars: { id: string; label: string; path: string; items: { label: string; path: string }[] }[] = [
+  const v9Pillars: { id: string; label: string; path: string; items: { label: string; path: string }[] }[] = [
     {
       id: 'discover',
-      label: '1. Khám phá',
+      label: '1. Discover',
       path: '/directory',
       items: [
         { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
@@ -115,8 +115,37 @@ export function AppHeader() {
       ],
     },
     {
-      id: 'connect',
-      label: '2. Kết nối',
+      id: 'marketplace',
+      label: '2. Marketplace',
+      path: '/shopping',
+      items: [
+        { label: 'Sàn mua sắm B2B', path: '/shopping' },
+        { label: 'BIZBOX Mall chính hãng', path: '/mall' },
+        { label: 'Factory Direct (Giá xưởng)', path: '/factory' },
+        { label: 'BIZBOX Space (Mặt bằng & Kho)', path: '/space' },
+        { label: 'Dịch vụ doanh nghiệp (21 nhóm)', path: '/services' },
+        { label: 'Thuê thiết bị (Rental)', path: '/rental' },
+        { label: 'Thanh lý tuần hoàn', path: '/clearance' },
+        { label: 'Office Setup Studio', path: '/setup' },
+      ],
+    },
+    {
+      id: 'trade',
+      label: '3. Trade',
+      path: '/trade',
+      items: [
+        { label: 'Trade Center (17 loại cơ hội)', path: '/trade' },
+        { label: 'RFQ & Mời thầu', path: '/rfq' },
+        { label: 'Sàn nhu cầu (Demand)', path: '/demand' },
+        { label: 'Cung ứng định kỳ & Mua chung', path: '/supply' },
+        { label: 'Referral Engine (1 cấp, không MLM)', path: '/referrals' },
+        { label: 'Triển lãm số (Digital Exhibitions)', path: '/exhibitions' },
+        { label: 'Chợ Giải pháp Phối hợp', path: '/solutions-marketplace' },
+      ],
+    },
+    {
+      id: 'network',
+      label: '4. Network',
       path: '/network',
       items: [
         { label: 'Business Network & Danh thiếp số', path: '/network' },
@@ -125,54 +154,39 @@ export function AppHeader() {
         { label: '16 Product Spheres', path: '/product-spheres' },
         { label: '10 Power Teams', path: '/power-teams' },
         { label: 'Cuộc họp & QR Check-in', path: '/meetings' },
+        { label: 'Trust Center (BTI/ETI/CTI/SII)', path: '/trust' },
+        { label: 'Interlink Explorer', path: '/interlink' },
       ],
     },
     {
-      id: 'trade',
-      label: '3. Giao thương',
-      path: '/trade',
+      id: 'events_community',
+      label: '5. Events & Community',
+      path: '/events',
       items: [
-        { label: 'Trade Center (17 loại cơ hội)', path: '/trade' },
-        { label: 'Referral Engine (1 cấp, không MLM)', path: '/referrals' },
-        { label: 'Sự kiện & Kết nối Giao thương', path: '/events' },
-        { label: 'Triển lãm số (Digital Exhibitions)', path: '/exhibitions' },
-        { label: 'Sàn nhu cầu (Demand) & RFQ', path: '/demand' },
-        { label: 'Chợ Giải pháp Phối hợp', path: '/solutions-marketplace' },
+        { label: 'Events Hub (Canonical Engine)', path: '/events' },
+        { label: 'Lịch sự kiện (Calendar)', path: '/events/calendar' },
+        { label: 'Bản đồ sự kiện', path: '/events/map' },
+        { label: 'Organizer Studio', path: '/event-studio' },
+        { label: 'BIZBOX Mega Day 2027', path: '/mega-day' },
+        { label: 'Community Impact Hub', path: '/community' },
+        { label: '30 Chiến dịch Cộng đồng (IMP01–30)', path: '/campaigns' },
+        { label: 'Tình nguyện viên (Volunteer)', path: '/volunteer' },
+        { label: 'Đóng góp CON01–CON15', path: '/contributions' },
+        { label: 'Impact Passport', path: '/impact-passport' },
+        { label: 'Business & Impact Awards', path: '/awards' },
       ],
     },
     {
-      id: 'shop',
-      label: '4. Mua sắm',
-      path: '/shopping',
-      items: [
-        { label: 'Sàn mua sắm B2B', path: '/shopping' },
-        { label: 'BIZBOX Mall chính hãng', path: '/mall' },
-        { label: 'Factory Direct (Giá xưởng)', path: '/factory' },
-        { label: 'Thanh lý tuần hoàn', path: '/clearance' },
-        { label: 'Cung ứng định kỳ & Mua chung', path: '/supply' },
-      ],
-    },
-    {
-      id: 'workplace',
-      label: '5. Văn phòng',
-      path: '/space',
-      items: [
-        { label: 'BIZBOX Space (Mặt bằng & Kho)', path: '/space' },
-        { label: 'Dịch vụ doanh nghiệp (21 nhóm)', path: '/services' },
-        { label: 'Thuê thiết bị (Rental)', path: '/rental' },
-        { label: 'Office Setup Studio', path: '/setup' },
-        { label: 'BIZBOX One Request', path: '/one-request' },
-      ],
-    },
-    {
-      id: 'business',
-      label: '6. Doanh nghiệp',
+      id: 'workspace',
+      label: '6. Business Workspace',
       path: '/business',
       items: [
         { label: 'Trung tâm Doanh nghiệp', path: '/business' },
         { label: 'Buyer & Procurement Studio', path: '/buyer' },
         { label: 'Seller Studio', path: '/seller' },
         { label: 'CRM riêng tư', path: '/crm' },
+        { label: 'Rewards Center (DEMO Points)', path: '/rewards' },
+        { label: 'Fund Center (F01–F08)', path: '/fund' },
         { label: 'Công cụ miễn phí', path: '/tools' },
         { label: 'Admin Control Tower', path: '/admin' },
       ],
@@ -638,14 +652,14 @@ export function AppHeader() {
           </div>
         </div>
 
-        {/* Desktop navigation strip — 6 V7 Pillars with clean dropdowns */}
+        {/* Desktop navigation strip — 6 BIZBOX 360 V9.0 Pillars with clean dropdowns */}
         <nav
           aria-label="Primary modules"
           className="hidden lg:block border-t border-[#E4E7EC] bg-white relative"
           onMouseLeave={() => setOpenPillar(null)}
         >
           <div className="max-w-[1360px] mx-auto px-6 h-11 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-5">
+            <div className="flex items-center gap-4 xl:gap-5">
               <button
                 type="button"
                 onClick={() => {
@@ -671,7 +685,7 @@ export function AppHeader() {
                 {t.nav.home}
               </button>
 
-              {v7Pillars.map((pillar) => {
+              {v9Pillars.map((pillar) => {
                 const isOpen = openPillar === pillar.id;
                 return (
                   <div
@@ -746,17 +760,18 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt Hệ sinh thái V7.0</p>
+                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V9.0</p>
                   {[
-                    { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
-                    { label: 'Business Atlas (Knowledge Graph)', path: '/atlas' },
-                    { label: 'Trade Center (17 loại cơ hội)', path: '/trade' },
-                    { label: 'Referral Engine (1 cấp)', path: '/referrals' },
-                    { label: '20 Contact Spheres', path: '/contact-spheres' },
-                    { label: '10 Power Teams', path: '/power-teams' },
+                    { label: 'Trust Center (BTI/ETI/CTI/SII)', path: '/trust' },
+                    { label: 'Rewards Center (DEMO)', path: '/rewards' },
+                    { label: 'Fund Center (F01–F08)', path: '/fund' },
+                    { label: 'Events Hub & Mega Day', path: '/events' },
+                    { label: 'BIZBOX Mega Day 2027', path: '/mega-day' },
+                    { label: 'Community Impact Hub', path: '/community' },
+                    { label: 'Interlink Explorer', path: '/interlink' },
+                    { label: 'Business Atlas & Directory', path: '/atlas' },
                     { label: 'BIZBOX One Request', path: '/one-request' },
                     { label: 'Admin Control Tower', path: '/admin' },
-                    { label: 'Demo Tour', path: '/demo-tour' },
                   ].map((l) => (
                     <button
                       key={l.path}
@@ -803,7 +818,14 @@ export function AppHeader() {
             </form>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { id: 'home' as NavSection, label: 'Danh bạ DN (V7)', path: '/directory' },
+                { id: 'home' as NavSection, label: 'Trust Center', path: '/trust' },
+                { id: 'home' as NavSection, label: 'Rewards Center', path: '/rewards' },
+                { id: 'home' as NavSection, label: 'Fund Center (F01–08)', path: '/fund' },
+                { id: 'home' as NavSection, label: 'Events Hub', path: '/events' },
+                { id: 'home' as NavSection, label: 'Mega Day 2027', path: '/mega-day' },
+                { id: 'home' as NavSection, label: 'Community Impact', path: '/community' },
+                { id: 'home' as NavSection, label: 'Interlink Explorer', path: '/interlink' },
+                { id: 'home' as NavSection, label: 'Danh bạ DN', path: '/directory' },
                 { id: 'home' as NavSection, label: 'Business Atlas', path: '/atlas' },
                 { id: 'home' as NavSection, label: 'Trade Center', path: '/trade' },
                 { id: 'home' as NavSection, label: 'Referral Engine', path: '/referrals' },

@@ -42,6 +42,26 @@ import {
   generateVCard,
   matchCompaniesByDna,
 } from '../src/lib/ecosystemEngine.ts';
+import {
+  CAMPAIGN_TEMPLATES_30,
+  CONTRIBUTION_TYPES,
+  SEED_CONTRIBUTIONS,
+  SEED_EVENT_REGISTRATIONS,
+  SEED_FUND_POLICY,
+  SEED_INTERLINKS,
+  SEED_TRUST_RECORDS,
+} from '../src/data/bizbox360Seed.ts';
+import {
+  computeRevenueAllocations,
+  computeRewardsBalance,
+  computeSocialImpactIndex,
+  computeTrustScore,
+  findDuplicateContribution,
+  findDuplicateInterlink,
+  generateCsrReportCsv,
+  isParticipantRegistered,
+  queryInterlinks,
+} from '../src/lib/bizbox360Engine.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -318,6 +338,151 @@ test('computeCompanyCompleteness and V7 routes work accurately', () => {
   assert.equal(parseRoute('/contact-spheres').name, 'contact_spheres');
   assert.equal(parseRoute('/product-spheres').name, 'product_spheres');
   assert.equal(parseRoute('/power-teams').name, 'power_teams');
+});
+
+// 7. BIZBOX 360 V9.0 Checks
+test('V9 defines 30 campaign templates (IMP01..IMP30) and 15 contribution types (CON01..CON15)', () => {
+  assert.equal(CAMPAIGN_TEMPLATES_30.length, 30);
+  assert.equal(CAMPAIGN_TEMPLATES_30[0].code, 'IMP01');
+  assert.equal(CAMPAIGN_TEMPLATES_30[29].code, 'IMP30');
+  assert.equal(CONTRIBUTION_TYPES.length, 15);
+  assert.equal(CONTRIBUTION_TYPES[0].code, 'CON01');
+  assert.equal(CONTRIBUTION_TYPES[14].code, 'CON15');
+  const roarTrust = SEED_TRUST_RECORDS.find((t) => t.id === 'trust-bti-roar');
+  assert.ok(roarTrust);
+  assert.equal(roarTrust.score, null);
+  assert.equal(roarTrust.confidence, 'insufficient_evidence');
+});
+
+test('computeTrustScore returns null score when evidence sample is insufficient', () => {
+  const low = computeTrustScore([{ value: 9, maxValue: 10, evidenceCount: 1 }], 3);
+  assert.equal(low.score, null);
+  assert.equal(low.confidence, 'insufficient_evidence');
+  assert.equal(low.status, 'insufficient_evidence');
+
+  const ok = computeTrustScore(
+    [
+      { value: 8, maxValue: 10, evidenceCount: 4 },
+      { value: 9, maxValue: 10, evidenceCount: 4 },
+    ],
+    2
+  );
+  assert.equal(ok.score, 85);
+  assert.equal(ok.confidence, 'medium');
+  assert.equal(ok.status, 'active');
+});
+
+test('computeSocialImpactIndex clamps to 1000 and handles zero evidence', () => {
+  const none = computeSocialImpactIndex({
+    timeEffort: 100,
+    consistency: 100,
+    outcomes: 100,
+    mobilization: 100,
+    innovation: 100,
+    transparency: 100,
+    evidenceCount: 0,
+  });
+  assert.equal(none.score, null);
+  assert.equal(none.maxScore, 1000);
+
+  const capped = computeSocialImpactIndex({
+    timeEffort: 999,
+    consistency: 999,
+    outcomes: 999,
+    mobilization: 999,
+    innovation: 999,
+    transparency: 999,
+    evidenceCount: 12,
+  });
+  assert.equal(capped.score, 1000);
+  assert.equal(capped.confidence, 'high');
+});
+
+test('computeRevenueAllocations excludes seller proceeds, taxes, and refunds before applying rates', () => {
+  const res = computeRevenueAllocations(
+    {
+      grossPlatformReceiptVnd: 1_000_000_000,
+      excludedSellerProceedsVnd: 800_000_000,
+      excludedTaxesVnd: 80_000_000,
+      refundAdjustmentVnd: 20_000_000,
+    },
+    SEED_FUND_POLICY
+  );
+  assert.equal(res.eligibleNetRevenueVnd, 100_000_000);
+  assert.equal(res.allocations.length, 8);
+  const sumRates = Object.values(SEED_FUND_POLICY.rates).reduce((a, b) => a + b, 0);
+  assert.equal(res.totalAllocatedVnd, Math.round((100_000_000 * sumRates) / 100));
+  assert.equal(res.remainingOperatingVnd, 100_000_000 - res.totalAllocatedVnd);
+});
+
+test('computeRewardsBalance ignores reversed and expired positive entries', () => {
+  const balance = computeRewardsBalance(
+    [
+      { id: '1', ownerType: 'member', ownerId: 'u1', ownerName: 'U1', category: 'volunteering', points: 100, status: 'active', reason: 'A', evidenceRef: 'r1', createdAt: '2026-01-01', isDemo: true },
+      { id: '2', ownerType: 'member', ownerId: 'u1', ownerName: 'U1', category: 'reversal', points: 50, status: 'reversed', reason: 'B', evidenceRef: 'r2', createdAt: '2026-01-02', isDemo: true },
+      { id: '3', ownerType: 'member', ownerId: 'u1', ownerName: 'U1', category: 'volunteering', points: 80, status: 'active', expiresAt: '2026-05-01', reason: 'C', evidenceRef: 'r3', createdAt: '2026-01-03', isDemo: true },
+      { id: '4', ownerType: 'member', ownerId: 'u1', ownerName: 'U1', category: 'redemption_sim', points: -25, status: 'simulated_redeemed', reason: 'D', evidenceRef: 'r4', createdAt: '2026-01-04', isDemo: true },
+      { id: '5', ownerType: 'member', ownerId: 'u2', ownerName: 'U2', category: 'volunteering', points: 999, status: 'active', reason: 'E', evidenceRef: 'r5', createdAt: '2026-01-04', isDemo: true },
+    ],
+    'u1',
+    '2026-12-22'
+  );
+  assert.equal(balance, 75);
+});
+
+test('Contribution duplicate check and event registration uniqueness work accurately', () => {
+  const first = SEED_CONTRIBUTIONS[0];
+  const dup = findDuplicateContribution(SEED_CONTRIBUTIONS, {
+    campaignId: first.campaignId,
+    contributorId: first.contributorId,
+    code: first.code,
+    description: first.description.toUpperCase(),
+  });
+  assert.ok(dup);
+  assert.equal(dup.id, first.id);
+
+  const reg = SEED_EVENT_REGISTRATIONS[0];
+  assert.equal(isParticipantRegistered(SEED_EVENT_REGISTRATIONS, reg.eventId, reg.participantKey.toUpperCase()), true);
+  assert.equal(isParticipantRegistered(SEED_EVENT_REGISTRATIONS, reg.eventId, 'no-such-person@example.com'), false);
+});
+
+test('queryInterlinks supports forward and reverse lookups and duplicate detection', () => {
+  const sample = SEED_INTERLINKS[0];
+  const fwd = queryInterlinks(SEED_INTERLINKS, sample.sourceType, sample.sourceId);
+  assert.ok(fwd.outgoing.some((r) => r.id === sample.id));
+  const rev = queryInterlinks(SEED_INTERLINKS, sample.targetType, sample.targetId);
+  assert.ok(rev.incoming.some((r) => r.id === sample.id));
+  assert.ok(findDuplicateInterlink(SEED_INTERLINKS, sample));
+});
+
+test('generateCsrReportCsv outputs UTF-8 BOM voluntary internal disclaimer CSV', () => {
+  const csv = generateCsrReportCsv(SEED_CONTRIBUTIONS, 42, 4);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('NOT AUDITED ESG'));
+  assert.ok(csv.includes(SEED_CONTRIBUTIONS[0].id));
+});
+
+test('Router parses all BIZBOX 360 V9 routes accurately', () => {
+  assert.equal(parseRoute('/trust').name, 'trust');
+  assert.equal(parseRoute('/trust/appeals').name, 'trust_appeals');
+  assert.equal(parseRoute('/rewards').name, 'rewards');
+  assert.equal(parseRoute('/rewards/catalog').name, 'rewards_catalog');
+  assert.equal(parseRoute('/fund').name, 'fund');
+  assert.equal(parseRoute('/fund/proposals').name, 'fund_proposals');
+  assert.equal(parseRoute('/event/bizbox-mega-day-2027-demo').name, 'event_detail');
+  assert.equal(parseRoute('/event/bizbox-mega-day-2027-demo').param, 'bizbox-mega-day-2027-demo');
+  assert.equal(parseRoute('/events/calendar').name, 'events_calendar');
+  assert.equal(parseRoute('/events/map').name, 'events_map');
+  assert.equal(parseRoute('/event-studio').name, 'event_studio');
+  assert.equal(parseRoute('/mega-day').name, 'mega_day');
+  assert.equal(parseRoute('/awards').name, 'awards');
+  assert.equal(parseRoute('/community').name, 'community');
+  assert.equal(parseRoute('/campaigns').name, 'campaigns');
+  assert.equal(parseRoute('/volunteer').name, 'volunteer');
+  assert.equal(parseRoute('/contributions').name, 'contributions');
+  assert.equal(parseRoute('/impact-passport').name, 'impact_passport');
+  assert.equal(parseRoute('/csr-report').name, 'csr_report');
+  assert.equal(parseRoute('/interlink').name, 'interlink');
 });
 
 console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);

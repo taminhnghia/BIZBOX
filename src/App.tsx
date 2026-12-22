@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { EcosystemProvider } from './context/EcosystemContext';
+import { Bizbox360Provider } from './context/Bizbox360Context';
 import { AppHeader, MobileBottomNav } from './components/NavigationShell';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
@@ -164,6 +165,24 @@ const NetworkClubsView = lazy(() =>
 const SpheresPowerTeamsView = lazy(() =>
   import('./modules/SpheresPowerTeamsView').then((m) => ({ default: m.SpheresPowerTeamsView }))
 );
+const TrustCenterView = lazy(() =>
+  import('./modules/TrustCenterView').then((m) => ({ default: m.TrustCenterView }))
+);
+const RewardsCenterView = lazy(() =>
+  import('./modules/RewardsCenterView').then((m) => ({ default: m.RewardsCenterView }))
+);
+const FundCenterView = lazy(() =>
+  import('./modules/FundCenterView').then((m) => ({ default: m.FundCenterView }))
+);
+const EventsHubView = lazy(() =>
+  import('./modules/EventsHubView').then((m) => ({ default: m.EventsHubView }))
+);
+const CommunityImpactView = lazy(() =>
+  import('./modules/CommunityImpactView').then((m) => ({ default: m.CommunityImpactView }))
+);
+const InterlinkExplorerView = lazy(() =>
+  import('./modules/InterlinkExplorerView').then((m) => ({ default: m.InterlinkExplorerView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -323,7 +342,66 @@ function WorkspaceShell() {
       case 'trade':
         return <TradeEventsView initialTab="trade" />;
       case 'events':
-        return <TradeEventsView initialTab="events" />;
+        return <EventsHubView initialTab="list" />;
+      case 'event_detail':
+        return <EventsHubView initialTab="list" slug={route.param} />;
+      case 'events_calendar':
+        return <EventsHubView initialTab="calendar" />;
+      case 'events_map':
+        return <EventsHubView initialTab="map" />;
+      case 'event_studio':
+        return <EventsHubView initialTab="studio" />;
+      case 'mega_day':
+        return <EventsHubView initialTab="mega_day" />;
+      case 'awards':
+      case 'impact_awards':
+        return <EventsHubView initialTab="awards" />;
+      case 'trust':
+        return <TrustCenterView initialTab="overview" />;
+      case 'trust_business':
+        return <TrustCenterView initialTab="BTI" />;
+      case 'trust_entrepreneur':
+        return <TrustCenterView initialTab="ETI" />;
+      case 'trust_community':
+        return <TrustCenterView initialTab="CTI" />;
+      case 'trust_verification':
+        return <TrustCenterView initialTab="verification" />;
+      case 'trust_appeals':
+        return <TrustCenterView initialTab="appeals" />;
+      case 'rewards':
+        return <RewardsCenterView initialTab="overview" />;
+      case 'rewards_history':
+        return <RewardsCenterView initialTab="history" />;
+      case 'rewards_catalog':
+        return <RewardsCenterView initialTab="catalog" />;
+      case 'rewards_achievements':
+        return <RewardsCenterView initialTab="achievements" />;
+      case 'fund':
+      case 'fund_budgets':
+        return <FundCenterView initialTab="budgets" />;
+      case 'fund_allocations':
+        return <FundCenterView initialTab="allocations" />;
+      case 'fund_proposals':
+        return <FundCenterView initialTab="proposals" />;
+      case 'fund_reports':
+        return <FundCenterView initialTab="reports" />;
+      case 'community':
+      case 'impact':
+        return <CommunityImpactView initialTab="overview" />;
+      case 'campaigns':
+      case 'campaign_detail':
+        return <CommunityImpactView initialTab="campaigns" />;
+      case 'volunteer':
+        return <CommunityImpactView initialTab="volunteer" />;
+      case 'contributions':
+        return <CommunityImpactView initialTab="contributions" />;
+      case 'impact_passport':
+        return <CommunityImpactView initialTab="passport" />;
+      case 'impact_reports':
+      case 'csr_report':
+        return <CommunityImpactView initialTab="reports" />;
+      case 'interlink':
+        return <InterlinkExplorerView />;
       case 'exhibitions':
         return <TradeEventsView initialTab="exhibitions" />;
       case 'network':
@@ -373,7 +451,9 @@ export default function App() {
   return (
     <AppProvider>
       <EcosystemProvider>
-        <WorkspaceShell />
+        <Bizbox360Provider>
+          <WorkspaceShell />
+        </Bizbox360Provider>
       </EcosystemProvider>
     </AppProvider>
   );

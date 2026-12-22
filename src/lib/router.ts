@@ -64,6 +64,38 @@ export type RouteName =
   | 'product_spheres'
   | 'power_teams'
   | 'solutions_marketplace'
+  | 'trust'
+  | 'trust_business'
+  | 'trust_entrepreneur'
+  | 'trust_community'
+  | 'trust_verification'
+  | 'trust_appeals'
+  | 'rewards'
+  | 'rewards_history'
+  | 'rewards_catalog'
+  | 'rewards_achievements'
+  | 'fund'
+  | 'fund_budgets'
+  | 'fund_allocations'
+  | 'fund_proposals'
+  | 'fund_reports'
+  | 'event_detail'
+  | 'events_calendar'
+  | 'events_map'
+  | 'event_studio'
+  | 'mega_day'
+  | 'awards'
+  | 'community'
+  | 'impact'
+  | 'campaigns'
+  | 'campaign_detail'
+  | 'volunteer'
+  | 'contributions'
+  | 'impact_passport'
+  | 'impact_awards'
+  | 'impact_reports'
+  | 'csr_report'
+  | 'interlink'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -146,6 +178,22 @@ export function parseRoute(pathname: string): ParsedRoute {
       'product-spheres': 'product_spheres',
       'power-teams': 'power_teams',
       'solutions-marketplace': 'solutions_marketplace',
+      trust: 'trust',
+      rewards: 'rewards',
+      fund: 'fund',
+      'event-studio': 'event_studio',
+      'mega-day': 'mega_day',
+      awards: 'awards',
+      community: 'community',
+      impact: 'impact',
+      campaigns: 'campaigns',
+      volunteer: 'volunteer',
+      contributions: 'contributions',
+      'impact-passport': 'impact_passport',
+      'impact-awards': 'impact_awards',
+      'impact-reports': 'impact_reports',
+      'csr-report': 'csr_report',
+      interlink: 'interlink',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -153,6 +201,30 @@ export function parseRoute(pathname: string): ParsedRoute {
 
   if (parts.length === 2 && second) {
     const slug = decodeURIComponent(second);
+    if (first === 'trust') {
+      if (slug === 'business') return { name: 'trust_business', pathname: clean };
+      if (slug === 'entrepreneur') return { name: 'trust_entrepreneur', pathname: clean };
+      if (slug === 'community') return { name: 'trust_community', pathname: clean };
+      if (slug === 'verification') return { name: 'trust_verification', pathname: clean };
+      if (slug === 'appeals') return { name: 'trust_appeals', pathname: clean };
+    }
+    if (first === 'rewards') {
+      if (slug === 'history') return { name: 'rewards_history', pathname: clean };
+      if (slug === 'catalog') return { name: 'rewards_catalog', pathname: clean };
+      if (slug === 'achievements') return { name: 'rewards_achievements', pathname: clean };
+    }
+    if (first === 'fund') {
+      if (slug === 'budgets') return { name: 'fund_budgets', pathname: clean };
+      if (slug === 'allocations') return { name: 'fund_allocations', pathname: clean };
+      if (slug === 'proposals') return { name: 'fund_proposals', pathname: clean };
+      if (slug === 'reports') return { name: 'fund_reports', pathname: clean };
+    }
+    if (first === 'events') {
+      if (slug === 'calendar') return { name: 'events_calendar', pathname: clean };
+      if (slug === 'map') return { name: 'events_map', pathname: clean };
+    }
+    if (first === 'event') return { name: 'event_detail', pathname: clean, param: slug };
+    if (first === 'campaign') return { name: 'campaign_detail', pathname: clean, param: slug };
     if (first === 'mall') return { name: 'mall_brand', pathname: clean, param: slug };
     if (first === 'factory') return { name: 'factory_supplier', pathname: clean, param: slug };
     if (first === 'category') return { name: 'category', pathname: clean, param: slug };
@@ -175,13 +247,45 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX V7.0';
+  const base = 'BIZBOX 360 V9.0';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
-      title: `BIZBOX — Một nền tảng. Mọi nhu cầu doanh nghiệp.`,
-      description: 'Hệ sinh thái Danh bạ doanh nghiệp, Mạng lưới kết nối, Referral một cấp, Giao thương B2B, Thương mại và Vận hành văn phòng hợp nhất (DEMO).',
+      title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
+      description: 'Hệ sinh thái Danh bạ doanh nghiệp, Trust Center, Rewards, Fund Management, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
     },
+    trust: { title: `Trust Center — BTI, ETI, CTI, SII | ${base}`, description: 'Trung tâm tín nhiệm dựa trên bằng chứng xác minh.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Trust Center', path: '/trust' }] },
+    trust_business: { title: `Business Trust Index (BTI) | ${base}`, description: 'Chỉ số tín nhiệm doanh nghiệp minh bạch.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'BTI', path: '/trust/business' }] },
+    trust_entrepreneur: { title: `Entrepreneur Trust Index (ETI) | ${base}`, description: 'Chỉ số uy tín doanh nhân.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'ETI', path: '/trust/entrepreneur' }] },
+    trust_community: { title: `Community Trust Index (CTI) | ${base}`, description: 'Chỉ số tín nhiệm cộng đồng.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'CTI', path: '/trust/community' }] },
+    trust_verification: { title: `Phương pháp luận & Xác minh Trust | ${base}`, description: 'Nguyên tắc loại trừ gói trả phí và dữ liệu y tế.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'Phương pháp luận', path: '/trust/verification' }] },
+    trust_appeals: { title: `Khiếu nại & Rà soát Trust | ${base}`, description: 'Quy trình kháng nghị có nhật ký kiểm toán.', breadcrumbs: [{ label: 'Trust Center', path: '/trust' }, { label: 'Khiếu nại', path: '/trust/appeals' }] },
+    rewards: { title: `Rewards Center — Điểm ghi nhận mô phỏng | ${base}`, description: 'Sổ cái điểm thưởng không chuyển nhượng và không MLM.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Rewards', path: '/rewards' }] },
+    rewards_history: { title: `Lịch sử điểm thưởng | ${base}`, description: 'Sổ cái giao dịch điểm DEMO.', breadcrumbs: [{ label: 'Rewards', path: '/rewards' }, { label: 'Lịch sử', path: '/rewards/history' }] },
+    rewards_catalog: { title: `Danh mục ưu đãi mô phỏng | ${base}`, description: 'Đổi voucher mô phỏng không quy đổi tiền mặt.', breadcrumbs: [{ label: 'Rewards', path: '/rewards' }, { label: 'Danh mục', path: '/rewards/catalog' }] },
+    rewards_achievements: { title: `Huy hiệu & Chứng nhận | ${base}`, description: 'Thành tích thương mại và cộng đồng tách biệt.', breadcrumbs: [{ label: 'Rewards', path: '/rewards' }, { label: 'Huy hiệu', path: '/rewards/achievements' }] },
+    fund: { title: `Fund Control Center (F01–F08) | ${base}`, description: 'Quản trị ngân sách nội bộ và phân bổ doanh thu thuần mô phỏng.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Fund Center', path: '/fund' }] },
+    fund_budgets: { title: `8 Quỹ Nội bộ (F01–F08) | ${base}`, description: 'Cấu trúc quỹ kế hoạch DEMO.', breadcrumbs: [{ label: 'Fund Center', path: '/fund' }, { label: 'Ngân sách', path: '/fund/budgets' }] },
+    fund_allocations: { title: `Phân bổ doanh thu thuần | ${base}`, description: 'Tách biệt tiền hàng người bán và thuế.', breadcrumbs: [{ label: 'Fund Center', path: '/fund' }, { label: 'Phân bổ', path: '/fund/allocations' }] },
+    fund_proposals: { title: `Đề xuất & Duyệt Maker-Checker | ${base}`, description: 'Kiểm soát duyệt chi độc lập.', breadcrumbs: [{ label: 'Fund Center', path: '/fund' }, { label: 'Đề xuất', path: '/fund/proposals' }] },
+    fund_reports: { title: `Báo cáo minh bạch quỹ | ${base}`, description: 'Tách biệt ngân sách nội bộ, tài trợ ngoài và hiện vật.', breadcrumbs: [{ label: 'Fund Center', path: '/fund' }, { label: 'Báo cáo', path: '/fund/reports' }] },
+    event_detail: { title: `Chi tiết sự kiện: ${route.param} | ${base}`, description: 'Thông tin sự kiện hợp nhất BIZBOX 360.', breadcrumbs: [{ label: 'Sự kiện', path: '/events' }, { label: route.param || '', path: route.pathname }] },
+    events_calendar: { title: `Lịch sự kiện | ${base}`, description: 'Lịch sự kiện doanh nghiệp & cộng đồng.', breadcrumbs: [{ label: 'Sự kiện', path: '/events' }, { label: 'Lịch', path: '/events/calendar' }] },
+    events_map: { title: `Bản đồ sự kiện | ${base}`, description: 'Bản đồ sự kiện OpenStreetMap (tọa độ DEMO).', breadcrumbs: [{ label: 'Sự kiện', path: '/events' }, { label: 'Bản đồ', path: '/events/map' }] },
+    event_studio: { title: `Event Organizer Studio | ${base}`, description: 'Tạo và quản trị sự kiện hợp nhất.', breadcrumbs: [{ label: 'Sự kiện', path: '/events' }, { label: 'Organizer Studio', path: '/event-studio' }] },
+    mega_day: { title: `BIZBOX Mega Day 2027 | ${base}`, description: 'Lễ hội giao thương, cộng đồng và vinh danh thường niên.', breadcrumbs: [{ label: 'Sự kiện', path: '/events' }, { label: 'Mega Day', path: '/mega-day' }] },
+    awards: { title: `Business & Impact Awards | ${base}`, description: 'Giải thưởng dựa trên bằng chứng, không mua bán giải.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Giải thưởng', path: '/awards' }] },
+    community: { title: `BIZBOX Community Impact Hub | ${base}`, description: 'Chiến dịch cộng đồng, tình nguyện và đóng góp CON01–CON15.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Community Impact', path: '/community' }] },
+    impact: { title: `Community Impact | ${base}`, description: 'Tác động xã hội và báo cáo CSR tự nguyện.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Impact', path: '/impact' }] },
+    campaigns: { title: `30 Mẫu Chiến dịch (IMP01–IMP30) | ${base}`, description: 'Danh mục chiến dịch cộng đồng và môi trường.', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'Chiến dịch', path: '/campaigns' }] },
+    campaign_detail: { title: `Chiến dịch: ${route.param} | ${base}`, description: 'Chi tiết chiến dịch cộng đồng.', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: route.param || '', path: route.pathname }] },
+    volunteer: { title: `Quản lý Tình nguyện viên | ${base}`, description: 'Ca trực tình nguyện và xác nhận giờ tham gia.', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'Tình nguyện', path: '/volunteer' }] },
+    contributions: { title: `Đóng góp CON01–CON15 | ${base}`, description: 'Ghi nhận và xác minh đóng góp chống trùng lặp.', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'Đóng góp', path: '/contributions' }] },
+    impact_passport: { title: `Impact Passport | ${base}`, description: 'Hộ chiếu tác động xã hội (không chứa dữ liệu y tế).', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'Impact Passport', path: '/impact-passport' }] },
+    impact_awards: { title: `Social Impact Awards | ${base}`, description: 'Vinh danh doanh nghiệp vì cộng đồng minh bạch.', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'Impact Awards', path: '/impact-awards' }] },
+    impact_reports: { title: `Báo cáo Tác động Cộng đồng | ${base}`, description: 'Xuất CSV báo cáo CSR tự nguyện nội bộ.', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'Báo cáo', path: '/impact-reports' }] },
+    csr_report: { title: `CSR & ESG Nội bộ (Tự nguyện) | ${base}`, description: 'Báo cáo đóng góp xã hội nội bộ (không phải ESG kiểm toán).', breadcrumbs: [{ label: 'Community', path: '/community' }, { label: 'CSR Report', path: '/csr-report' }] },
+    interlink: { title: `BIZBOX Interlink Engine | ${base}`, description: 'Khám phá liên kết thực thể xuôi/ngược trên toàn hệ sinh thái.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Interlink Explorer', path: '/interlink' }] },
     directory: {
       title: `Danh bạ Doanh nghiệp Số | ${base}`,
       description: 'Khám phá hồ sơ doanh nghiệp theo Business DNA, bản đồ OpenStreetMap, Contact Spheres và Power Teams.',

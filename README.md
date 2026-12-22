@@ -1,9 +1,9 @@
-# BIZBOX V4.0 — Premium Intelligent Marketplace Experience
+# BIZBOX 360 V9.0 — Grow Business. Build Trust. Give Back.
 
-**One Platform. Every Business Need.**  
-**Một nền tảng. Mọi nhu cầu doanh nghiệp.**
+**Business · People · Community.**  
+**One Platform. Every Business Need.**
 
-Package: `bizbox-platform@4.0.0` · Catalog Version: `2026.12.v3` · Demo Schema: `v3` (`bizbox_v3_*`) · Map: Leaflet + OpenStreetMap (free, no API key).
+Package: `bizbox-platform@9.0.0` · API: `9.0.0-demo` · Feature Flags: 13 commercial flags (`false` in `DEMO_MODE`) · Map: Leaflet + OpenStreetMap (free, no API key).
 
 ## Scripts
 ```bash
@@ -14,13 +14,13 @@ npm test            # Automated deterministic unit tests (tsx scripts/run-tests.
 npm run smoke       # Deployment smoke tests against local/Vercel URL
 ```
 
-## Key V4.0 Additions
-- **Redesigned Public Marketplace (`/`)**: Bright, white-dominant photographic hero carousel, 6 primary actions, 30-category taxonomy, One Request & Near Me highlights, and ROAR Coffee prepared partner slot.
-- **BIZBOX Near Me (`/near-me`) & Street Map (`SpaceView`)**: Free Leaflet + OpenStreetMap street map engine with custom HTML pins, bounds sync, geolocation, and straight-line Haversine radius filter.
-- **BIZBOX One Request (`/one-request`)**: Natural-language business brief parser splitting requests into space, setup, product, rental, and service lines before generating a DEMO RFQ.
-- **Universal Multi-Modal Search**: Text autocomplete, Web Speech API voice search (with fallback notice), and client-side heuristic image search modal.
+## 6 Primary Navigation Groups (V9.0)
+1. **Discover** (`/directory`, `/atlas`, `/near-me`, `/company-onboarding`, `/company-studio`)
+2. **Marketplace** (`/shopping`, `/mall`, `/factory`, `/space`, `/services`, `/rental`, `/clearance`, `/setup`)
+3. **Trade** (`/trade`, `/rfq`, `/demand`, `/supply`, `/referrals`, `/exhibitions`, `/solutions-marketplace`)
+4. **Network** (`/network`, `/clubs`, `/contact-spheres`, `/product-spheres`, `/power-teams`, `/meetings`, `/trust`, `/interlink`)
+5. **Events & Community** (`/events`, `/events/calendar`, `/events/map`, `/event-studio`, `/mega-day`, `/community`, `/campaigns`, `/volunteer`, `/contributions`, `/impact-passport`, `/awards`)
+6. **Business Workspace** (`/business`, `/buyer`, `/seller`, `/crm`, `/rewards`, `/fund`, `/tools`, `/admin`)
 
-## Workspaces Preserved from V3.0
-- **Seller Studio (`/seller`)**, **Buyer & Procurement Studio (`/buyer`)**, **Brand Center (`/brands`)**, **Distribution Marketplace (`/distribution`)**, **Building Marketplace (`/building`)**, **Project Room (`/project-room`)**, **Demand Exchange (`/demand`)**, **Founding Partner (`/founding-partner`)**, **Segment Solutions (`/solutions/:segment`)**, **Affiliate (`/affiliate`)**, **Advertising (`/ads`)**, **Demo Tour (`/demo-tour`)**, and **Admin Control Tower (`/admin`)**.
-
-See `V4_RELEASE_REPORT.md`, `COMPETITIVE_BENCHMARK.md`, `DESIGN_SYSTEM_V4.md`, `REAL_CATALOG_GUIDE.md`, `MEDIA_ASSET_REGISTRY.md`, `IMAGE_RIGHTS_POLICY.md`, `MAP_ENGINE_GUIDE.md`, `CUSTOMER_JOURNEY_V4.md`, `PERFORMANCE_REPORT.md`, and `MOBILE_UX_TEST_REPORT.md`.
+## Key V9.0 Documentation
+`V9_RELEASE_NOTES.md`, `INTERLINK_ARCHITECTURE.md`, `EVENT_ENGINE.md`, `TRUST_METHODOLOGY.md`, `REWARDS_POLICY.md`, `FUND_GOVERNANCE.md`, `COMMUNITY_IMPACT_MASTER.md`, `CONTRIBUTION_ENGINE.md`, `PRIVACY_AND_CONSENT.md`, `CSR_REPORTING.md`, and `KNOWN_LIMITATIONS.md`.
