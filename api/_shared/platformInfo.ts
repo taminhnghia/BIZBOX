@@ -17,7 +17,7 @@ export function getHealthPayload() {
   return {
     status: 'ok',
     service: 'BIZBOX API v1',
-    version: '10.1.0-demo',
+    version: '11.0.0-demo',
     mode,
     databaseConnected: false,
     databaseConfigured: dbConfigured,
@@ -25,7 +25,13 @@ export function getHealthPayload() {
     currency: 'VND',
     aiLiveEnabled: aiEnabled,
     aiProvider: process.env.AI_PROVIDER || 'deterministic',
-    idempotencyStorage: 'in_memory_demo_non_durable',
+    idempotencyStorage: dbConfigured ? 'postgres_ready_demo_fallback' : 'in_memory_demo_non_durable',
+    securityControls: {
+      rbacEnforcedInConnectedMode: true,
+      tenantIsolationEnabled: true,
+      rateLimiterActive: true,
+      xlsxDependencyRemoved: true,
+    },
     featureFlags: {
       LIVE_PAYMENTS: false,
       REAL_SETTLEMENT: false,

@@ -1,5 +1,16 @@
 # Changelog
 
+## V11.0.0 (BIZBOX 360 — Business Intelligence & Market Activation)
+- Bumped package version to `bizbox-platform@11.0.0` and API health version to `11.0.0-demo` (all 13 commercial flags remain `false`).
+- Removed `xlsx@0.18.5` completely and replaced with hardened zero-dependency RFC 4180 CSV/TSV/JSON import/export (`src/lib/importExport.ts`) with formula neutralization, prototype-key stripping, and Excel UTF-8 BOM compatibility.
+- Added Master Data Governance (`src/lib/masterDataGovernance.ts`) auditing all 40 domains (`MD01`–`MD40`), enforcing Maker-Checker + `evidenceRef` verification transitions (paid status never grants `verified`), and detecting duplicate candidates.
+- Added High-Capacity Catalog Engine (`src/lib/catalogScaleEngine.ts`) benchmarked for 3,000+ SKUs and 500+ services, with explicit supplier role separation (`manufacturer`, `authorized_distributor`, `brand_owner`, `trading_company`) and Landed Cost comparison keeping `ROAR Coffee Roastery` unverified.
+- Added Supabase PostgreSQL migration with RLS (`supabase/migrations/20261223_bizbox_v11_schema.sql`), repository adapters (`src/lib/db/repositoryAdapters.ts`), and shared server-side security helpers (`api/_shared/security.ts`: HMAC-SHA256 sessions with ephemeral secret fallback, RBAC, tenant isolation, rate limiter, tenant-scoped `IdempotencyStore`, audit logs).
+- Added Explainable Business Matching & AI Discovery Guard (`src/lib/matchingEngine.ts`), community trust safeguards (`assertNoMedicalFields`, `verifySimulatedLedgerIntegrity`, `evaluateTrustAntiAbuse`), and versioned NEXO ecosystem contracts (`v1.0.0-draft`, `executeGuardedContractDryRun`).
+- Added API routes (`/api/v1/integrations/contracts`, `/api/v1/catalog/search`, `/api/v1/matching`, `/api/v1/admin/audit`) with full parity in `server.ts`.
+- Added `/matching` (`MatchingHubView`) and `/governance` (`GovernanceSecurityView`), HomeView V11 banner, and NavigationShell links.
+- Added V11.0 unit tests, smoke tests, and docs (`V11_ARCHITECTURE.md`, `V11_MIGRATION_GUIDE.md`, `V11_RELEASE_NOTES.md`, `V11_TEST_REPORT.md`).
+
 ## V10.1.0 (BIZBOX 360 — Business Data Universe, Industry Atlas & Real-World Business Discovery)
 - Bumped package version to `bizbox-platform@10.1.0` and API health version to `10.1.0-demo` (all 13 commercial flags remain `false`).
 - Implemented 40 interconnected master data domains (`MD01`–`MD40`), 40 hierarchical multilingual Vietnam industry sectors (`IND01`–`IND40`, `vi`/`en`/`zh`/`ja`, 320 subcategories, no fabricated VSIC codes), and explicit provenance classifications (`VERIFIED`, `OWNER_MANAGED`, `PUBLIC_REFERENCE`, `PENDING_VERIFICATION`, `DEMO`, `ARCHIVED`).

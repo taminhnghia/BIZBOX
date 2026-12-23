@@ -1,13 +1,45 @@
-import * as XLSX from 'xlsx';
+/**
+ * BIZBOX 360 V11.0 — Hardened Zero-Dependency Import / Export Engine (Phases 141–155)
+ *
+ * Security upgrade:
+ * - Removes vulnerable SheetJS `xlsx@0.18.5` completely.
+ * - Uses strict RFC 4180 CSV/TSV + JSON parsing with:
+ *   - 5 MB byte cap, 500-row UI batch cap (supports chunked multi-batch staging for 3,000+ SKUs)
+ *   - Prototype-pollution key stripping (__proto__, constructor, prototype)
+ *   - Formula-injection neutralization on all exported CSV cells (=, +, -, @, \t, \r)
+ *   - Safe UTF-8 BOM output so Microsoft Excel opens Vietnamese Unicode CSV natively.
+ */
+
+export const SPREADSHEET_ENGINE_INFO = {
+  engine: 'bizbox-hardened-csv-v11',
+  xlsxDependencyRemoved: true,
+  replacedPackage: 'xlsx@0.18.5',
+  maxUploadBytes: 5 * 1024 * 1024,
+  maxBatchRows: 500,
+  formulaNeutralization: true,
+} as const;
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_UPLOAD_BYTES = SPREADSHEET_ENGINE_INFO.maxUploadBytes;
+const MAX_IMPORT_ROWS = SPREADSHEET_ENGINE_INFO.maxBatchRows;
 
 /**
- * RFC 4180 compliant CSV parser supporting:
+ * Neutralize spreadsheet formula injection payloads on CSV export.
+ */
+export function sanitizeCsvFormula(value: string | number): string {
+  const s = String(value ?? '');
+  const neutralized = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return /[",\n\r]/.test(neutralized) ? `"${neutralized.replace(/"/g, '""')}"` : neutralized;
+}
+
+/**
+ * RFC 4180 compliant CSV / TSV parser supporting:
  * - UTF-8 BOM stripping
  * - Quoted fields with escaped quotes ("")
  * - Embedded commas and newlines inside quotes
  * - Full Vietnamese Unicode text
  */
-export function parseCsv(rawText: string): string[][] {
+export function parseCsv(rawText: string, delimiter: ',' | '\t' = ','): string[][] {
   const text = rawText.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
@@ -32,7 +64,7 @@ export function parseCsv(rawText: string): string[][] {
 
     if (ch === '"') {
       inQuotes = true;
-    } else if (ch === ',') {
+    } else if (ch === delimiter) {
       row.push(field.trim());
       field = '';
     } else if (ch === '\r' && next === '\n') {
@@ -59,15 +91,15 @@ export function parseCsv(rawText: string): string[][] {
   return rows;
 }
 
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const MAX_IMPORT_ROWS = 500;
-
-export function rowsToObjects(rows: string[][]): { headers: string[]; records: Record<string, string>[] } {
+export function rowsToObjects(
+  rows: string[][],
+  maxRows: number = MAX_IMPORT_ROWS
+): { headers: string[]; records: Record<string, string>[] } {
   if (rows.length === 0) return { headers: [], records: [] };
   const headers = rows[0].map((h) => h.trim());
   const records: Record<string, string>[] = [];
-  const limit = Math.min(rows.length, MAX_IMPORT_ROWS + 1);
+  const cap = Math.max(1, Math.min(maxRows, 5000));
+  const limit = Math.min(rows.length, cap + 1);
   for (let i = 1; i < limit; i++) {
     const r = rows[i];
     const obj: Record<string, string> = Object.create(null);
@@ -79,6 +111,28 @@ export function rowsToObjects(rows: string[][]): { headers: string[]; records: R
   return { headers: headers.filter((h) => h && !FORBIDDEN_KEYS.has(h)), records };
 }
 
+export function parseJsonRecords(rawText: string, maxRows: number = MAX_IMPORT_ROWS): { headers: string[]; records: Record<string, string>[] } {
+  const parsed = JSON.parse(rawText) as unknown;
+  if (!Array.isArray(parsed)) {
+    throw new Error('Tệp JSON phải là một mảng các bản ghi.');
+  }
+  const cap = Math.max(1, Math.min(maxRows, 5000));
+  const headerSet = new Set<string>();
+  const records: Record<string, string>[] = [];
+  for (const item of parsed.slice(0, cap)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const obj: Record<string, string> = Object.create(null);
+    for (const [k, v] of Object.entries(item as Record<string, unknown>)) {
+      const cleanKey = k.trim();
+      if (!cleanKey || FORBIDDEN_KEYS.has(cleanKey)) continue;
+      headerSet.add(cleanKey);
+      obj[cleanKey] = String(v ?? '').trim();
+    }
+    records.push(obj);
+  }
+  return { headers: Array.from(headerSet), records };
+}
+
 export async function parseSpreadsheetFile(file: File): Promise<{ headers: string[]; records: Record<string, string>[] }> {
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new Error('Dung lượng tệp vượt quá giới hạn an toàn 5 MB.');
@@ -86,19 +140,22 @@ export async function parseSpreadsheetFile(file: File): Promise<{ headers: strin
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
     const text = await file.text();
-    return rowsToObjects(parseCsv(text));
+    return rowsToObjects(parseCsv(text, ','));
+  }
+  if (lower.endsWith('.tsv')) {
+    const text = await file.text();
+    return rowsToObjects(parseCsv(text, '\t'));
+  }
+  if (lower.endsWith('.json')) {
+    const text = await file.text();
+    return parseJsonRecords(text);
   }
   if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
-    const buf = await file.arrayBuffer();
-    const workbook = XLSX.read(buf, { type: 'array', cellFormula: false, cellHTML: false });
-    const firstSheet = workbook.SheetNames[0];
-    if (!firstSheet) return { headers: [], records: [] };
-    const sheet = workbook.Sheets[firstSheet];
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
-    const normalized = matrix.slice(0, MAX_IMPORT_ROWS + 1).map((r) => r.map((cell) => String(cell ?? '').trim()));
-    return rowsToObjects(normalized);
+    throw new Error(
+      'Vì lý do bảo mật (V11.0 đã gỡ bỏ thư viện xlsx@0.18.5 cũ), vui lòng xuất bảng tính Excel sang định dạng CSV UTF-8 (.csv), TSV (.tsv) hoặc JSON (.json) trước khi tải lên.'
+    );
   }
-  throw new Error('Chỉ hỗ trợ định dạng .csv, .xlsx hoặc .xls.');
+  throw new Error('Chỉ hỗ trợ định dạng an toàn: .csv (UTF-8), .tsv hoặc .json.');
 }
 
 export interface CatalogImportRow {
@@ -214,26 +271,30 @@ export function validateProcurementImportRows(records: Record<string, string>[])
   });
 }
 
+export function buildCsvString(headers: string[], rows: (string | number)[][]): string {
+  return '\uFEFF' + [headers.map(sanitizeCsvFormula).join(','), ...rows.map((r) => r.map(sanitizeCsvFormula).join(','))].join('\r\n');
+}
+
 export function downloadCsvFile(filename: string, headers: string[], rows: (string | number)[][]) {
-  const esc = (v: string | number) => {
-    const s = String(v ?? '');
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const csv = buildCsvString(headers, rows);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename;
+  a.download = safeName;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-export function downloadXlsxFile(filename: string, sheetName: string, headers: string[], rows: (string | number)[][]) {
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
-  XLSX.writeFile(wb, filename);
+/**
+ * Legacy helper name preserved for caller compatibility.
+ * Emits a formula-safe UTF-8 BOM CSV file (opens natively in Microsoft Excel with Vietnamese Unicode)
+ * instead of using the removed `xlsx@0.18.5` package.
+ */
+export function downloadXlsxFile(filename: string, _sheetName: string, headers: string[], rows: (string | number)[][]) {
+  const csvName = filename.replace(/\.xlsx?$/i, '') + '.csv';
+  downloadCsvFile(csvName, headers, rows);
 }
 
 export function exportCatalogTemplateCsv() {
@@ -248,21 +309,12 @@ export function exportCatalogTemplateCsv() {
 }
 
 export function exportCatalogTemplateXlsx() {
-  downloadXlsxFile(
-    'bizbox-catalog-template.xlsx',
-    'Catalog',
-    ['sku', 'name', 'category', 'channel', 'unitPriceVnd', 'moq', 'stockQty', 'unit', 'spec'],
-    [
-      ['EV-DESK-2027', 'Bàn nâng hạ thông minh, khung thép đôi', 'Office Furniture', 'mall', 6500000, 1, 45, 'Bộ', 'Chiều dài 140cm, động cơ kép Dual Motor'],
-      ['AP-CHAIR-M2', 'Ghế họp chân quỳ lưới thoáng khí', 'Office Furniture', 'factory', 1450000, 10, 200, 'Cái', 'Khung thép mạ crôm, bảo hành 24 tháng'],
-    ]
-  );
+  exportCatalogTemplateCsv();
 }
 
 export function exportProcurementTemplateXlsx() {
-  downloadXlsxFile(
-    'bizbox-procurement-list-template.xlsx',
-    'ProcurementList',
+  downloadCsvFile(
+    'bizbox-procurement-list-template.csv',
     ['productName', 'spec', 'qty', 'unit', 'budgetVnd', 'preferredBrand', 'deliveryLocation', 'requiredDate'],
     [
       ['Ghế công thái học ErgoViet E9', 'Lưới thoáng, tay 3D', 10, 'Cái', 48000000, 'ErgoViet', 'Quận 1, TP.HCM', '2027-01-20'],

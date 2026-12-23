@@ -1,4 +1,4 @@
-# BIZBOX 360 V10.1.0 — Known Limitations
+# BIZBOX 360 V11.0.0 — Known Limitations
 
 1. **DEMO_MODE Only (13 Flags Disabled)**: No live PostgreSQL/Supabase connection, payment gateway, donation collection, fund disbursement, reward redemption, event payment, public impact ranking, e-invoice issuer, or partner ERP sync is active in this build.
 2. **In-Memory Idempotency Cache**: `/api/v1/orders.ts` caches idempotency keys in memory (`Map`). On Vercel serverless deployments, cold starts or parallel instances do not share this cache.
@@ -11,5 +11,5 @@
 9. **Heuristic Image Search**: Image search inspects filename/metadata client-side only; zero image upload or commercial visual recognition model is connected.
 10. **Prepared Brand Slot (`ROAR Coffee Roastery`)**: Awaits brand-approved packshots, specifications, and wholesale pricing; remains `PENDING_VERIFICATION` / `awaiting_approved_assets` / `mallVerified: false`, and `trust-bti-roar` honestly reports `score: null` (`insufficient_evidence`).
 11. **Non-Audited Voluntary CSR & Demo Events**: Exported CSV reports are formula-safe voluntary internal summaries (`NOT AUDITED ESG`). Marathon/outdoor routes are DEMO placeholders requiring official permits, and Red Day blood drives strictly exclude medical records and incentives.
-12. **Dependency Note (`xlsx@0.18.5`)**: Upgrade or replace SheetJS before accepting untrusted external production spreadsheets (currently mitigated client-side with 5 MB cap, 500-row cap, `cellFormula: false`, `cellHTML: false`, and prototype-safe key filtering).
+12. **Spreadsheet Import Format (`xlsx@0.18.5` Removed in V11.0)**: Vulnerable SheetJS `xlsx@0.18.5` has been completely removed from `package.json`. Uploads now accept only safe UTF-8 `.csv`, `.tsv`, or `.json` files (5 MB cap, 500-row UI batch cap, prototype-key stripping, and CSV formula neutralization). Legacy Excel files are rejected with clear export instructions.
 13. **Honest Commercial Data Shortfalls & VSIC Codes**: Real-world entity targets (Companies, Entrepreneurs, Brands, Products, Services, Factories, Spaces, Geo Nodes, Knowledge Articles) are intentionally NOT fabricated. `INDUSTRY_SECTORS` carries `vsicReferenceNote` placeholders pending statutory VSIC verification, and `/insights` reflects internal BIZBOX coverage only (not national market statistics).

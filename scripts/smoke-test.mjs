@@ -40,11 +40,13 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V10.1 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V11.0 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
+  check('Health reports version 11.0.0-demo', health.json?.version === '11.0.0-demo', `got ${health.json?.version}`);
+  check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
   check(
     'All 13 production feature flags are false by default',
@@ -151,7 +153,20 @@ async function run() {
   });
   check('POST /api/v1/ai/assist returns 200 JSON', aiRes.status === 200 && aiRes.contentType.includes('application/json') && aiRes.json !== null, `status=${aiRes.status}`);
 
-  // 10. Missing API endpoint must return JSON 404
+  // 10. V11.0 Ecosystem Contracts, Indexed Catalog Search, Matching & Audit endpoints
+  const contracts = await fetchJson('/api/v1/integrations/contracts');
+  check('GET /api/v1/integrations/contracts returns 9 v1.0.0-draft contracts', contracts.status === 200 && Array.isArray(contracts.json?.contracts) && contracts.json.contracts.length === 9, `status=${contracts.status}`);
+
+  const catalogSearch = await fetchJson('/api/v1/catalog/search?q=ghe');
+  check('GET /api/v1/catalog/search?q=ghe returns 200 indexed JSON', catalogSearch.status === 200 && Array.isArray(catalogSearch.json?.items), `status=${catalogSearch.status}`);
+
+  const matchingRes = await fetchJson('/api/v1/matching?q=noi+that');
+  check('GET /api/v1/matching?q=noi+that returns explainable recommendations', matchingRes.status === 200 && Array.isArray(matchingRes.json?.recommendations) && matchingRes.json.recommendations.length > 0, `status=${matchingRes.status}`);
+
+  const auditRes = await fetchJson('/api/v1/admin/audit');
+  check('GET /api/v1/admin/audit returns 200 JSON in DEMO_MODE', auditRes.status === 200 && Array.isArray(auditRes.json?.logs), `status=${auditRes.status}`);
+
+  // 11. Missing API endpoint must return JSON 404
   const missingApi = await fetchJson('/api/v1/nonexistent-endpoint');
   check('GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)', missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'));
 
@@ -226,6 +241,8 @@ async function run() {
     '/insights/geography',
     '/insights/products',
     '/insights/supply-chains',
+    '/matching',
+    '/governance',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

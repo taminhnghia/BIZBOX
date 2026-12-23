@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V10.0 — Integration Gateway & Ecosystem Connector Matrix (Phases 111–115)
+ * BIZBOX 360 V11.0 — Integration Gateway & Versioned Ecosystem Contracts (Phases 171–175)
  * Prepared MockAdapter / DisabledAdapter / ConnectedAdapter contracts.
  * Zero unverified live connections — all live sync flags remain strictly false.
  */
@@ -9,6 +9,10 @@ export type AdapterMode = 'mock' | 'disabled' | 'connected';
 export interface ConnectorDefinition {
   id: string;
   name: string;
+  contractVersion: string;
+  featureFlag: string;
+  consentRequired: boolean;
+  idempotencyHeader: 'X-Idempotency-Key';
   website?: string;
   category: 'erp' | 'workplace' | 'property' | 'hospitality' | 'partner_network' | 'supply' | 'sourcing' | 'recruitment' | 'media';
   adapterMode: AdapterMode;
@@ -25,6 +29,7 @@ export interface ConnectorDefinition {
 
 export interface IntegrationSyncResult {
   connectorId: string;
+  contractVersion: string;
   idempotencyKey: string;
   mode: AdapterMode;
   ok: boolean;
@@ -36,6 +41,7 @@ export interface IntegrationSyncResult {
 
 export interface IntegrationAdapter {
   readonly connectorId: string;
+  readonly contractVersion: string;
   readonly mode: AdapterMode;
   testConnection(): { ok: boolean; verifiedConnected: boolean; message: string };
   simulateSync(idempotencyKey: string): IntegrationSyncResult;
@@ -45,6 +51,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'nexo-erp',
     name: 'NEXO ERP',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_NEXO_ERP',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     website: 'https://www.nexoerp.asia/',
     category: 'erp',
     adapterMode: 'mock',
@@ -61,6 +71,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'vinaoffice',
     name: 'VinaOffice',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_VINAOFFICE',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     website: 'https://www.vinaoffice.asia/',
     category: 'workplace',
     adapterMode: 'mock',
@@ -77,6 +91,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'nestra',
     name: 'NESTRA & NESTRA Pro',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_NESTRA',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'property',
     adapterMode: 'mock',
     verifiedConnected: false,
@@ -92,6 +110,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'ntrip',
     name: 'NTrip & NTrip Pro',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_NTRIP',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'hospitality',
     adapterMode: 'disabled',
     verifiedConnected: false,
@@ -107,6 +129,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'nexo-one',
     name: 'NEXO One Partner Network',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_NEXO_ONE',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'partner_network',
     adapterMode: 'mock',
     verifiedConnected: false,
@@ -122,6 +148,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'roar-coffee',
     name: 'ROAR Coffee Roastery',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_ROAR_COFFEE',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'supply',
     adapterMode: 'disabled',
     verifiedConnected: false,
@@ -137,6 +167,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'vietsource',
     name: 'VietSource',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_VIETSOURCE',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'sourcing',
     adapterMode: 'mock',
     verifiedConnected: false,
@@ -152,6 +186,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'viecai',
     name: 'ViecAI',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_VIECAI',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'recruitment',
     adapterMode: 'disabled',
     verifiedConnected: false,
@@ -167,6 +205,10 @@ export const ECOSYSTEM_CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'socivi',
     name: 'SOCIVI',
+    contractVersion: 'v1.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_SOCIVI',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
     category: 'media',
     adapterMode: 'mock',
     verifiedConnected: false,
@@ -185,6 +227,7 @@ export function createIntegrationAdapter(def: ConnectorDefinition): IntegrationA
   if (def.adapterMode === 'disabled') {
     return {
       connectorId: def.id,
+      contractVersion: def.contractVersion,
       mode: 'disabled',
       testConnection: () => ({
         ok: false,
@@ -193,6 +236,7 @@ export function createIntegrationAdapter(def: ConnectorDefinition): IntegrationA
       }),
       simulateSync: (idempotencyKey) => ({
         connectorId: def.id,
+        contractVersion: def.contractVersion,
         idempotencyKey,
         mode: 'disabled',
         ok: false,
@@ -205,21 +249,105 @@ export function createIntegrationAdapter(def: ConnectorDefinition): IntegrationA
   }
   return {
     connectorId: def.id,
+    contractVersion: def.contractVersion,
     mode: 'mock',
     testConnection: () => ({
       ok: true,
       verifiedConnected: false,
-      message: `${def.name} phản hồi qua MockAdapter (chưa phải kết nối production đã xác minh).`,
+      message: `${def.name} (${def.contractVersion}) phản hồi qua MockAdapter (chưa phải kết nối production đã xác minh).`,
     }),
     simulateSync: (idempotencyKey) => ({
       connectorId: def.id,
+      contractVersion: def.contractVersion,
       idempotencyKey,
       mode: 'mock',
       ok: true,
       simulated: true,
       recordsProcessed: def.domains.length,
-      message: `Mô phỏng kiểm tra hợp đồng ${def.domains.length} miền dữ liệu (${def.syncDirection}) thành công.`,
+      message: `Mô phỏng kiểm tra hợp đồng ${def.contractVersion} trên ${def.domains.length} miền dữ liệu (${def.syncDirection}) thành công.`,
       timestamp: new Date().toISOString(),
     }),
   };
+}
+
+/**
+ * Guarded contract dry-run enforcing consent, feature flag disabled check,
+ * and idempotency key deduplication before any ecosystem dispatch.
+ */
+export function executeGuardedContractDryRun(input: {
+  connectorId: string;
+  consentGranted: boolean;
+  featureFlagEnabled: boolean;
+  idempotencyKey: string;
+  seenKeys?: Set<string>;
+}): IntegrationSyncResult {
+  const def = ECOSYSTEM_CONNECTORS.find((c) => c.id === input.connectorId);
+  const now = new Date().toISOString();
+  if (!def) {
+    return {
+      connectorId: input.connectorId,
+      contractVersion: 'unknown',
+      idempotencyKey: input.idempotencyKey,
+      mode: 'disabled',
+      ok: false,
+      simulated: true,
+      recordsProcessed: 0,
+      message: 'Connector không tồn tại.',
+      timestamp: now,
+    };
+  }
+  if (!input.consentGranted) {
+    return {
+      connectorId: def.id,
+      contractVersion: def.contractVersion,
+      idempotencyKey: input.idempotencyKey,
+      mode: def.adapterMode,
+      ok: false,
+      simulated: true,
+      recordsProcessed: 0,
+      message: `Bị chặn: thiếu đồng thuận (consent) từ tổ chức cho ${def.name}.`,
+      timestamp: now,
+    };
+  }
+  if (!input.idempotencyKey || input.idempotencyKey.trim().length < 6) {
+    return {
+      connectorId: def.id,
+      contractVersion: def.contractVersion,
+      idempotencyKey: input.idempotencyKey,
+      mode: def.adapterMode,
+      ok: false,
+      simulated: true,
+      recordsProcessed: 0,
+      message: 'Thiếu X-Idempotency-Key hợp lệ (tối thiểu 6 ký tự).',
+      timestamp: now,
+    };
+  }
+  if (input.seenKeys?.has(input.idempotencyKey)) {
+    return {
+      connectorId: def.id,
+      contractVersion: def.contractVersion,
+      idempotencyKey: input.idempotencyKey,
+      mode: def.adapterMode,
+      ok: true,
+      simulated: true,
+      recordsProcessed: 0,
+      message: `Bỏ qua trùng lặp an toàn (idempotent replay): ${input.idempotencyKey}.`,
+      timestamp: now,
+    };
+  }
+  if (input.featureFlagEnabled) {
+    return {
+      connectorId: def.id,
+      contractVersion: def.contractVersion,
+      idempotencyKey: input.idempotencyKey,
+      mode: 'disabled',
+      ok: false,
+      simulated: true,
+      recordsProcessed: 0,
+      message: `Chế độ DEMO khóa live sync: ${def.featureFlag} chưa được cấp quyền thực thi trên server.`,
+      timestamp: now,
+    };
+  }
+  input.seenKeys?.add(input.idempotencyKey);
+  return createIntegrationAdapter(def).simulateSync(input.idempotencyKey);
 }

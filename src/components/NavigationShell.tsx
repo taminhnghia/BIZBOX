@@ -149,6 +149,7 @@ export function AppHeader() {
         { label: 'Referral Engine (1 cấp, không MLM)', path: '/referrals' },
         { label: 'Triển lãm số (Digital Exhibitions)', path: '/exhibitions' },
         { label: 'Chợ Giải pháp Phối hợp', path: '/solutions-marketplace' },
+        { label: 'Matching Hub & Landed Cost (V11)', path: '/matching' },
       ],
     },
     {
@@ -203,6 +204,7 @@ export function AppHeader() {
         { label: 'Business Data Insights', path: '/insights' },
         { label: 'Thư viện Mẫu Hệ sinh thái (V10.1)', path: '/templates' },
         { label: 'Admin Data Studio (MD01–MD40)', path: '/admin/data' },
+        { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
         { label: 'Admin Control Tower', path: '/admin' },
       ],
     },
@@ -775,8 +777,10 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V10.1</p>
+                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V11.0</p>
                   {[
+                    { label: 'Matching Hub & Landed Cost (V11)', path: '/matching' },
+                    { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
                     { label: 'Industry Atlas (40 ngành)', path: '/industries' },
                     { label: 'Data Universe (MD01–MD40)', path: '/universe' },
                     { label: 'Brand Encyclopedia', path: '/brands' },
@@ -869,6 +873,8 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: 'Templates V10.1', path: '/templates' },
                 { id: 'home' as NavSection, label: 'Data Insights', path: '/insights' },
                 { id: 'home' as NavSection, label: 'Admin Data Studio', path: '/admin/data' },
+                { id: 'home' as NavSection, label: 'Matching Hub V11', path: '/matching' },
+                { id: 'home' as NavSection, label: 'Governance V11', path: '/governance' },
                 { id: 'home' as NavSection, label: 'Admin', path: '/admin' },
                 { id: 'home' as NavSection, label: 'Tài khoản', path: '/account' },
               ].map((item) => (

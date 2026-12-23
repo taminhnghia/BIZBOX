@@ -348,3 +348,119 @@ export function generateCsrReportCsv(
   ];
   return '\uFEFF' + lines.join('\r\n');
 }
+
+// =============================================================================
+// BIZBOX 360 V11.0 — Trust Anti-Abuse, No-Medical-Data Guard & Auditable Ledger
+// =============================================================================
+
+const FORBIDDEN_MEDICAL_KEYS = [
+  'bloodtype',
+  'blood_type',
+  'nhommau',
+  'diagnosis',
+  'medicalhistory',
+  'medical_history',
+  'disease',
+  'medication',
+  'prescription',
+  'labresult',
+  'hiv',
+  'hepatitis',
+];
+
+/**
+ * Strictly blocks medical or sensitive health fields from event/blood-donation registrations.
+ */
+export function assertNoMedicalFields(record: Record<string, unknown>): {
+  ok: boolean;
+  rejectedKeys: string[];
+} {
+  const rejectedKeys: string[] = [];
+  for (const key of Object.keys(record)) {
+    const normalized = key.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (FORBIDDEN_MEDICAL_KEYS.some((bad) => normalized.includes(bad))) {
+      rejectedKeys.push(key);
+    }
+  }
+  return { ok: rejectedKeys.length === 0, rejectedKeys };
+}
+
+export interface AuditableLedgerEntry {
+  entryId: string;
+  deltaAmount: number;
+  reason: string;
+  evidenceRef: string;
+  prevChecksum: string;
+  checksum: string;
+  simulatedOnly: true;
+  createdAt: string;
+}
+
+export function computeLedgerChecksum(input: {
+  entryId: string;
+  deltaAmount: number;
+  reason: string;
+  evidenceRef: string;
+  prevChecksum: string;
+}): string {
+  const payload = `${input.prevChecksum}|${input.entryId}|${input.deltaAmount}|${input.evidenceRef}|${input.reason}`;
+  let h = 2166136261;
+  for (let i = 0; i < payload.length; i++) {
+    h ^= payload.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv32-${(h >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+export function verifySimulatedLedgerIntegrity(entries: AuditableLedgerEntry[]): {
+  ok: boolean;
+  totalBalance: number;
+  brokenEntryId?: string;
+} {
+  let prev = 'GENESIS';
+  let total = 0;
+  for (const e of entries) {
+    if (!e.simulatedOnly) {
+      return { ok: false, totalBalance: total, brokenEntryId: e.entryId };
+    }
+    if (e.prevChecksum !== prev) {
+      return { ok: false, totalBalance: total, brokenEntryId: e.entryId };
+    }
+    const expected = computeLedgerChecksum({
+      entryId: e.entryId,
+      deltaAmount: e.deltaAmount,
+      reason: e.reason,
+      evidenceRef: e.evidenceRef,
+      prevChecksum: e.prevChecksum,
+    });
+    if (expected !== e.checksum) {
+      return { ok: false, totalBalance: total, brokenEntryId: e.entryId };
+    }
+    prev = e.checksum;
+    total += e.deltaAmount;
+  }
+  return { ok: true, totalBalance: total };
+}
+
+/**
+ * Flags suspiciously concentrated or bursty trust/endorsement events for manual appeal review.
+ */
+export function evaluateTrustAntiAbuse(events: { actorId: string; targetId: string; day: string }[]): {
+  flagged: boolean;
+  reason?: string;
+} {
+  const counts = new Map<string, number>();
+  for (const ev of events) {
+    const key = `${ev.actorId.toLowerCase()}::${ev.targetId.toLowerCase()}::${ev.day}`;
+    const next = (counts.get(key) || 0) + 1;
+    counts.set(key, next);
+    if (next > 3) {
+      return {
+        flagged: true,
+        reason: `Phát hiện ${next} tín hiệu cùng người gửi/nhận trong cùng ngày (${ev.day}) — chuyển hàng đợi rà soát thủ công.`,
+      };
+    }
+  }
+  return { flagged: false };
+}
+

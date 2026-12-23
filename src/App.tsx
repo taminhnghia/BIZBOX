@@ -210,6 +210,12 @@ const AdminDataStudioView = lazy(() =>
 const BusinessInsightsView = lazy(() =>
   import('./modules/BusinessInsightsView').then((m) => ({ default: m.BusinessInsightsView }))
 );
+const MatchingHubView = lazy(() =>
+  import('./modules/MatchingHubView').then((m) => ({ default: m.MatchingHubView }))
+);
+const GovernanceSecurityView = lazy(() =>
+  import('./modules/GovernanceSecurityView').then((m) => ({ default: m.GovernanceSecurityView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -522,6 +528,10 @@ function WorkspaceShell() {
         return <BusinessInsightsView initialTab="products" />;
       case 'insights_supply_chains':
         return <BusinessInsightsView initialTab="supply-chains" />;
+      case 'matching':
+        return <MatchingHubView />;
+      case 'governance':
+        return <GovernanceSecurityView />;
       case 'not_found':
       default:
         return <NotFoundView />;

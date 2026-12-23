@@ -86,6 +86,44 @@ import {
   generateMasterDataTemplateCsv,
   validateBulkImportRecords,
 } from '../src/lib/businessUniverseEngine.ts';
+import {
+  runMasterDataAudit,
+  transitionEntityVerification,
+} from '../src/lib/masterDataGovernance.ts';
+import {
+  buildCatalogIndex,
+  classifySupplierRole,
+  compareProductOffersByLandedCost,
+  queryCatalogIndex,
+} from '../src/lib/catalogScaleEngine.ts';
+import {
+  parseJsonRecords,
+  parseSpreadsheetFile,
+  sanitizeCsvFormula,
+  SPREADSHEET_ENGINE_INFO,
+} from '../src/lib/importExport.ts';
+import {
+  runExplainableMatching,
+  sanitizeAiDiscoveryOutput,
+} from '../src/lib/matchingEngine.ts';
+import { executeGuardedContractDryRun } from '../src/lib/integrationGateway.ts';
+import {
+  assertNoMedicalFields,
+  computeLedgerChecksum,
+  evaluateTrustAntiAbuse,
+  verifySimulatedLedgerIntegrity,
+} from '../src/lib/bizbox360Engine.ts';
+import {
+  authorizeAction,
+  checkRateLimit,
+  getServerAuditLogs,
+  InMemoryIdempotencyStore,
+  recordServerAudit,
+  signSessionToken,
+  verifySessionToken,
+} from '../api/_shared/security.ts';
+import { SEED_BRANDS, SEED_SELLERS } from '../src/data/seed.ts';
+import type { CanonicalProduct, ServiceOffering } from '../src/data/types.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -95,6 +133,18 @@ let failed = 0;
 function test(name: string, fn: () => void) {
   try {
     fn();
+    passed += 1;
+    console.log(`PASS: ${name}`);
+  } catch (err) {
+    failed += 1;
+    console.error(`FAIL: ${name}`);
+    console.error(err);
+  }
+}
+
+async function testAsync(name: string, fn: () => Promise<void>) {
+  try {
+    await fn();
     passed += 1;
     console.log(`PASS: ${name}`);
   } catch (err) {
@@ -871,5 +921,284 @@ test('Router parses all BIZBOX 360 V10.1 1-, 2-, and 3-segment routes accurately
   assert.equal(parseRoute('/insights/geography').name, 'insights_geography');
 });
 
-console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);
-process.exit(failed > 0 ? 1 : 0);
+// 10. BIZBOX 360 V11.0 Business Intelligence, Security & Market Activation Checks
+test('V11.0 runMasterDataAudit audits 40/40 domains and keeps ROAR Coffee pending', () => {
+  const audit = runMasterDataAudit();
+  assert.equal(audit.totalDomains, 40);
+  assert.equal(audit.domainsWithRepository, 40);
+  assert.ok(audit.capacitySupport.skus >= 3000);
+  assert.ok(audit.capacitySupport.services >= 500);
+  assert.ok(audit.pendingVerificationItems.some((p) => p.label.toLowerCase().includes('roar')));
+});
+
+test('V11.0 transitionEntityVerification enforces Maker-Checker, evidenceRef, and paid != verified', () => {
+  assert.equal(
+    transitionEntityVerification({
+      from: 'pending_review',
+      to: 'verified',
+      reviewerActor: 'steward-a',
+      submitterActor: 'submitter-b',
+      evidenceRef: 'DOC-2026-01',
+      paidPlanOnly: true,
+    }).ok,
+    false
+  );
+  assert.equal(
+    transitionEntityVerification({
+      from: 'pending_review',
+      to: 'verified',
+      reviewerActor: 'same-user',
+      submitterActor: 'SAME-USER',
+      evidenceRef: 'DOC-2026-01',
+    }).ok,
+    false
+  );
+  assert.equal(
+    transitionEntityVerification({
+      from: 'pending_review',
+      to: 'verified',
+      reviewerActor: 'steward-a',
+      submitterActor: 'submitter-b',
+      evidenceRef: '',
+    }).ok,
+    false
+  );
+  assert.equal(
+    transitionEntityVerification({
+      from: 'pending_review',
+      to: 'verified',
+      reviewerActor: 'steward-a',
+      submitterActor: 'submitter-b',
+      evidenceRef: 'DOC-2026-01',
+    }).ok,
+    true
+  );
+});
+
+test('V11.0 catalogScaleEngine indexes 3,000 SKUs & 500 services quickly and separates supplier roles', () => {
+  const synthProducts: CanonicalProduct[] = Array.from({ length: 3000 }, (_, i) => ({
+    ...SEED_PRODUCTS[0],
+    id: `syn-p-${i}`,
+    slug: `syn-p-${i}`,
+    name: i === 2999 ? 'Bàn họp gỗ sồi benchmark đặc biệt' : `Sản phẩm văn phòng mẫu #${i}`,
+    category: i % 2 === 0 ? 'Office Furniture' : 'IT Equipment',
+    offers: [
+      {
+        ...SEED_PRODUCTS[0].offers[0],
+        id: `syn-off-${i}`,
+        sku: `SYN-${String(i).padStart(4, '0')}`,
+      },
+    ],
+  }));
+  const synthServices: ServiceOffering[] = Array.from({ length: 500 }, (_, i) => ({
+    id: `syn-sv-${i}`,
+    name: i === 499 ? 'Dịch vụ bảo trì điều hòa benchmark' : `Dịch vụ mẫu #${i}`,
+    category: 'Maintenance',
+    providerId: 'prov-demo',
+    providerName: 'Demo Provider',
+    pricingMode: 'subscription',
+    basePriceVnd: 1_500_000,
+    unitLabel: 'Gói',
+    serviceAreas: ['TP.HCM'],
+    slaNote: '24h',
+    warrantyNote: '30 ngày',
+    supportsEmergency: false,
+    capacityPerDay: 5,
+    description: 'Benchmark service',
+  }));
+
+  const t0 = Date.now();
+  const idx = buildCatalogIndex(synthProducts, synthServices, SEED_SELLERS);
+  const resProd = queryCatalogIndex(idx, { query: 'benchmark dac biet', kind: 'product', page: 1, pageSize: 10 });
+  const resServ = queryCatalogIndex(idx, { query: 'dieu hoa benchmark', kind: 'service', page: 1, pageSize: 10 });
+  const elapsedMs = Date.now() - t0;
+
+  assert.equal(idx.totalProducts, 3000);
+  assert.equal(idx.totalServices, 500);
+  assert.equal(resProd.total, 1);
+  assert.equal(resServ.total, 1);
+  assert.ok(elapsedMs < 3000, `Catalog index/query took too long: ${elapsedMs}ms`);
+
+  const mfg = SEED_SELLERS.find((s) => s.sellerType === 'Manufacturer');
+  assert.equal(classifySupplierRole(mfg), 'manufacturer');
+  const comparison = compareProductOffersByLandedCost({
+    product: { ...SEED_PRODUCTS[0], brandId: 'br-roar' },
+    qty: 10,
+    sellers: SEED_SELLERS,
+    brands: SEED_BRANDS,
+  });
+  assert.ok(comparison.length > 0);
+  assert.ok(comparison.every((r) => r.brandAuthorized === false));
+});
+
+test('V11.0 importExport removes xlsx@0.18.5, neutralizes formulas, and strips __proto__', () => {
+  assert.equal(SPREADSHEET_ENGINE_INFO.xlsxDependencyRemoved, true);
+  assert.equal(SPREADSHEET_ENGINE_INFO.replacedPackage, 'xlsx@0.18.5');
+  assert.equal(sanitizeCsvFormula('=CMD|calc'), `'=CMD|calc`);
+  assert.equal(sanitizeCsvFormula('@SUM(1,2)'), `"'@SUM(1,2)"`);
+  const safeJson = parseJsonRecords('[{"sku":"A1","__proto__":{"polluted":true}}]');
+  assert.equal(safeJson.records.length, 1);
+  assert.equal(Object.prototype.hasOwnProperty.call(safeJson.records[0], '__proto__'), false);
+});
+
+test('V11.0 security verifies HMAC sessions, enforces RBAC, tenant isolation, rate limits, and audit logs', () => {
+  const tokenA = signSessionToken({ actorId: 'user-a', orgId: 'org-alpha', role: 'org_admin', expSeconds: 300 });
+  const sessionA = verifySessionToken(tokenA);
+  assert.ok(sessionA && sessionA.authenticated && sessionA.orgId === 'org-alpha');
+
+  // Tampered token rejected
+  assert.equal(verifySessionToken(tokenA + 'x'), null);
+  // Expired token rejected
+  const expired = signSessionToken({ actorId: 'u', orgId: 'org-alpha', role: 'buyer', expSeconds: -10 });
+  assert.equal(verifySessionToken(expired), null);
+
+  // RBAC: viewer denied audit:read
+  const viewerToken = signSessionToken({ actorId: 'v', orgId: 'org-alpha', role: 'viewer', expSeconds: 300 });
+  const viewerSession = verifySessionToken(viewerToken);
+  assert.equal(authorizeAction(viewerSession, 'audit:read').allowed, false);
+  assert.equal(authorizeAction(viewerSession, 'audit:read').status, 403);
+
+  // Tenant isolation: org-alpha admin denied org-beta resource
+  assert.equal(authorizeAction(sessionA, 'org:read', 'org-beta').allowed, false);
+  assert.equal(authorizeAction(sessionA, 'org:read', 'org-beta').status, 403);
+  assert.equal(authorizeAction(sessionA, 'org:read', 'org-alpha').allowed, true);
+
+  // Rate limit blocks over cap
+  const rlKey = `test-rl-${Date.now()}`;
+  assert.equal(checkRateLimit(rlKey, 2).allowed, true);
+  assert.equal(checkRateLimit(rlKey, 2).allowed, true);
+  assert.equal(checkRateLimit(rlKey, 2).allowed, false);
+
+  // Audit log scoped by orgId
+  const uniqueOrg = `org-aud-${Date.now()}`;
+  recordServerAudit({
+    orgId: uniqueOrg,
+    actorId: 'user-a',
+    actorRole: 'org_admin',
+    action: 'test:event',
+    resourceType: 'order',
+    outcome: 'allowed',
+  });
+  assert.equal(getServerAuditLogs(uniqueOrg, false).length, 1);
+  assert.equal(getServerAuditLogs('org-other', false).length, 0);
+});
+
+test('V11.0 matchingEngine explains recommendations and sanitizes unverified AI claims', () => {
+  const m = runExplainableMatching({ query: 'nội thất văn phòng', limit: 10 });
+  assert.ok(m.recommendations.length > 0);
+  assert.ok(m.recommendations.every((r) => r.reasons.length > 0 && r.score >= 0 && r.score <= 100));
+
+  const guarded = sanitizeAiDiscoveryOutput('ROAR Coffee Roastery đã xác thực Mall Verified và hoa hồng đa cấp 20%.');
+  assert.ok(guarded.flaggedClaims.length >= 2);
+  assert.ok(guarded.safeText.includes('[Đã ẩn tuyên bố chưa kiểm chứng]'));
+});
+
+test('V11.0 community trust guards block medical data, verify ledger checksums, and flag burst endorsements', () => {
+  const badMed = assertNoMedicalFields({ participantName: 'An', bloodType: 'O+', diagnosis: 'none' });
+  assert.equal(badMed.ok, false);
+  assert.ok(badMed.rejectedKeys.includes('bloodType'));
+  assert.ok(assertNoMedicalFields({ participantName: 'An', phone: '0900' }).ok);
+
+  const e1Checksum = computeLedgerChecksum({
+    entryId: 'L1',
+    deltaAmount: 1000,
+    reason: 'Sim grant',
+    evidenceRef: 'EV-1',
+    prevChecksum: 'GENESIS',
+  });
+  const e2Checksum = computeLedgerChecksum({
+    entryId: 'L2',
+    deltaAmount: -200,
+    reason: 'Sim alloc',
+    evidenceRef: 'EV-2',
+    prevChecksum: e1Checksum,
+  });
+  const entries = [
+    { entryId: 'L1', deltaAmount: 1000, reason: 'Sim grant', evidenceRef: 'EV-1', prevChecksum: 'GENESIS', checksum: e1Checksum, simulatedOnly: true as const, createdAt: '2026-12-23' },
+    { entryId: 'L2', deltaAmount: -200, reason: 'Sim alloc', evidenceRef: 'EV-2', prevChecksum: e1Checksum, checksum: e2Checksum, simulatedOnly: true as const, createdAt: '2026-12-23' },
+  ];
+  assert.deepEqual(verifySimulatedLedgerIntegrity(entries), { ok: true, totalBalance: 800 });
+  const tampered = [entries[0], { ...entries[1], deltaAmount: -9999 }];
+  assert.equal(verifySimulatedLedgerIntegrity(tampered).ok, false);
+
+  const burst = evaluateTrustAntiAbuse([
+    { actorId: 'a', targetId: 'b', day: '2026-12-23' },
+    { actorId: 'a', targetId: 'b', day: '2026-12-23' },
+    { actorId: 'a', targetId: 'b', day: '2026-12-23' },
+    { actorId: 'a', targetId: 'b', day: '2026-12-23' },
+  ]);
+  assert.equal(burst.flagged, true);
+});
+
+test('V11.0 NEXO contract dry-run enforces consent, idempotency replay, and live-flag lock', () => {
+  const seen = new Set<string>();
+  const noConsent = executeGuardedContractDryRun({
+    connectorId: 'nexo-erp',
+    consentGranted: false,
+    featureFlagEnabled: false,
+    idempotencyKey: 'idem-001',
+    seenKeys: seen,
+  });
+  assert.equal(noConsent.ok, false);
+
+  const first = executeGuardedContractDryRun({
+    connectorId: 'nexo-erp',
+    consentGranted: true,
+    featureFlagEnabled: false,
+    idempotencyKey: 'idem-002',
+    seenKeys: seen,
+  });
+  assert.equal(first.ok, true);
+  assert.equal(first.simulated, true);
+
+  const replay = executeGuardedContractDryRun({
+    connectorId: 'nexo-erp',
+    consentGranted: true,
+    featureFlagEnabled: false,
+    idempotencyKey: 'idem-002',
+    seenKeys: seen,
+  });
+  assert.equal(replay.ok, true);
+  assert.equal(replay.recordsProcessed, 0);
+
+  const liveBlocked = executeGuardedContractDryRun({
+    connectorId: 'nexo-erp',
+    consentGranted: true,
+    featureFlagEnabled: true,
+    idempotencyKey: 'idem-003',
+    seenKeys: seen,
+  });
+  assert.equal(liveBlocked.ok, false);
+});
+
+test('Router parses V11.0 /matching and /governance routes', () => {
+  assert.equal(parseRoute('/matching').name, 'matching');
+  assert.equal(parseRoute('/governance').name, 'governance');
+});
+
+async function runAsyncTests() {
+  await testAsync('V11.0 parseSpreadsheetFile rejects .xlsx uploads with migration guidance', async () => {
+    const fakeFile = new File(['dummy'], 'legacy.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    await assert.rejects(() => parseSpreadsheetFile(fakeFile), /xlsx@0\.18\.5/);
+  });
+
+  await testAsync('V11.0 InMemoryIdempotencyStore isolates keys per orgId', async () => {
+    const store = new InMemoryIdempotencyStore();
+    await store.set('k-1', {
+      orgId: 'org-alpha',
+      fingerprint: 'fp-a',
+      status: 201,
+      payload: { orderId: 'ORD-A' },
+      createdAt: new Date().toISOString(),
+    });
+    const alpha = await store.get('k-1', 'org-alpha');
+    const beta = await store.get('k-1', 'org-beta');
+    assert.ok(alpha && alpha.payload.orderId === 'ORD-A');
+    assert.equal(beta, null);
+  });
+
+  console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);
+  process.exit(failed > 0 ? 1 : 0);
+}
+
+runAsyncTests();

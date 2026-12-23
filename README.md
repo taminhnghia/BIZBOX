@@ -1,9 +1,9 @@
-# BIZBOX 360 V10.1 — Business Data Universe & Connected Ecosystem
+# BIZBOX 360 V11.0 — Business Intelligence & Market Activation
 
 **Business · People · Community.**  
 **One Platform. Every Business Need.**
 
-Package: `bizbox-platform@10.1.0` · API: `10.1.0-demo` · Feature Flags: 13 commercial flags (`false` in `DEMO_MODE`) · Map: Leaflet + OpenStreetMap (free, clustering + list fallback, no API key).
+Package: `bizbox-platform@11.0.0` · API: `11.0.0-demo` · Feature Flags: 13 commercial flags (`false` in `DEMO_MODE`) · Map: Leaflet + OpenStreetMap (free, clustering + list fallback, no API key) · Spreadsheets: Hardened zero-dependency RFC 4180 CSV/TSV/JSON (`xlsx@0.18.5` removed).
 
 ## Scripts
 ```bash
@@ -14,14 +14,15 @@ npm test            # Automated deterministic unit tests (tsx scripts/run-tests.
 npm run smoke       # Deployment smoke tests against local/Vercel URL
 ```
 
-## 6 Primary Navigation Groups (V10.1)
+## 6 Primary Navigation Groups (V11.0)
 1. **Discover** (`/directory`, `/industries`, `/universe`, `/brands`, `/entrepreneurs`, `/factories`, `/distribution-atlas`, `/geography`, `/atlas`, `/near-me`, `/search`, `/company-onboarding`, `/company-studio`)
 2. **Marketplace** (`/shopping`, `/mall`, `/factory`, `/space`, `/services`, `/rental`, `/clearance`, `/setup`)
-3. **Trade** (`/trade`, `/rfq`, `/demand`, `/supply`, `/referrals`, `/exhibitions`, `/solutions-marketplace`)
+3. **Trade** (`/trade`, `/rfq`, `/demand`, `/supply`, `/referrals`, `/exhibitions`, `/solutions-marketplace`, `/matching`)
 4. **Network** (`/network`, `/clubs`, `/contact-spheres`, `/product-spheres`, `/power-teams`, `/meetings`, `/trust`, `/interlink`)
 5. **Events & Community** (`/events`, `/events/calendar`, `/events/map`, `/event-studio`, `/mega-day`, `/community`, `/campaigns`, `/volunteer`, `/contributions`, `/impact-passport`, `/awards`)
-6. **Business Workspace** (`/command-center`, `/inbox`, `/approvals`, `/business`, `/buyer`, `/seller`, `/crm`, `/rewards`, `/fund`, `/integrations`, `/entitlements`, `/insights`, `/templates`, `/admin/data`, `/admin`)
+6. **Business Workspace** (`/command-center`, `/inbox`, `/approvals`, `/business`, `/buyer`, `/seller`, `/crm`, `/rewards`, `/fund`, `/integrations`, `/entitlements`, `/insights`, `/templates`, `/admin/data`, `/governance`, `/admin`)
 
-## Key V10.1 & V10.0 Documentation
+## Key V11.0, V10.1 & V10.0 Documentation
+- **V11.0**: `V11_ARCHITECTURE.md`, `V11_MIGRATION_GUIDE.md`, `V11_RELEASE_NOTES.md`, `V11_TEST_REPORT.md`, `supabase/migrations/20261223_bizbox_v11_schema.sql`.
 - **V10.1**: `V10_1_RELEASE_NOTES.md`, `V10_1_TEST_REPORT.md`, `BUSINESS_DATA_UNIVERSE.md`, `MASTER_DATA_DICTIONARY.md`, `INDUSTRY_CLASSIFICATION.md`, `DATA_SOURCE_REGISTRY.md`, `DATA_IMPORT_GUIDE.md`, `DATA_QUALITY_POLICY.md`, `DATA_PRIVACY_POLICY.md`, `DATA_EXPANSION_REPORT.md`.
 - **V10.0 & Governance**: `V10_RELEASE_NOTES.md`, `V10_ARCHITECTURE.md`, `V10_TEST_REPORT.md`, `UNIFIED_IDENTITY.md`, `DATA_MIGRATION_V10.md`, `WORKFLOW_ENGINE.md`, `INTEGRATION_GATEWAY.md`, `ECOSYSTEM_CONNECTOR_MATRIX.md`, `REVENUE_ENTITLEMENT_MODEL.md`, `SECURITY_REVIEW.md`, `COMMERCIAL_ACTIVATION_CHECKLIST.md`, `IMPLEMENTATION_STATUS.md`, and `KNOWN_LIMITATIONS.md`.

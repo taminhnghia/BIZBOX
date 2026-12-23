@@ -647,6 +647,39 @@ export function HomeView() {
           </div>
         </section>
 
+        {/* 5c. V11.0 Market Activation, Explainable Matching & Governance */}
+        <section className="bg-white border border-[#155EEF]/30 rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              BIZBOX 360 V11.0 · Business Intelligence & Market Activation
+            </p>
+            <h2 className="text-xl font-bold text-[#101828]">
+              Kết nối thông minh có giải thích & quản trị dữ liệu sẵn sàng sản xuất
+            </h2>
+            <p className="text-xs text-[#475467] leading-relaxed">
+              So sánh tổng chi phí Landed Cost giữa nhà sản xuất, nhà phân phối ủy quyền và đơn vị thương mại; kiểm toán 40 miền dữ liệu chuẩn MD01–MD40; gỡ bỏ hoàn toàn thư viện Excel cũ và kiểm thử hợp đồng hệ sinh thái NEXO.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/matching')}
+              className="h-10 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              Mở Matching Hub
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/governance')}
+              className="h-10 px-4 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
+            >
+              Quản trị & Bảo mật
+            </button>
+          </div>
+        </section>
+
         {/* 6. Services, Space, Rental & Setup photographic showcase */}
         <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[

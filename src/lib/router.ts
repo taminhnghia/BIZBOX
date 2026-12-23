@@ -132,6 +132,8 @@ export type RouteName =
   | 'insights_geography'
   | 'insights_products'
   | 'insights_supply_chains'
+  | 'matching'
+  | 'governance'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -248,6 +250,8 @@ export function parseRoute(pathname: string): ParsedRoute {
       geography: 'geography',
       templates: 'templates',
       insights: 'insights',
+      matching: 'matching',
+      governance: 'governance',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -332,12 +336,22 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V10.1';
+  const base = 'BIZBOX 360 V11.0';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
       description: 'Hệ sinh thái Danh bạ doanh nghiệp, Command Center, Inbox, Trust, Rewards, Fund, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+    },
+    matching: {
+      title: `Matching Hub & So sánh Landed Cost | ${base}`,
+      description: 'Kết nối doanh nghiệp, nhà sản xuất, nhà phân phối và chuỗi cung ứng có giải thích trọng số minh bạch (DEMO).',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Matching Hub', path: '/matching' }],
+    },
+    governance: {
+      title: `Quản trị dữ liệu, Phân quyền & Hợp đồng NEXO | ${base}`,
+      description: 'Kiểm toán 40 miền dữ liệu chuẩn MD01–MD40, công cụ CSV an toàn, ma trận phân quyền và kiểm thử khô kết nối NEXO.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Governance & Security', path: '/governance' }],
     },
     inbox: { title: `Business Inbox | ${base}`, description: 'Hộp thư hợp nhất mọi hoạt động doanh nghiệp.', breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Business Inbox', path: '/inbox' }] },
     activity: { title: `Activity Stream | ${base}`, description: 'Nhật ký hoạt động và kiểm toán toàn hệ thống.', breadcrumbs: [{ label: 'Inbox', path: '/inbox' }, { label: 'Activity', path: '/activity' }] },

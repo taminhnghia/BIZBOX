@@ -5,9 +5,14 @@ import {
   createStrongId,
   validateAndPriceOrder,
 } from '../_shared/catalogPricing.js';
-
-// Demonstration-only in-memory idempotency cache (NOT durable across serverless instances).
-const processedOrderKeys = new Map<string, { fingerprint: string; payload: Record<string, unknown> }>();
+import {
+  applySecurityHeaders,
+  checkRateLimit,
+  getClientIp,
+  recordServerAudit,
+  resolveRequestSession,
+  sharedIdempotencyStore,
+} from '../_shared/security.js';
 
 async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<Record<string, unknown>> {
   if (req.body && typeof req.body === 'object') return req.body as Record<string, unknown>;
@@ -20,12 +25,25 @@ async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<
 }
 
 export default async function handler(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  applySecurityHeaders(res);
 
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.end(JSON.stringify({ error: 'Method Not Allowed. Use POST.' }));
+    return;
+  }
+
+  const rl = checkRateLimit(`orders:${getClientIp(req)}`);
+  if (!rl.allowed) {
+    res.statusCode = 429;
+    res.end(JSON.stringify({ error: 'Rate limit exceeded. Please try again shortly.' }));
+    return;
+  }
+
+  const session = resolveRequestSession(req);
+  if (!session) {
+    res.statusCode = 401;
+    res.end(JSON.stringify({ error: 'Authentication required in CONNECTED_MODE.' }));
     return;
   }
 
@@ -51,6 +69,15 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   });
 
   if (!priced.ok) {
+    recordServerAudit({
+      orgId: session.orgId,
+      actorId: session.actorId,
+      actorRole: session.role,
+      action: 'order:create',
+      resourceType: 'order',
+      outcome: 'error',
+      detail: priced.code,
+    });
     res.statusCode = priced.status;
     res.end(JSON.stringify({ error: priced.error, code: priced.code }));
     return;
@@ -64,9 +91,19 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     }))
   );
 
-  const existing = processedOrderKeys.get(idempotencyKey);
+  const existing = await sharedIdempotencyStore.get(idempotencyKey, session.orgId);
   if (existing) {
     if (existing.fingerprint !== fingerprint) {
+      recordServerAudit({
+        orgId: session.orgId,
+        actorId: session.actorId,
+        actorRole: session.role,
+        action: 'order:create',
+        resourceType: 'order',
+        resourceId: idempotencyKey,
+        outcome: 'denied',
+        detail: 'IDEMPOTENCY_CONFLICT',
+      });
       res.statusCode = 409;
       res.end(
         JSON.stringify({
@@ -81,11 +118,14 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     return;
   }
 
+  const orderId = createStrongId('BBX');
   const responsePayload = {
-    orderId: createStrongId('BBX'),
+    orderId,
+    orgId: session.orgId,
     idempotencyKey,
     requestFingerprint: fingerprint.slice(0, 16),
     catalogVersion: CATALOG_VERSION,
+    idempotencyStorage: sharedIdempotencyStore.durability,
     idempotencyNote: 'in_memory_demo_only_not_durable_across_serverless_instances',
     createdAt: new Date().toISOString(),
     demoOnly: true,
@@ -100,7 +140,25 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     subOrders: priced.subOrders,
   };
 
-  processedOrderKeys.set(idempotencyKey, { fingerprint, payload: responsePayload });
+  await sharedIdempotencyStore.set(idempotencyKey, {
+    orgId: session.orgId,
+    fingerprint,
+    status: 201,
+    payload: responsePayload,
+    createdAt: responsePayload.createdAt,
+  });
+
+  recordServerAudit({
+    orgId: session.orgId,
+    actorId: session.actorId,
+    actorRole: session.role,
+    action: 'order:create',
+    resourceType: 'order',
+    resourceId: orderId,
+    outcome: 'simulated',
+    detail: `gmv=${priced.totalGmvVnd}`,
+  });
+
   res.statusCode = 201;
   res.end(JSON.stringify({ ...responsePayload, duplicate: false }));
 }

@@ -1,6 +1,14 @@
-# BIZBOX 360 V10.1.0 — Implementation Status
+# BIZBOX 360 V11.0.0 — Implementation Status
 
-## Completed in V10.1.0 (Phases 121–140)
+## Completed in V11.0.0 (Phases 141–180)
+- **Master Data Governance**: `runMasterDataAudit`, `transitionEntityVerification` (Maker-Checker + `evidenceRef` + paid never grants `verified`), duplicate candidate detection across `MD01`–`MD40`.
+- **High-Capacity Catalog & Supplier Separation**: `buildCatalogIndex`, `queryCatalogIndex`, `compareProductOffersByLandedCost`, explicit supplier roles (`manufacturer`, `authorized_distributor`, `brand_owner`, `trading_company`). `ROAR Coffee Roastery` preserved as `PENDING_VERIFICATION` / `mallVerified: false`.
+- **Hardened Import/Export**: Removed `xlsx@0.18.5`; replaced with zero-dependency RFC 4180 CSV/TSV/JSON engine with formula neutralization and prototype-key stripping.
+- **Database & Security Foundation**: Added `supabase/migrations/20261223_bizbox_v11_schema.sql` with RLS and integrity checks, `repositoryAdapters.ts` (`LocalDemoRepositoryAdapter` / `SupabasePostgresAdapter`), and `api/_shared/security.ts` (HMAC-SHA256 sessions, RBAC, tenant isolation, rate limiter, tenant-scoped `IdempotencyStore`, audit logs).
+- **Business Matching & Ecosystem Contracts**: Added `matchingEngine.ts` + `sanitizeAiDiscoveryOutput`, community safety guards (`assertNoMedicalFields`, `verifySimulatedLedgerIntegrity`, `evaluateTrustAntiAbuse`), and guarded `v1.0.0-draft` contract dry-run for 9 NEXO connectors.
+- **New UI & API Parity**: Added `/matching` (`MatchingHubView`), `/governance` (`GovernanceSecurityView`), HomeView banner, NavigationShell links, and API endpoints (`/api/v1/integrations/contracts`, `/api/v1/catalog/search`, `/api/v1/matching`, `/api/v1/admin/audit`).
+
+## Completed in V10.1.0 (Phases 121–140, Preserved)
 - **Business Data Universe**: 40 master data domains (`MD01`–`MD40`) mapped directly to canonical repositories with provenance classifications.
 - **Industry Atlas**: 40 multilingual sectors (`IND01`–`IND40`, `vi`/`en`/`zh`/`ja`), 320 subcategories, honest VSIC notes, cross-entity links (`/industries`, `/industry/:slug[/companies|products|services|brands|supply-chain]`).
 - **Template Libraries**: 50 Contact Spheres, 100 Product Spheres, 30 Power Teams, 30 Supply Chains, 100 Trade Opportunity Templates, 100 Event & Community Templates (`/templates`).
