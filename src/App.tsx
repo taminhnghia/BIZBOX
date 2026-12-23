@@ -216,6 +216,12 @@ const MatchingHubView = lazy(() =>
 const GovernanceSecurityView = lazy(() =>
   import('./modules/GovernanceSecurityView').then((m) => ({ default: m.GovernanceSecurityView }))
 );
+const SuperIdOnboardingView = lazy(() =>
+  import('./modules/SuperIdOnboardingView').then((m) => ({ default: m.SuperIdOnboardingView }))
+);
+const ReadinessConsoleView = lazy(() =>
+  import('./modules/ReadinessConsoleView').then((m) => ({ default: m.ReadinessConsoleView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -532,6 +538,10 @@ function WorkspaceShell() {
         return <MatchingHubView />;
       case 'governance':
         return <GovernanceSecurityView />;
+      case 'super_id':
+        return <SuperIdOnboardingView />;
+      case 'readiness':
+        return <ReadinessConsoleView />;
       case 'not_found':
       default:
         return <NotFoundView />;

@@ -1,5 +1,13 @@
 # Changelog
 
+## V12.0.0 (BIZBOX 360 — Production Foundation & Business Super ID)
+- Bumped package version to `bizbox-platform@12.0.0` and API health version to `12.0.0-demo` (all 13 commercial feature flags remain `false`).
+- Added centralized environment validation (`api/_shared/env.ts`) supporting `DEMO_MODE`, `CONNECTED_STAGING`, and `PRODUCTION_MODE` with fail-fast startup checks (`assertStartupEnvironment()`) and zero silent fallback to demo data outside `DEMO_MODE`.
+- Added canonical server pricing parity auditor (`api/_shared/canonicalPricing.ts`), parameterized-SQL durable store contracts (`api/_shared/durableStores.ts`), and `supabase/migrations/20261224_bizbox_v12_production.sql` with RLS.
+- Added API endpoints: `GET /api/v1/readiness`, `GET /api/v1/pricing/parity`, `GET /api/v1/account/export`, `POST /api/v1/account/deletion-request` with full parity in `server.ts`.
+- Added `src/lib/superIdEngine.ts`, `SuperIdOnboardingView.tsx` (`/super-id` — 11 account types in `vi`/`en`/`zh`/`ja`, Maker-Checker membership approvals, single-use invitations, permission boundary separation, consent ledger, JSON export, deletion request), and `ReadinessConsoleView.tsx` (`/readiness`).
+- Upgraded `HomeView.tsx`, `NavigationShell.tsx`, `src/lib/i18n.ts`, `src/lib/router.ts`, and `src/App.tsx`; expanded unit tests, smoke checks, and added `V12_ARCHITECTURE.md`, `V12_MIGRATION_GUIDE.md`, `V12_RELEASE_NOTES.md`, and `V12_TEST_REPORT.md`.
+
 ## V11.0.0 (BIZBOX 360 — Business Intelligence & Market Activation)
 - Bumped package version to `bizbox-platform@11.0.0` and API health version to `11.0.0-demo` (all 13 commercial flags remain `false`).
 - Removed `xlsx@0.18.5` completely and replaced with hardened zero-dependency RFC 4180 CSV/TSV/JSON import/export (`src/lib/importExport.ts`) with formula neutralization, prototype-key stripping, and Excel UTF-8 BOM compatibility.

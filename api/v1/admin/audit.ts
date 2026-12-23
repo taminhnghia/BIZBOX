@@ -17,7 +17,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
 
   const mode = getAppMode();
   const session = resolveRequestSession(req);
-  if (mode === 'CONNECTED_MODE') {
+  if (mode !== 'DEMO_MODE') {
     const authz = authorizeAction(session, 'audit:read');
     if (!authz.allowed) {
       res.statusCode = authz.status;

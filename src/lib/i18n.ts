@@ -20,6 +20,8 @@ export interface TranslationDict {
     partner: string;
     ai: string;
     admin: string;
+    superId?: string;
+    readiness?: string;
   };
   mobileNav: {
     home: string;
@@ -91,6 +93,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       partner: 'Đối tác',
       ai: 'Trợ lý AI',
       admin: 'Quản trị',
+      superId: 'Super ID',
+      readiness: 'Sẵn sàng V12',
     },
     mobileNav: {
       home: 'Trang chủ',
@@ -160,6 +164,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       partner: 'Partners',
       ai: 'AI Hub',
       admin: 'Admin',
+      superId: 'Super ID',
+      readiness: 'V12 Readiness',
     },
     mobileNav: {
       home: 'Home',
@@ -229,6 +235,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       partner: '合作伙伴',
       ai: 'AI 智能',
       admin: '超级管理',
+      superId: '统一身份',
+      readiness: 'V12 就绪',
     },
     mobileNav: {
       home: '首页',
@@ -298,6 +306,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       partner: 'パートナー',
       ai: 'AI ハブ',
       admin: '管理画面',
+      superId: 'スーパーID',
+      readiness: 'V12 準備状況',
     },
     mobileNav: {
       home: 'ホーム',

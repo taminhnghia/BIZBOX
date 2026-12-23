@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'http';
+import { resolveRuntimeMode, type RuntimeEnvironmentMode } from './env.js';
 
 /**
- * BIZBOX 360 V11.0 — Server-Side Security, RBAC, Tenant Isolation,
- * Rate Limiting, Persistent Idempotency Interface & Audit Logs (Phases 151–155).
+ * BIZBOX 360 V12.0 — Server-Side Security, RBAC, Tenant Isolation,
+ * Rate Limiting, Persistent Idempotency Interface & Audit Logs (Phases 181–190).
  */
 
 export type ServerRole =
@@ -20,7 +21,8 @@ export interface AuthSession {
   actorId: string;
   orgId: string;
   role: ServerRole;
-  mode: 'DEMO_MODE' | 'CONNECTED_MODE';
+  mode: RuntimeEnvironmentMode;
+  demoRolePreviewIgnored: boolean;
 }
 
 export interface AuditLogEntry {
@@ -44,8 +46,8 @@ function getSigningSecret(): Buffer {
   return envKey ? Buffer.from(envKey, 'utf8') : EPHEMERAL_SIGNING_SECRET;
 }
 
-export function getAppMode(): 'DEMO_MODE' | 'CONNECTED_MODE' {
-  return process.env.APP_MODE === 'CONNECTED_MODE' ? 'CONNECTED_MODE' : 'DEMO_MODE';
+export function getAppMode(): RuntimeEnvironmentMode {
+  return resolveRuntimeMode().mode;
 }
 
 /**
@@ -89,6 +91,7 @@ export function verifySessionToken(token: string): AuthSession | null {
       orgId: parsed.orgId,
       role: parsed.role,
       mode: getAppMode(),
+      demoRolePreviewIgnored: true,
     };
   } catch {
     return null;
@@ -102,6 +105,7 @@ export function resolveRequestSession(req: IncomingMessage): AuthSession | null 
     const token = authHeader.slice(7).trim();
     return verifySessionToken(token);
   }
+  // Never fall back to demo visitor in CONNECTED_STAGING or PRODUCTION_MODE
   if (mode === 'DEMO_MODE') {
     const demoOrg = String(req.headers['x-bizbox-org-id'] || 'org-demo-default')
       .replace(/[^a-zA-Z0-9_-]/g, '')
@@ -112,6 +116,7 @@ export function resolveRequestSession(req: IncomingMessage): AuthSession | null 
       orgId: demoOrg,
       role: 'viewer',
       mode: 'DEMO_MODE',
+      demoRolePreviewIgnored: Boolean(req.headers['x-bizbox-demo-role']),
     };
   }
   return null;

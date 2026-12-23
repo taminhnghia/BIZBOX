@@ -134,6 +134,8 @@ export type RouteName =
   | 'insights_supply_chains'
   | 'matching'
   | 'governance'
+  | 'super_id'
+  | 'readiness'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -252,6 +254,8 @@ export function parseRoute(pathname: string): ParsedRoute {
       insights: 'insights',
       matching: 'matching',
       governance: 'governance',
+      'super-id': 'super_id',
+      readiness: 'readiness',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -336,12 +340,22 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V11.0';
+  const base = 'BIZBOX 360 V12.0';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
       description: 'Hệ sinh thái Danh bạ doanh nghiệp, Command Center, Inbox, Trust, Rewards, Fund, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+    },
+    super_id: {
+      title: `Business Super ID & Unified Onboarding | ${base}`,
+      description: 'Định danh doanh nghiệp thống nhất cho 11 loại tài khoản, phê duyệt Maker-Checker, lời mời dùng một lần và quyền xuất/xóa dữ liệu.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Super ID', path: '/super-id' }],
+    },
+    readiness: {
+      title: `Production Readiness & Pricing Parity | ${base}`,
+      description: 'Kiểm tra môi trường DEMO_MODE / CONNECTED_STAGING / PRODUCTION_MODE, 13 cờ thương mại và đối soát giá gốc.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Readiness Console', path: '/readiness' }],
     },
     matching: {
       title: `Matching Hub & So sánh Landed Cost | ${base}`,

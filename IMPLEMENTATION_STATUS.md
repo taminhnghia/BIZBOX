@@ -1,6 +1,12 @@
-# BIZBOX 360 V11.0.0 — Implementation Status
+# BIZBOX 360 V12.0.0 — Implementation Status
 
-## Completed in V11.0.0 (Phases 141–180)
+## Completed in V12.0.0 (Phases 181–195)
+- **Production Foundation**: `api/_shared/env.ts` (`DEMO_MODE` / `CONNECTED_STAGING` / `PRODUCTION_MODE`, fail-fast `assertStartupEnvironment()`, legacy `CONNECTED_MODE` alias warning), `api/_shared/canonicalPricing.ts` (parity audit + fail-closed provider outside `DEMO_MODE`), `api/_shared/durableStores.ts` (parameterized SQL blueprint + fail-closed stores outside `DEMO_MODE`), and `supabase/migrations/20261224_bizbox_v12_production.sql` with RLS.
+- **V12 API Parity**: `GET /api/v1/readiness`, `GET /api/v1/pricing/parity`, `GET /api/v1/account/export`, `POST /api/v1/account/deletion-request` mirrored between Vercel serverless handlers and `server.ts`.
+- **Business Super ID & Onboarding**: `src/lib/superIdEngine.ts` + `/super-id` (`SuperIdOnboardingView.tsx`) covering 11 account types (`vi`/`en`/`zh`/`ja`), live completeness scoring, Maker-Checker `org_admin` approval, single-use expiring invitations, strict separation of demo role preview from server access, consent ledger, JSON export, and deletion request.
+- **Experience 5.0 Shell**: `/readiness` (`ReadinessConsoleView.tsx`), upgraded `HomeView` V12 spotlight, `NavigationShell` dropdown/mega-menu/mobile links, `i18n.ts`, `router.ts`, and `App.tsx` lazy loading.
+
+## Completed in V11.0.0 (Phases 141–180, Preserved)
 - **Master Data Governance**: `runMasterDataAudit`, `transitionEntityVerification` (Maker-Checker + `evidenceRef` + paid never grants `verified`), duplicate candidate detection across `MD01`–`MD40`.
 - **High-Capacity Catalog & Supplier Separation**: `buildCatalogIndex`, `queryCatalogIndex`, `compareProductOffersByLandedCost`, explicit supplier roles (`manufacturer`, `authorized_distributor`, `brand_owner`, `trading_company`). `ROAR Coffee Roastery` preserved as `PENDING_VERIFICATION` / `mallVerified: false`.
 - **Hardened Import/Export**: Removed `xlsx@0.18.5`; replaced with zero-dependency RFC 4180 CSV/TSV/JSON engine with formula neutralization and prototype-key stripping.

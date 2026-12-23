@@ -22,6 +22,9 @@ import {
 import { runExplainableMatching } from './src/lib/matchingEngine.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
+import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
+import { auditCatalogPricingParity } from './api/_shared/canonicalPricing.ts';
+import { getDurablePersistenceBundle } from './api/_shared/durableStores.ts';
 
 dotenv.config();
 
@@ -75,10 +78,103 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '11.0.0-demo',
+    version: '12.0.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
   });
+});
+
+app.get('/api/v1/readiness', (_req: Request, res: Response) => {
+  const envCheck = validateEnvironment();
+  const pricing = auditCatalogPricingParity();
+  const persistence = getDurablePersistenceBundle(envCheck.mode);
+  res.json({
+    version: '12.0.0',
+    mode: envCheck.mode,
+    envValid: envCheck.valid,
+    allowDemoFallback: envCheck.allowDemoFallback,
+    databaseConfigured: envCheck.databaseConfigured,
+    authSigningConfigured: envCheck.authSigningConfigured,
+    missingRequired: envCheck.missingRequired,
+    warnings: envCheck.warnings,
+    durability: persistence.durability,
+    pricingParity: pricing,
+    featureFlags: envCheck.featureFlags,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
+  res.json(auditCatalogPricingParity());
+});
+
+app.get('/api/v1/account/export', async (req: Request, res: Response) => {
+  const session = resolveRequestSession(req);
+  if (!session) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  try {
+    const bundle = getDurablePersistenceBundle(session.mode);
+    const [transactions, deletionRequests] = await Promise.all([
+      bundle.transactionStore.listByOrg(session.orgId),
+      bundle.deletionStore.listByActor(session.actorId, session.orgId),
+    ]);
+    const auditLogs = getServerAuditLogs(session.orgId, false);
+    res.json({
+      exportedAt: new Date().toISOString(),
+      schemaVersion: '12.0',
+      mode: session.mode,
+      simulatedOnly: session.mode === 'DEMO_MODE',
+      actorId: session.actorId,
+      orgId: session.orgId,
+      role: session.role,
+      transactions,
+      deletionRequests,
+      auditLogs,
+    });
+  } catch (err) {
+    res.status(503).json({ error: err instanceof Error ? err.message : 'Database unavailable.' });
+  }
+});
+
+app.post('/api/v1/account/deletion-request', async (req: Request, res: Response) => {
+  const session = resolveRequestSession(req);
+  if (!session) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const confirmText = typeof req.body?.confirmation === 'string' ? req.body.confirmation.trim().toUpperCase() : '';
+  if (confirmText !== 'DELETE MY ACCOUNT') {
+    res.status(400).json({ error: 'Explicit confirmation "DELETE MY ACCOUNT" is required.' });
+    return;
+  }
+  const reason =
+    typeof req.body?.reason === 'string' && req.body.reason.trim().length >= 5
+      ? req.body.reason.trim()
+      : 'User requested account deletion';
+  try {
+    const bundle = getDurablePersistenceBundle(session.mode);
+    const slaDays = Number(process.env.GDPR_DELETION_SLA_DAYS) || 30;
+    const record = await bundle.deletionStore.create({
+      actorId: session.actorId,
+      orgId: session.orgId,
+      reason,
+      slaDays,
+    });
+    recordServerAudit({
+      orgId: session.orgId,
+      actorId: session.actorId,
+      actorRole: session.role,
+      action: 'account:deletion_request',
+      resourceType: 'account',
+      resourceId: record.requestId,
+      outcome: session.mode === 'DEMO_MODE' ? 'simulated' : 'allowed',
+    });
+    res.status(201).json(record);
+  } catch (err) {
+    res.status(503).json({ error: err instanceof Error ? err.message : 'Database unavailable.' });
+  }
 });
 
 app.get('/api/v1/catalog/search', (req: Request, res: Response) => {
@@ -124,7 +220,7 @@ app.get('/api/v1/matching', (req: Request, res: Response) => {
 app.get('/api/v1/admin/audit', (req: Request, res: Response) => {
   const mode = getAppMode();
   const session = resolveRequestSession(req);
-  if (mode === 'CONNECTED_MODE') {
+  if (mode !== 'DEMO_MODE') {
     const authz = authorizeAction(session, 'audit:read');
     if (!authz.allowed) {
       res.status(authz.status).json({ error: authz.reason });
@@ -145,7 +241,7 @@ app.get('/api/v1/admin/audit', (req: Request, res: Response) => {
 app.post('/api/v1/orders', async (req: Request, res: Response) => {
   const session = resolveRequestSession(req);
   if (!session) {
-    res.status(401).json({ error: 'Authentication required in CONNECTED_MODE.' });
+    res.status(401).json({ error: 'Authentication required in CONNECTED_STAGING / PRODUCTION_MODE.' });
     return;
   }
 
@@ -227,6 +323,25 @@ app.post('/api/v1/orders', async (req: Request, res: Response) => {
     subOrders: priced.subOrders,
   };
 
+  try {
+    const bundle = getDurablePersistenceBundle(session.mode);
+    await bundle.transactionStore.save({
+      orderId,
+      orgId: session.orgId,
+      actorId: session.actorId,
+      catalogVersion: CATALOG_VERSION,
+      currency: priced.currency || 'VND',
+      totalGmvVnd: priced.totalGmvVnd || 0,
+      grandTotalVnd: priced.grandTotalVnd || 0,
+      requiresApproval: Boolean(priced.requiresApproval),
+      demoOnly: session.mode === 'DEMO_MODE',
+      payload: record,
+    });
+  } catch (err) {
+    res.status(503).json({ error: err instanceof Error ? err.message : 'Database unavailable.' });
+    return;
+  }
+
   await sharedIdempotencyStore.set(idempotencyKey, {
     orgId: session.orgId,
     fingerprint,
@@ -242,7 +357,7 @@ app.post('/api/v1/orders', async (req: Request, res: Response) => {
     action: 'order:create',
     resourceType: 'order',
     resourceId: orderId,
-    outcome: 'simulated',
+    outcome: session.mode === 'DEMO_MODE' ? 'simulated' : 'allowed',
     detail: `gmv=${priced.totalGmvVnd}`,
   });
 
@@ -273,6 +388,8 @@ app.all('/api/*', (req: Request, res: Response) => {
 });
 
 async function startServer() {
+  // Fail-fast in PRODUCTION_MODE when mandatory configuration is missing
+  const envCheck = assertStartupEnvironment();
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
@@ -291,7 +408,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BIZBOX server running on http://localhost:${PORT} (${getAppMode()})`);
+    console.log(`BIZBOX V12 server running on http://localhost:${PORT} (${envCheck.mode})`);
   });
 }
 

@@ -13,6 +13,7 @@ import {
   resolveRequestSession,
   sharedIdempotencyStore,
 } from '../_shared/security.js';
+import { getDurablePersistenceBundle } from '../_shared/durableStores.js';
 
 async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<Record<string, unknown>> {
   if (req.body && typeof req.body === 'object') return req.body as Record<string, unknown>;
@@ -43,7 +44,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   const session = resolveRequestSession(req);
   if (!session) {
     res.statusCode = 401;
-    res.end(JSON.stringify({ error: 'Authentication required in CONNECTED_MODE.' }));
+    res.end(JSON.stringify({ error: 'Authentication required in CONNECTED_STAGING / PRODUCTION_MODE.' }));
     return;
   }
 
@@ -140,6 +141,26 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     subOrders: priced.subOrders,
   };
 
+  try {
+    const bundle = getDurablePersistenceBundle(session.mode);
+    await bundle.transactionStore.save({
+      orderId,
+      orgId: session.orgId,
+      actorId: session.actorId,
+      catalogVersion: CATALOG_VERSION,
+      currency: priced.currency || 'VND',
+      totalGmvVnd: priced.totalGmvVnd || 0,
+      grandTotalVnd: priced.grandTotalVnd || 0,
+      requiresApproval: Boolean(priced.requiresApproval),
+      demoOnly: session.mode === 'DEMO_MODE',
+      payload: responsePayload,
+    });
+  } catch (err) {
+    res.statusCode = 503;
+    res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Database unavailable.' }));
+    return;
+  }
+
   await sharedIdempotencyStore.set(idempotencyKey, {
     orgId: session.orgId,
     fingerprint,
@@ -155,7 +176,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     action: 'order:create',
     resourceType: 'order',
     resourceId: orderId,
-    outcome: 'simulated',
+    outcome: session.mode === 'DEMO_MODE' ? 'simulated' : 'allowed',
     detail: `gmv=${priced.totalGmvVnd}`,
   });
 

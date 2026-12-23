@@ -1,3 +1,5 @@
+import { validateEnvironment } from './env.js';
+
 export const ECOSYSTEM_ADAPTERS_SERVER = [
   { id: 'nexo-erp', name: 'NEXO ERP', status: 'mock_adapter', liveReady: false, requiredEnv: 'NEXO_ERP_API_URL' },
   { id: 'vinaoffice', name: 'VinaOffice', status: 'mock_adapter', liveReady: false, requiredEnv: 'VINAOFFICE_API_URL' },
@@ -11,42 +13,41 @@ export const ECOSYSTEM_ADAPTERS_SERVER = [
 ];
 
 export function getHealthPayload() {
-  const mode = process.env.APP_MODE === 'CONNECTED_MODE' ? 'CONNECTED_MODE' : 'DEMO_MODE';
-  const dbConfigured = Boolean(process.env.DATABASE_URL || process.env.SUPABASE_URL);
+  const envCheck = validateEnvironment();
   const aiEnabled = (process.env.AI_ENABLED || 'false').toLowerCase() === 'true' && Boolean(process.env.GEMINI_API_KEY);
+  const version =
+    envCheck.mode === 'PRODUCTION_MODE'
+      ? '12.0.0'
+      : envCheck.mode === 'CONNECTED_STAGING'
+      ? '12.0.0-staging'
+      : '12.0.0-demo';
+
   return {
-    status: 'ok',
+    status: envCheck.mode === 'PRODUCTION_MODE' && !envCheck.valid ? 'misconfigured' : 'ok',
     service: 'BIZBOX API v1',
-    version: '11.0.0-demo',
-    mode,
+    version,
+    mode: envCheck.mode,
+    allowDemoFallback: envCheck.allowDemoFallback,
+    envValid: envCheck.valid,
     databaseConnected: false,
-    databaseConfigured: dbConfigured,
+    databaseConfigured: envCheck.databaseConfigured,
     timezone: 'Asia/Ho_Chi_Minh',
     currency: 'VND',
     aiLiveEnabled: aiEnabled,
     aiProvider: process.env.AI_PROVIDER || 'deterministic',
-    idempotencyStorage: dbConfigured ? 'postgres_ready_demo_fallback' : 'in_memory_demo_non_durable',
+    pricingSource: envCheck.mode === 'DEMO_MODE' ? 'canonical_seed_demo' : 'postgres_required',
+    idempotencyStorage: envCheck.mode === 'DEMO_MODE'
+      ? 'in_memory_demo_non_durable'
+      : 'postgres_required',
     securityControls: {
       rbacEnforcedInConnectedMode: true,
       tenantIsolationEnabled: true,
       rateLimiterActive: true,
       xlsxDependencyRemoved: true,
+      demoRoleSwitchBlockedOutsideDemo: true,
+      failFastProductionStartup: true,
     },
-    featureFlags: {
-      LIVE_PAYMENTS: false,
-      REAL_SETTLEMENT: false,
-      REAL_SUBSCRIPTIONS: false,
-      LIVE_INVOICING: false,
-      LIVE_ECOSYSTEM_SYNC: false,
-      REAL_CUSTOMER_DATA: false,
-      PUBLIC_COMMERCIAL_LISTINGS: false,
-      LIVE_BROKER_PAYOUTS: false,
-      LIVE_DONATIONS: false,
-      LIVE_FUND_DISBURSEMENTS: false,
-      LIVE_REWARD_REDEMPTION: false,
-      LIVE_EVENT_PAYMENTS: false,
-      PUBLIC_IMPACT_RANKINGS: false,
-    },
+    featureFlags: envCheck.featureFlags,
     timestamp: new Date().toISOString(),
   };
 }

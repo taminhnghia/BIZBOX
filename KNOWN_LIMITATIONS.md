@@ -1,8 +1,8 @@
-# BIZBOX 360 V11.0.0 — Known Limitations
+# BIZBOX 360 V12.0.0 — Known Limitations
 
-1. **DEMO_MODE Only (13 Flags Disabled)**: No live PostgreSQL/Supabase connection, payment gateway, donation collection, fund disbursement, reward redemption, event payment, public impact ranking, e-invoice issuer, or partner ERP sync is active in this build.
-2. **In-Memory Idempotency Cache**: `/api/v1/orders.ts` caches idempotency keys in memory (`Map`). On Vercel serverless deployments, cold starts or parallel instances do not share this cache.
-3. **Static Server Offer Registry**: `/api/_shared/catalogPricing.ts` mirrors the demo offers in `src/data/seed.ts`. Commercial production must serve both client reads and server pricing from the same PostgreSQL tables.
+1. **DEMO_MODE Default (13 Flags Disabled)**: No live PostgreSQL/Supabase connection, payment gateway, donation collection, fund disbursement, reward redemption, event payment, public impact ranking, e-invoice issuer, or partner ERP sync is active in this build. All 13 commercial flags remain locked `false` in `DEMO_MODE`.
+2. **In-Memory Demo Stores & Idempotency Cache**: In `DEMO_MODE`, `/api/v1/orders.ts` and `api/_shared/durableStores.ts` store idempotency keys, orders, and deletion requests in memory. In `CONNECTED_STAGING` / `PRODUCTION_MODE`, endpoints fail closed with `503` until `attachLiveDbExecutor()` is wired to a live PostgreSQL pool.
+3. **Static Server Offer Registry (Audited)**: `/api/_shared/catalogPricing.ts` mirrors demo offers in `src/data/seed.ts` and is continuously audited via `GET /api/v1/pricing/parity`. Outside `DEMO_MODE`, the pricing provider refuses to serve synthetic demo prices.
 4. **Client-Side Demo Persistence**: Marketplace (`bizbox_v3_*`), Ecosystem (`bizbox_v7_*`), and BIZBOX 360 (`bizbox_v9_360_state`, upgraded to `schemaVersion: 10`) state persist in browser `localStorage` and do not sync across devices. Bulk imports in Admin Data Studio (`/admin/data/import`) validate in-memory without writing to a live database.
 5. **Simulated Auth & Role Switching**: Unified Business Super ID (`src/lib/identity.ts`), role switching, workflow maker-checker checks, and Admin Control Tower operate client-side in `DEMO_MODE` and do not enforce server RBAC sessions yet.
 6. **9 Ecosystem Connectors Unverified**: All adapters in `src/lib/integrationGateway.ts` (`nexo-erp`, `vinaoffice`, `nestra`, `ntrip`, `nexo-one`, `roar-coffee`, `vietsource`, `viecai`, `socivi`) report `verifiedConnected: false` and `liveSyncEnabled: false`.

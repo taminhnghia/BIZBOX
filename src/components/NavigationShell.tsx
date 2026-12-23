@@ -204,6 +204,8 @@ export function AppHeader() {
         { label: 'Business Data Insights', path: '/insights' },
         { label: 'Thư viện Mẫu Hệ sinh thái (V10.1)', path: '/templates' },
         { label: 'Admin Data Studio (MD01–MD40)', path: '/admin/data' },
+        { label: 'Super ID & Onboarding (V12)', path: '/super-id' },
+        { label: 'Readiness & Parity (V12)', path: '/readiness' },
         { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
         { label: 'Admin Control Tower', path: '/admin' },
       ],
@@ -609,6 +611,8 @@ export function AppHeader() {
                     <p className="text-[11px] font-semibold text-[#667085]">Chuyển Workspace (1 nền tảng)</p>
                     <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                       {[
+                        { label: 'Super ID V12', path: '/super-id' },
+                        { label: 'Readiness V12', path: '/readiness' },
                         { label: 'Buyer Studio', path: '/buyer' },
                         { label: 'Seller Studio', path: '/seller' },
                         { label: 'Brand Center', path: '/brands' },
@@ -777,8 +781,10 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V11.0</p>
+                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V12.0</p>
                   {[
+                    { label: 'Super ID & Onboarding (V12)', path: '/super-id' },
+                    { label: 'Readiness & Parity (V12)', path: '/readiness' },
                     { label: 'Matching Hub & Landed Cost (V11)', path: '/matching' },
                     { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
                     { label: 'Industry Atlas (40 ngành)', path: '/industries' },
@@ -873,6 +879,8 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: 'Templates V10.1', path: '/templates' },
                 { id: 'home' as NavSection, label: 'Data Insights', path: '/insights' },
                 { id: 'home' as NavSection, label: 'Admin Data Studio', path: '/admin/data' },
+                { id: 'home' as NavSection, label: 'Super ID V12', path: '/super-id' },
+                { id: 'home' as NavSection, label: 'Readiness V12', path: '/readiness' },
                 { id: 'home' as NavSection, label: 'Matching Hub V11', path: '/matching' },
                 { id: 'home' as NavSection, label: 'Governance V11', path: '/governance' },
                 { id: 'home' as NavSection, label: 'Admin', path: '/admin' },

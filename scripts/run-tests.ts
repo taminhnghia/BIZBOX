@@ -122,6 +122,26 @@ import {
   signSessionToken,
   verifySessionToken,
 } from '../api/_shared/security.ts';
+import {
+  assertStartupEnvironment,
+  COMMERCIAL_FEATURE_FLAG_KEYS,
+  validateEnvironment,
+} from '../api/_shared/env.ts';
+import {
+  auditCatalogPricingParity,
+  getCanonicalPricingProvider,
+} from '../api/_shared/canonicalPricing.ts';
+import { getDurablePersistenceBundle } from '../api/_shared/durableStores.ts';
+import {
+  acceptOrgInvitation,
+  approveOrgMembership,
+  buildPermissionBoundary,
+  computeSuperProfileCompleteness,
+  createOrgInvitation,
+  INITIAL_DEMO_MEMBERSHIPS,
+  ONBOARDING_ACCOUNT_TYPES,
+  validateAccountDeletionConfirmation,
+} from '../src/lib/superIdEngine.ts';
 import { SEED_BRANDS, SEED_SELLERS } from '../src/data/seed.ts';
 import type { CanonicalProduct, ServiceOffering } from '../src/data/types.ts';
 import fs from 'node:fs';
@@ -1176,6 +1196,112 @@ test('Router parses V11.0 /matching and /governance routes', () => {
   assert.equal(parseRoute('/governance').name, 'governance');
 });
 
+// 11. BIZBOX 360 V12.0 Production Foundation & Business Super ID Checks
+test('V12.0 validateEnvironment locks all 13 flags false in DEMO_MODE and warns on CONNECTED_STAGING', () => {
+  assert.equal(COMMERCIAL_FEATURE_FLAG_KEYS.length, 13);
+  const demo = validateEnvironment({ APP_MODE: 'DEMO_MODE', FEATURE_LIVE_PAYMENTS: 'true' });
+  assert.equal(demo.mode, 'DEMO_MODE');
+  assert.equal(demo.valid, true);
+  assert.equal(demo.allowDemoFallback, true);
+  assert.equal(demo.featureFlags.LIVE_PAYMENTS, false);
+
+  const staging = validateEnvironment({ APP_MODE: 'CONNECTED_MODE' });
+  assert.equal(staging.mode, 'CONNECTED_STAGING');
+  assert.equal(staging.valid, false);
+  assert.equal(staging.allowDemoFallback, false);
+  assert.ok(staging.warnings.some((w) => w.includes('deprecated')));
+});
+
+test('V12.0 assertStartupEnvironment blocks unsafe PRODUCTION_MODE and passes valid config', () => {
+  assert.throws(() => assertStartupEnvironment({ APP_MODE: 'PRODUCTION_MODE' }));
+  assert.throws(() =>
+    assertStartupEnvironment({
+      APP_MODE: 'PRODUCTION_MODE',
+      DATABASE_URL: 'postgres://user:pass@host/db',
+      SESSION_SIGNING_KEY: 'a'.repeat(32),
+      APP_URL: 'http://insecure.example.com',
+    })
+  );
+  assert.throws(() =>
+    assertStartupEnvironment({
+      APP_MODE: 'PRODUCTION_MODE',
+      DATABASE_URL: 'postgres://user:pass@host/db',
+      SESSION_SIGNING_KEY: 'a'.repeat(32),
+      APP_URL: 'https://bizbox.example.com',
+      FEATURE_ALLOW_DEMO_FALLBACK: 'true',
+    })
+  );
+  const validProd = assertStartupEnvironment({
+    APP_MODE: 'PRODUCTION_MODE',
+    DATABASE_URL: 'postgres://user:pass@host/db',
+    SESSION_SIGNING_KEY: 's'.repeat(40),
+    APP_URL: 'https://bizbox.example.com',
+  });
+  assert.equal(validProd.valid, true);
+  assert.equal(validProd.allowDemoFallback, false);
+});
+
+test('V12.0 auditCatalogPricingParity inspects all seed offers against server registry', () => {
+  const report = auditCatalogPricingParity();
+  assert.ok(report.totalSeedOffers > 0);
+  assert.ok(report.totalServerOffers > 0);
+  assert.equal(report.inSync, report.driftCount === 0);
+});
+
+test('V12.0 superIdEngine covers 11 account types in 4 locales, Maker-Checker, invitations, and permission boundary', () => {
+  assert.equal(ONBOARDING_ACCOUNT_TYPES.length, 11);
+  for (const t of ONBOARDING_ACCOUNT_TYPES) {
+    assert.ok(t.labels.vi && t.labels.en && t.labels.zh && t.labels.ja, `Missing locale label for ${t.id}`);
+  }
+
+  const partial = computeSuperProfileCompleteness({
+    accountType: 'business_buyer',
+    displayName: 'Test User',
+    email: 'test@example.com',
+    phone: '',
+    orgName: 'Demo Co',
+    taxCode: '',
+    province: 'TP.HCM',
+    department: '',
+    primaryIndustry: '',
+    factoryAddress: '',
+    monthlyBudgetVnd: '',
+    authorizationDocRef: '',
+  });
+  assert.equal(partial.eligibleForReview, false);
+  assert.ok(partial.missingFields.includes('taxCode'));
+
+  const pendingAdmin = INITIAL_DEMO_MEMBERSHIPS.find((m) => m.role === 'org_admin' && m.status === 'pending_approval')!;
+  assert.equal(approveOrgMembership(pendingAdmin, pendingAdmin.requestedBy).ok, false);
+  assert.equal(approveOrgMembership(pendingAdmin, 'independent-checker').ok, true);
+
+  const inv = createOrgInvitation({
+    id: 'INV-T1',
+    orgId: 'org-1',
+    orgName: 'Org 1',
+    inviteeEmail: 'NewUser@Example.com',
+    role: 'buyer_member',
+    createdBy: 'owner-1',
+    nowMs: 1_000_000,
+    ttlHours: 1,
+  });
+  assert.equal(acceptOrgInvitation(inv, 'wrong@example.com', 1_001_000).ok, false);
+  assert.equal(acceptOrgInvitation(inv, 'newuser@example.com', 1_000_000 + 2 * 3600 * 1000).ok, false);
+  const accepted = acceptOrgInvitation(inv, 'newuser@example.com', 1_001_000);
+  assert.equal(accepted.ok, true);
+  assert.equal(acceptOrgInvitation(accepted.invitation!, 'newuser@example.com', 1_002_000).ok, false);
+
+  const boundary = buildPermissionBoundary('super_admin', 'DEMO_MODE');
+  assert.equal(boundary.grantsServerAccess, false);
+  assert.equal(validateAccountDeletionConfirmation('delete').valid, false);
+  assert.equal(validateAccountDeletionConfirmation('DELETE MY ACCOUNT').valid, true);
+});
+
+test('V12.0 Router parses /super-id and /readiness routes', () => {
+  assert.equal(parseRoute('/super-id').name, 'super_id');
+  assert.equal(parseRoute('/readiness').name, 'readiness');
+});
+
 async function runAsyncTests() {
   await testAsync('V11.0 parseSpreadsheetFile rejects .xlsx uploads with migration guidance', async () => {
     const fakeFile = new File(['dummy'], 'legacy.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -1195,6 +1321,23 @@ async function runAsyncTests() {
     const beta = await store.get('k-1', 'org-beta');
     assert.ok(alpha && alpha.payload.orderId === 'ORD-A');
     assert.equal(beta, null);
+  });
+
+  await testAsync('V12.0 pricing provider and durable stores fail closed outside DEMO_MODE', async () => {
+    const prodPricing = getCanonicalPricingProvider('PRODUCTION_MODE');
+    await assert.rejects(() => prodPricing.getOfferById('off-e9-1'), /PRICING_SOURCE_UNAVAILABLE/);
+
+    const prodBundle = getDurablePersistenceBundle('PRODUCTION_MODE');
+    assert.equal(prodBundle.durability, 'postgres_durable');
+    await assert.rejects(
+      () =>
+        prodBundle.deletionStore.create({
+          actorId: 'u1',
+          orgId: 'o1',
+          reason: 'Testing fail-closed store',
+        }),
+      /DATABASE_UNAVAILABLE/
+    );
   });
 
   console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);
