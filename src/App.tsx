@@ -222,6 +222,15 @@ const SuperIdOnboardingView = lazy(() =>
 const ReadinessConsoleView = lazy(() =>
   import('./modules/ReadinessConsoleView').then((m) => ({ default: m.ReadinessConsoleView }))
 );
+const B2BCommerceView = lazy(() =>
+  import('./modules/B2BCommerceView').then((m) => ({ default: m.B2BCommerceView }))
+);
+const DataAcquisitionView = lazy(() =>
+  import('./modules/DataAcquisitionView').then((m) => ({ default: m.DataAcquisitionView }))
+);
+const NetworkGrowthView = lazy(() =>
+  import('./modules/NetworkGrowthView').then((m) => ({ default: m.NetworkGrowthView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -542,6 +551,12 @@ function WorkspaceShell() {
         return <SuperIdOnboardingView />;
       case 'readiness':
         return <ReadinessConsoleView />;
+      case 'commerce':
+        return <B2BCommerceView />;
+      case 'data_acquisition':
+        return <DataAcquisitionView />;
+      case 'network_growth':
+        return <NetworkGrowthView />;
       case 'not_found':
       default:
         return <NotFoundView />;

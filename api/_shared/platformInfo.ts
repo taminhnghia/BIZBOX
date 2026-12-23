@@ -17,10 +17,10 @@ export function getHealthPayload() {
   const aiEnabled = (process.env.AI_ENABLED || 'false').toLowerCase() === 'true' && Boolean(process.env.GEMINI_API_KEY);
   const version =
     envCheck.mode === 'PRODUCTION_MODE'
-      ? '12.0.0'
+      ? '12.1.0'
       : envCheck.mode === 'CONNECTED_STAGING'
-      ? '12.0.0-staging'
-      : '12.0.0-demo';
+      ? '12.1.0-staging'
+      : '12.1.0-demo';
 
   return {
     status: envCheck.mode === 'PRODUCTION_MODE' && !envCheck.valid ? 'misconfigured' : 'ok',

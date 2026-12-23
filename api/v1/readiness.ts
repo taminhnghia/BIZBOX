@@ -25,7 +25,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '12.0.0',
+      version: '12.1.0',
       mode: envCheck.mode,
       envValid: envCheck.valid,
       allowDemoFallback: envCheck.allowDemoFallback,

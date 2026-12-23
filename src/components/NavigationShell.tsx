@@ -142,6 +142,7 @@ export function AppHeader() {
       label: '3. Trade',
       path: '/trade',
       items: [
+        { label: 'B2B Commerce Engine (12 bước · V12.1)', path: '/commerce' },
         { label: 'Trade Center (17 loại cơ hội)', path: '/trade' },
         { label: 'RFQ & Mời thầu', path: '/rfq' },
         { label: 'Sàn nhu cầu (Demand)', path: '/demand' },
@@ -157,6 +158,7 @@ export function AppHeader() {
       label: '4. Network',
       path: '/network',
       items: [
+        { label: 'Network Growth Engine (8 chiều · V12.1)', path: '/network-growth' },
         { label: 'Business Network & Danh thiếp số', path: '/network' },
         { label: 'CLB Doanh nhân (Clubs)', path: '/clubs' },
         { label: '20 Contact Spheres (CS001–CS020)', path: '/contact-spheres' },
@@ -203,9 +205,10 @@ export function AppHeader() {
         { label: 'Gói & Quyền lợi (Entitlements)', path: '/entitlements' },
         { label: 'Business Data Insights', path: '/insights' },
         { label: 'Thư viện Mẫu Hệ sinh thái (V10.1)', path: '/templates' },
+        { label: 'Data Acquisition Console (V12.1)', path: '/data-acquisition' },
         { label: 'Admin Data Studio (MD01–MD40)', path: '/admin/data' },
         { label: 'Super ID & Onboarding (V12)', path: '/super-id' },
-        { label: 'Readiness & Parity (V12)', path: '/readiness' },
+        { label: 'Readiness & Parity (V12.1)', path: '/readiness' },
         { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
         { label: 'Admin Control Tower', path: '/admin' },
       ],
@@ -611,8 +614,11 @@ export function AppHeader() {
                     <p className="text-[11px] font-semibold text-[#667085]">Chuyển Workspace (1 nền tảng)</p>
                     <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                       {[
+                        { label: 'B2B Commerce', path: '/commerce' },
+                        { label: 'Network Growth', path: '/network-growth' },
+                        { label: 'Data Acquisition', path: '/data-acquisition' },
                         { label: 'Super ID V12', path: '/super-id' },
-                        { label: 'Readiness V12', path: '/readiness' },
+                        { label: 'Readiness V12.1', path: '/readiness' },
                         { label: 'Buyer Studio', path: '/buyer' },
                         { label: 'Seller Studio', path: '/seller' },
                         { label: 'Brand Center', path: '/brands' },
@@ -781,10 +787,13 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V12.0</p>
+                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V12.1</p>
                   {[
+                    { label: 'B2B Commerce Engine (V12.1)', path: '/commerce' },
+                    { label: 'Data Acquisition Console (V12.1)', path: '/data-acquisition' },
+                    { label: 'Network Growth Engine (V12.1)', path: '/network-growth' },
                     { label: 'Super ID & Onboarding (V12)', path: '/super-id' },
-                    { label: 'Readiness & Parity (V12)', path: '/readiness' },
+                    { label: 'Readiness & Parity (V12.1)', path: '/readiness' },
                     { label: 'Matching Hub & Landed Cost (V11)', path: '/matching' },
                     { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
                     { label: 'Industry Atlas (40 ngành)', path: '/industries' },
@@ -878,9 +887,12 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: 'Geography VN', path: '/geography' },
                 { id: 'home' as NavSection, label: 'Templates V10.1', path: '/templates' },
                 { id: 'home' as NavSection, label: 'Data Insights', path: '/insights' },
+                { id: 'home' as NavSection, label: 'B2B Commerce V12.1', path: '/commerce' },
+                { id: 'home' as NavSection, label: 'Data Acquisition V12.1', path: '/data-acquisition' },
+                { id: 'home' as NavSection, label: 'Network Growth V12.1', path: '/network-growth' },
                 { id: 'home' as NavSection, label: 'Admin Data Studio', path: '/admin/data' },
                 { id: 'home' as NavSection, label: 'Super ID V12', path: '/super-id' },
-                { id: 'home' as NavSection, label: 'Readiness V12', path: '/readiness' },
+                { id: 'home' as NavSection, label: 'Readiness V12.1', path: '/readiness' },
                 { id: 'home' as NavSection, label: 'Matching Hub V11', path: '/matching' },
                 { id: 'home' as NavSection, label: 'Governance V11', path: '/governance' },
                 { id: 'home' as NavSection, label: 'Admin', path: '/admin' },

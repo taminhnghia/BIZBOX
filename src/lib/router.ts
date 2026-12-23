@@ -136,6 +136,9 @@ export type RouteName =
   | 'governance'
   | 'super_id'
   | 'readiness'
+  | 'commerce'
+  | 'data_acquisition'
+  | 'network_growth'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -256,6 +259,9 @@ export function parseRoute(pathname: string): ParsedRoute {
       governance: 'governance',
       'super-id': 'super_id',
       readiness: 'readiness',
+      commerce: 'commerce',
+      'data-acquisition': 'data_acquisition',
+      'network-growth': 'network_growth',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -340,12 +346,27 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V12.0';
+  const base = 'BIZBOX 360 V12.1';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
       description: 'Hệ sinh thái Danh bạ doanh nghiệp, Command Center, Inbox, Trust, Rewards, Fund, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+    },
+    commerce: {
+      title: `B2B Commerce Engine (12 bước & Landed Cost) | ${base}`,
+      description: 'Quy trình thu mua & bán hàng B2B 12 bước hợp nhất: RFQ công khai/kín, 8 nhóm nhà cung cấp, báo giá phiên bản, so sánh Landed Cost và phê duyệt Maker-Checker (DEMO).',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'B2B Commerce', path: '/commerce' }],
+    },
+    data_acquisition: {
+      title: `Data Acquisition Console (Universe 2.0) | ${base}`,
+      description: 'Quản trị nguồn dữ liệu MD01–MD40, độ phủ 27 ngành trọng tâm, kiểm tra trùng lặp, hàng đợi duyệt Maker-Checker và báo cáo trung thực mục tiêu vs thực tế.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Data Acquisition', path: '/data-acquisition' }],
+    },
+    network_growth: {
+      title: `Business Network Growth Engine | ${base}`,
+      description: 'Kết nối doanh nghiệp 8 chiều, vòng đời giới thiệu không MLM có kiểm soát đồng thuận, gợi ý đối tác có giải thích và 8 bảng điều khiển mạng lưới.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Network Growth', path: '/network-growth' }],
     },
     super_id: {
       title: `Business Super ID & Unified Onboarding | ${base}`,

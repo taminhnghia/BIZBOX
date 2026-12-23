@@ -133,6 +133,32 @@ import {
 } from '../api/_shared/canonicalPricing.ts';
 import { getDurablePersistenceBundle } from '../api/_shared/durableStores.ts';
 import {
+  B2B_STAGE_LABELS,
+  B2B_WORKFLOW_STAGES,
+  buildInitialDemoCommerceState,
+  compareQuotationsByLandedCost,
+  listRfqsForOrg,
+  submitQuotationVersion,
+  SUPPLIER_CLASSIFICATION_LABELS,
+  SUPPLIER_CLASSIFICATIONS,
+  transitionB2BStage,
+} from '../src/lib/b2bCommerceEngine.ts';
+import {
+  buildDataUniverseV2Snapshot,
+  detectQueueDuplicates,
+  INITIAL_ACQUISITION_QUEUE,
+  validateRealWorldRecord,
+} from '../src/lib/dataUniverseV2Engine.ts';
+import {
+  buildNetworkDashboardsSnapshot,
+  detectDuplicateNetworkReferral,
+  NETWORK_GROUP_DIMENSIONS,
+  NETWORK_GROUP_LABELS,
+  recommendNetworkPartners,
+  REFERRAL_LIFECYCLE_STAGES,
+  transitionReferralStage,
+} from '../src/lib/networkGrowthEngine.ts';
+import {
   acceptOrgInvitation,
   approveOrgMembership,
   buildPermissionBoundary,
@@ -1300,6 +1326,223 @@ test('V12.0 superIdEngine covers 11 account types in 4 locales, Maker-Checker, i
 test('V12.0 Router parses /super-id and /readiness routes', () => {
   assert.equal(parseRoute('/super-id').name, 'super_id');
   assert.equal(parseRoute('/readiness').name, 'readiness');
+});
+
+// 12. BIZBOX 360 V12.1 B2B Commerce, Data Universe 2.0 & Network Growth Checks
+test('V12.1 B2B Commerce 12-stage workflow enforces Maker-Checker and settlement evidence', () => {
+  assert.equal(B2B_WORKFLOW_STAGES.length, 12);
+  assert.equal(SUPPLIER_CLASSIFICATIONS.length, 8);
+  for (const s of B2B_WORKFLOW_STAGES) {
+    assert.ok(B2B_STAGE_LABELS[s].vi && B2B_STAGE_LABELS[s].en && B2B_STAGE_LABELS[s].zh && B2B_STAGE_LABELS[s].ja);
+  }
+  for (const c of SUPPLIER_CLASSIFICATIONS) {
+    assert.ok(
+      SUPPLIER_CLASSIFICATION_LABELS[c].vi &&
+        SUPPLIER_CLASSIFICATION_LABELS[c].en &&
+        SUPPLIER_CLASSIFICATION_LABELS[c].zh &&
+        SUPPLIER_CLASSIFICATION_LABELS[c].ja
+    );
+  }
+
+  const state = buildInitialDemoCommerceState('org-alpha');
+  const rfq = state.rfqs[0];
+
+  // Illegal jump blocked
+  assert.equal(transitionB2BStage({ rfq, to: 'review', actorId: 'checker' }).ok, false);
+
+  // Move comparison -> approval -> purchase_order
+  const toApproval = transitionB2BStage({ rfq, to: 'approval', actorId: 'usr-demo-buyer' });
+  assert.equal(toApproval.ok, true);
+
+  // Maker cannot self-approve PO above threshold
+  const selfPo = transitionB2BStage({
+    rfq: toApproval.rfq!,
+    to: 'purchase_order',
+    actorId: rfq.createdBy,
+    totalValueVnd: rfq.approvalThresholdVnd + 1_000_000,
+  });
+  assert.equal(selfPo.ok, false);
+
+  // Independent checker succeeds
+  const checkedPo = transitionB2BStage({
+    rfq: toApproval.rfq!,
+    to: 'purchase_order',
+    actorId: 'usr-independent-checker',
+    totalValueVnd: rfq.approvalThresholdVnd + 1_000_000,
+  });
+  assert.equal(checkedPo.ok, true);
+
+  const delivered = transitionB2BStage({ rfq: checkedPo.rfq!, to: 'delivery', actorId: 'supplier-1' });
+  assert.equal(delivered.ok, true);
+  const accepted = transitionB2BStage({ rfq: delivered.rfq!, to: 'acceptance', actorId: 'usr-demo-buyer' });
+  assert.equal(accepted.ok, true);
+
+  // Settlement blocked without evidenceRef
+  assert.equal(transitionB2BStage({ rfq: accepted.rfq!, to: 'settlement', actorId: 'finance-1' }).ok, false);
+  const settled = transitionB2BStage({
+    rfq: accepted.rfq!,
+    to: 'settlement',
+    actorId: 'finance-1',
+    evidenceRef: 'BBGN-DEMO-01',
+  });
+  assert.equal(settled.ok, true);
+  assert.equal(transitionB2BStage({ rfq: settled.rfq!, to: 'review', actorId: 'usr-demo-buyer' }).ok, true);
+});
+
+test('V12.1 Quotation versioning, landed cost comparison & canonical pricing consistency', () => {
+  const state = buildInitialDemoCommerceState('org-alpha');
+  const q0 = state.quotations[0];
+
+  // Canonical seed pricing consistency
+  const parity = auditCatalogPricingParity();
+  assert.equal(parity.driftCount, 0);
+  assert.equal(q0.unitPriceVnd, SEED_PRODUCTS[0].offers[0].unitPriceVnd);
+
+  // Submitting v2 supersedes v1
+  const res = submitQuotationVersion(state.quotations, {
+    rfqId: q0.rfqId,
+    orgId: q0.orgId,
+    supplierId: q0.supplierId,
+    supplierName: q0.supplierName,
+    supplierClass: q0.supplierClass,
+    pricingChannel: 'manufacturer',
+    unitPriceVnd: Math.max(100_000, q0.unitPriceVnd - 200_000),
+    moq: 10,
+    quantity: 12,
+    deliveryFeeVnd: q0.deliveryFeeVnd,
+    vatRatePct: 8,
+    discountPct: 5,
+    leadTimeDays: 4,
+    warrantyMonths: q0.warrantyMonths,
+    sampleAvailable: true,
+    sampleFeeVnd: 0,
+    notes: 'Updated v2 test quote',
+    isDemo: true,
+  });
+  assert.equal(res.created.version, 2);
+  const oldV1 = res.updatedList.find((x) => x.id === q0.id);
+  assert.equal(oldV1?.status, 'superseded');
+
+  // Comparison excludes superseded quotes
+  const compared = compareQuotationsByLandedCost(res.updatedList);
+  assert.equal(compared.length, 2);
+  assert.ok(compared[0].totalLandedCostVnd > 0);
+  assert.ok(compared[0].weightedScore >= compared[1].weightedScore);
+});
+
+test('V12.1 Tenant isolation scopes private and buyer RFQs by orgId', () => {
+  const base = buildInitialDemoCommerceState('org-alpha').rfqs[0];
+  const privateAlpha = { ...base, id: 'RFQ-PRIV-A', orgId: 'org-alpha', visibility: 'private' as const, invitedSupplierIds: ['sup-invited'] };
+  const all = [base, privateAlpha];
+
+  assert.equal(listRfqsForOrg(all, 'org-beta', 'buyer').length, 0);
+  assert.equal(listRfqsForOrg(all, 'org-alpha', 'buyer').length, 2);
+  assert.equal(listRfqsForOrg(all, 'sup-other', 'supplier').length, 1); // only public
+  assert.equal(listRfqsForOrg(all, 'sup-invited', 'supplier').length, 2); // public + invited private
+  assert.equal(listRfqsForOrg(all, 'org-any', 'admin').length, 2);
+});
+
+test('V12.1 Data Universe 2.0 provenance validation, duplicate detection, 27 industries & ROAR status', () => {
+  const bad = validateRealWorldRecord({
+    id: 'REC-1',
+    domainId: 'MD04',
+    name: '=SUM(A1:A2)',
+    sourceRef: '',
+    verificationStatus: 'VERIFIED',
+    dataOwner: 'ops',
+    lastVerifiedDate: '',
+    qualityStatus: 'needs_review',
+    publicationPermission: 'public_with_attribution',
+    hasImage: true,
+    imageRights: '',
+    submittedBy: 'maker-1',
+    reviewerId: 'maker-1',
+  });
+  assert.equal(bad.valid, false);
+  assert.ok(bad.errors.some((e) => e.includes('sourceRef')));
+  assert.ok(bad.errors.some((e) => e.includes('imageRights')));
+  assert.ok(bad.errors.some((e) => e.includes('tự duyệt')));
+  assert.ok(bad.sanitizedName.startsWith("'="));
+
+  const dups = detectQueueDuplicates([
+    INITIAL_ACQUISITION_QUEUE[0],
+    { ...INITIAL_ACQUISITION_QUEUE[0], id: 'ACQ-ROAR-DUP' },
+  ]);
+  assert.ok(dups.length >= 1);
+
+  const snap = buildDataUniverseV2Snapshot();
+  assert.equal(snap.priorityIndustriesCount, 27);
+  assert.equal(snap.roarCoffeeStatus, 'PENDING_VERIFICATION');
+  assert.equal(snap.productCoverage.canonicalProductsTarget, 3000);
+  assert.equal(snap.productCoverage.servicesTarget, 500);
+  assert.equal(snap.productCoverage.companiesTarget, 500);
+});
+
+test('V12.1 Network Growth 8 dimensions, non-MLM referral lifecycle, consent gate & explainable matching', () => {
+  assert.equal(NETWORK_GROUP_DIMENSIONS.length, 8);
+  assert.equal(REFERRAL_LIFECYCLE_STAGES.length, 9);
+  for (const dim of NETWORK_GROUP_DIMENSIONS) {
+    assert.ok(
+      NETWORK_GROUP_LABELS[dim].vi &&
+        NETWORK_GROUP_LABELS[dim].en &&
+        NETWORK_GROUP_LABELS[dim].zh &&
+        NETWORK_GROUP_LABELS[dim].ja
+    );
+  }
+
+  const dash = buildNetworkDashboardsSnapshot('org-alpha');
+  const ref = dash.initialReferrals[0];
+  assert.equal(ref.isMlmAllowed, false);
+  assert.equal(ref.autoRewardEnabled, false);
+
+  // Accept without consent blocked
+  const noConsentRef = { ...ref, stage: 'consent_obtained' as const, consentObtained: false };
+  assert.equal(transitionReferralStage({ referral: noConsentRef, to: 'accepted' }).ok, false);
+
+  const accepted = transitionReferralStage({ referral: ref, to: 'accepted' });
+  assert.equal(accepted.ok, true);
+  assert.equal(transitionReferralStage({ referral: accepted.referral!, to: 'meeting_scheduled' }).ok, false);
+  const scheduled = transitionReferralStage({
+    referral: accepted.referral!,
+    to: 'meeting_scheduled',
+    meetingDate: '2027-02-01',
+  });
+  assert.equal(scheduled.ok, true);
+  const opp = transitionReferralStage({ referral: scheduled.referral!, to: 'opportunity_created' });
+  const neg = transitionReferralStage({ referral: opp.referral!, to: 'negotiation' });
+  const won = transitionReferralStage({ referral: neg.referral!, to: 'outcome_won' });
+  assert.equal(transitionReferralStage({ referral: won.referral!, to: 'verified_contribution' }).ok, false);
+  assert.equal(
+    transitionReferralStage({
+      referral: won.referral!,
+      to: 'verified_contribution',
+      evidenceRef: 'HD-VERIFIED-01',
+    }).ok,
+    true
+  );
+
+  // Duplicate detection
+  assert.ok(
+    detectDuplicateNetworkReferral(dash.initialReferrals, {
+      toCompanyId: ref.toCompanyId,
+      prospectLabel: ref.prospectLabel,
+    })
+  );
+
+  // Explainable partner matching returns explicit factors and never fabricates trust scores
+  const recs = recommendNetworkPartners({ query: 'noi that', preferredCity: 'TP.HCM', limit: 5 });
+  assert.ok(recs.length > 0);
+  assert.ok(recs[0].factors.length > 0);
+  assert.ok(recs[0].factors.every((f) => f.reason.length > 0));
+  for (const r of recs) {
+    assert.ok(r.trustScore === null || (typeof r.trustScore === 'number' && Number.isFinite(r.trustScore)));
+  }
+});
+
+test('V12.1 Router parses /commerce, /data-acquisition, and /network-growth routes', () => {
+  assert.equal(parseRoute('/commerce').name, 'commerce');
+  assert.equal(parseRoute('/data-acquisition').name, 'data_acquisition');
+  assert.equal(parseRoute('/network-growth').name, 'network_growth');
 });
 
 async function runAsyncTests() {

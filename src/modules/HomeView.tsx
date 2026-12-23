@@ -647,50 +647,80 @@ export function HomeView() {
           </div>
         </section>
 
-        {/* 5c. V12.0 Business Growth, Super ID Onboarding & Readiness Console */}
-        <section className="bg-white border border-[#155EEF]/30 rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-1.5 max-w-2xl">
-            <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              BIZBOX 360 V12.0 · Production Foundation & Business Super ID
-            </p>
-            <h2 className="text-xl font-bold text-[#101828]">
-              Một định danh doanh nghiệp thống nhất & nền tảng sẵn sàng vận hành
-            </h2>
-            <p className="text-xs text-[#475467] leading-relaxed">
-              Đăng ký thống nhất cho 11 loại tài khoản với phê duyệt Maker-Checker, xuất/xóa dữ liệu tự phục vụ, kiểm tra môi trường DEMO_MODE / CONNECTED_STAGING / PRODUCTION_MODE và đối soát giá gốc giữa giao diện với máy chủ.
-            </p>
+        {/* 5c. V12.1 B2B Commerce, Data Universe 2.0 & Network Growth Engine */}
+        <section className="bg-white border border-[#155EEF]/30 rounded-lg p-6 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                BIZBOX 360 V12.1 · Commerce, Data Universe 2.0 & Network Growth
+              </p>
+              <h2 className="text-xl font-bold text-[#101828]">
+                6 hành động trọng tâm cho doanh nghiệp trên một nền tảng
+              </h2>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                Luồng thu mua B2B 12 bước (RFQ, báo giá phiên bản, so sánh Landed Cost), bảng điều khiển thu thập dữ liệu MD01–MD40 minh bạch nguồn gốc và kết nối mạng lưới 8 chiều không MLM (DEMO_MODE).
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/commerce')}
+                className="h-9 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                B2B Commerce
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/network-growth')}
+                className="h-9 px-3.5 bg-[#FF7500] text-white text-xs font-semibold rounded-md hover:bg-[#E06600] cursor-pointer"
+              >
+                Network Growth
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/data-acquisition')}
+                className="h-9 px-3.5 bg-[#101828] text-white text-xs font-semibold rounded-md hover:bg-[#1D2939] cursor-pointer"
+              >
+                Data Acquisition
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/super-id')}
+                className="h-9 px-3 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
+              >
+                Super ID
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/readiness')}
+                className="h-9 px-3 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
+              >
+                Readiness
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate('/super-id')}
-              className="h-10 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              Mở Super ID
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/readiness')}
-              className="h-10 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md hover:bg-[#1D2939] cursor-pointer"
-            >
-              Readiness Console
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/matching')}
-              className="h-10 px-4 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
-            >
-              Matching Hub
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/governance')}
-              className="h-10 px-4 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
-            >
-              Quản trị & Bảo mật
-            </button>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[
+              { label: '1. Tìm sản phẩm', desc: 'So sánh giá sỉ, đại lý, nhà máy và chính hãng.', path: '/shopping' },
+              { label: '2. Tìm nhà cung cấp', desc: '8 phân loại nhà cung cấp và đối soát năng lực.', path: '/commerce' },
+              { label: '3. Gửi yêu cầu kinh doanh', desc: 'One Request tách hạng mục & RFQ công khai/kín.', path: '/one-request' },
+              { label: '4. Tìm đối tác kinh doanh', desc: 'Gợi ý đối tác có giải thích lý do & không MLM.', path: '/network-growth' },
+              { label: '5. Khám phá cơ hội giao thương', desc: '17 loại cơ hội Trade, phân phối và liên kết ngành.', path: '/trade' },
+              { label: '6. Quản lý doanh nghiệp', desc: 'Super ID, Command Center, Data Console & Readiness.', path: '/command-center' },
+            ].map((act) => (
+              <button
+                key={act.path}
+                type="button"
+                onClick={() => navigate(act.path)}
+                className="text-left p-3.5 rounded-md border border-[#E4E7EC] bg-[#F5F7FA] hover:border-[#155EEF] hover:bg-white transition-colors cursor-pointer"
+              >
+                <p className="text-xs font-bold text-[#101828]">{act.label}</p>
+                <p className="text-[11px] text-[#475467] mt-1 leading-snug">{act.desc}</p>
+              </button>
+            ))}
           </div>
         </section>
 

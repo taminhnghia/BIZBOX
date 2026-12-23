@@ -1,5 +1,12 @@
 # Changelog
 
+## V12.1.0 (BIZBOX 360 — Business Commerce, Data Universe 2.0 & Network Growth Engine, Phases 196–210)
+- Bumped package version to `bizbox-platform@12.1.0` and API health version to `12.1.0-demo` (all 13 commercial feature flags remain `false`).
+- Implemented B2B Commerce Engine (`src/lib/b2bCommerceEngine.ts`, `B2BCommerceView.tsx` at `/commerce`, `GET /api/v1/commerce/overview`): 12-stage procurement workflow, 8 supplier classifications (`vi`/`en`/`zh`/`ja`), public/private RFQ, quotation versioning, Landed Cost comparison, MOQ/channel tiers, Maker-Checker PO approval, settlement evidence gate, tenant-scoped `listRfqsForOrg`, disputes & activity history.
+- Implemented Data Universe 2.0 Acquisition Console (`src/lib/dataUniverseV2Engine.ts`, `DataAcquisitionView.tsx` at `/data-acquisition`, `GET /api/v1/data/acquisition`): extends `MD01–MD40`, maps 27 priority industries onto `IND01–IND40`, enforces provenance/`imageRights`/Maker-Checker `VERIFIED` checks, duplicate detection, CSV formula neutralization, honest target vs actual tracking, and preserves `ROAR Coffee Roastery` as `PENDING_VERIFICATION`.
+- Implemented Business Network Growth Engine (`src/lib/networkGrowthEngine.ts`, `NetworkGrowthView.tsx` at `/network-growth`, `GET /api/v1/network/recommendations`): 8 networking dimensions (`vi`/`en`/`zh`/`ja`), 9-stage non-MLM referral lifecycle with consent gate & duplicate detection, 7-factor explainable partner matching reusing `SEED_TRUST_RECORDS` (`null` when insufficient evidence), and 8 networking dashboards.
+- Upgraded `HomeView.tsx` spotlight with 6 primary actions, updated `NavigationShell.tsx`, `src/lib/router.ts`, `src/lib/i18n.ts`, `src/App.tsx`, `scripts/run-tests.ts`, `scripts/smoke-test.mjs`, and added V12.1 docs (`V12_1_RELEASE_NOTES.md`, `V12_1_TEST_REPORT.md`, `B2B_COMMERCE_ENGINE.md`, `BUSINESS_NETWORK_ENGINE.md`, `DATA_ACQUISITION_PLAN.md`, `PRODUCTION_READINESS.md`, `FEATURE_MATRIX.md`).
+
 ## V12.0.0 (BIZBOX 360 — Production Foundation & Business Super ID)
 - Bumped package version to `bizbox-platform@12.0.0` and API health version to `12.0.0-demo` (all 13 commercial feature flags remain `false`).
 - Added centralized environment validation (`api/_shared/env.ts`) supporting `DEMO_MODE`, `CONNECTED_STAGING`, and `PRODUCTION_MODE` with fail-fast startup checks (`assertStartupEnvironment()`) and zero silent fallback to demo data outside `DEMO_MODE`.

@@ -22,6 +22,9 @@ export interface TranslationDict {
     admin: string;
     superId?: string;
     readiness?: string;
+    commerce?: string;
+    dataAcquisition?: string;
+    networkGrowth?: string;
   };
   mobileNav: {
     home: string;
@@ -94,7 +97,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'Trợ lý AI',
       admin: 'Quản trị',
       superId: 'Super ID',
-      readiness: 'Sẵn sàng V12',
+      readiness: 'Sẵn sàng V12.1',
+      commerce: 'B2B Commerce',
+      dataAcquisition: 'Thu thập dữ liệu',
+      networkGrowth: 'Phát triển mạng lưới',
     },
     mobileNav: {
       home: 'Trang chủ',
@@ -165,7 +171,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'AI Hub',
       admin: 'Admin',
       superId: 'Super ID',
-      readiness: 'V12 Readiness',
+      readiness: 'V12.1 Readiness',
+      commerce: 'B2B Commerce',
+      dataAcquisition: 'Data Acquisition',
+      networkGrowth: 'Network Growth',
     },
     mobileNav: {
       home: 'Home',
@@ -236,7 +245,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'AI 智能',
       admin: '超级管理',
       superId: '统一身份',
-      readiness: 'V12 就绪',
+      readiness: 'V12.1 就绪',
+      commerce: 'B2B 商贸',
+      dataAcquisition: '数据采集',
+      networkGrowth: '网络增长',
     },
     mobileNav: {
       home: '首页',
@@ -307,7 +319,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'AI ハブ',
       admin: '管理画面',
       superId: 'スーパーID',
-      readiness: 'V12 準備状況',
+      readiness: 'V12.1 準備状況',
+      commerce: 'B2Bコマース',
+      dataAcquisition: 'データ収集',
+      networkGrowth: 'ネットワーク成長',
     },
     mobileNav: {
       home: 'ホーム',

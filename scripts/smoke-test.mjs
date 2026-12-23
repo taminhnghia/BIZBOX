@@ -40,12 +40,12 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V12.0 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V12.1 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 12.0.0-demo', health.json?.version === '12.0.0-demo', `got ${health.json?.version}`);
+  check('Health reports version 12.1.0-demo', health.json?.version === '12.1.0-demo', `got ${health.json?.version}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
   check(
@@ -188,6 +188,37 @@ async function run() {
   });
   check('POST /api/v1/account/deletion-request accepts explicit confirmation with 201', delAccept.status === 201 && Boolean(delAccept.json?.requestId), `status=${delAccept.status}`);
 
+  // 10c. V12.1 Commerce, Data Acquisition & Network Growth APIs
+  const commerceRes = await fetchJson('/api/v1/commerce/overview');
+  check(
+    'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
+    commerceRes.status === 200 &&
+      commerceRes.json?.version === '12.1.0-demo' &&
+      commerceRes.json?.workflowStages?.length === 12 &&
+      commerceRes.json?.supplierClassifications?.length === 8,
+    `status=${commerceRes.status}`
+  );
+
+  const acqRes = await fetchJson('/api/v1/data/acquisition');
+  check(
+    'GET /api/v1/data/acquisition returns 27 priority industries and ROAR pending',
+    acqRes.status === 200 &&
+      acqRes.json?.snapshot?.priorityIndustriesCount === 27 &&
+      acqRes.json?.snapshot?.roarCoffeeStatus === 'PENDING_VERIFICATION',
+    `status=${acqRes.status}`
+  );
+
+  const netRes = await fetchJson('/api/v1/network/recommendations?q=noi+that');
+  check(
+    'GET /api/v1/network/recommendations returns non-MLM explainable matches',
+    netRes.status === 200 &&
+      netRes.json?.nonMlmEnforced === true &&
+      netRes.json?.trustScoresFabricated === false &&
+      Array.isArray(netRes.json?.recommendations) &&
+      netRes.json.recommendations.length > 0,
+    `status=${netRes.status}`
+  );
+
   // 11. Missing API endpoint must return JSON 404
   const missingApi = await fetchJson('/api/v1/nonexistent-endpoint');
   check('GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)', missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'));
@@ -267,6 +298,9 @@ async function run() {
     '/governance',
     '/super-id',
     '/readiness',
+    '/commerce',
+    '/data-acquisition',
+    '/network-growth',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

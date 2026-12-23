@@ -25,6 +25,25 @@ import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngi
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
 import { auditCatalogPricingParity } from './api/_shared/canonicalPricing.ts';
 import { getDurablePersistenceBundle } from './api/_shared/durableStores.ts';
+import {
+  B2B_WORKFLOW_STAGES,
+  SUPPLIER_CLASSIFICATIONS,
+  buildInitialDemoCommerceState,
+  compareQuotationsByLandedCost,
+} from './src/lib/b2bCommerceEngine.ts';
+import {
+  INITIAL_ACQUISITION_QUEUE,
+  INITIAL_CHANGE_HISTORY,
+  buildDataUniverseV2Snapshot,
+  detectQueueDuplicates,
+  validateRealWorldRecord,
+} from './src/lib/dataUniverseV2Engine.ts';
+import {
+  NETWORK_GROUP_DIMENSIONS,
+  REFERRAL_LIFECYCLE_STAGES,
+  buildNetworkDashboardsSnapshot,
+  recommendNetworkPartners,
+} from './src/lib/networkGrowthEngine.ts';
 
 dotenv.config();
 
@@ -78,7 +97,7 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '12.0.0-demo',
+    version: '12.1.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
   });
@@ -89,7 +108,7 @@ app.get('/api/v1/readiness', (_req: Request, res: Response) => {
   const pricing = auditCatalogPricingParity();
   const persistence = getDurablePersistenceBundle(envCheck.mode);
   res.json({
-    version: '12.0.0',
+    version: '12.1.0',
     mode: envCheck.mode,
     envValid: envCheck.valid,
     allowDemoFallback: envCheck.allowDemoFallback,
@@ -215,6 +234,89 @@ app.get('/api/v1/matching', (req: Request, res: Response) => {
       limit: Number.isFinite(limit) ? limit : 15,
     })
   );
+});
+
+app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE: B2B commerce records require PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      mode,
+      allowDemoFallback: false,
+    });
+    return;
+  }
+  const state = buildInitialDemoCommerceState('org-demo-default');
+  res.json({
+    version: '12.1.0-demo',
+    mode,
+    isDemo: true,
+    note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
+    workflowStages: B2B_WORKFLOW_STAGES,
+    supplierClassifications: SUPPLIER_CLASSIFICATIONS,
+    rfqCount: state.rfqs.length,
+    quotationCount: state.quotations.length,
+    rfqs: state.rfqs,
+    quotations: state.quotations,
+    landedCostComparison: compareQuotationsByLandedCost(state.quotations),
+  });
+});
+
+app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  const snapshot = buildDataUniverseV2Snapshot();
+  const queueValidations = INITIAL_ACQUISITION_QUEUE.map((rec) => ({
+    id: rec.id,
+    name: rec.name,
+    domainId: rec.domainId,
+    verificationStatus: rec.verificationStatus,
+    validation: validateRealWorldRecord(rec),
+  }));
+  res.json({
+    version: '12.1.0-demo',
+    mode,
+    note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
+    snapshot,
+    queueCount: INITIAL_ACQUISITION_QUEUE.length,
+    queueValidations,
+    queueDuplicates: detectQueueDuplicates(INITIAL_ACQUISITION_QUEUE),
+    recentHistory: INITIAL_CHANGE_HISTORY,
+  });
+});
+
+app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
+  const mode = getAppMode();
+  const q = typeof req.query.q === 'string' ? req.query.q : '';
+  const city = typeof req.query.city === 'string' ? req.query.city : undefined;
+  const industry = typeof req.query.industry === 'string' ? req.query.industry : undefined;
+  const limit = Number(req.query.limit || '10');
+  const verifiedOnly = req.query.verifiedOnly === 'true';
+
+  const recommendations = recommendNetworkPartners({
+    query: q,
+    preferredCity: city,
+    preferredIndustry: industry,
+    requireVerifiedEvidence: verifiedOnly,
+    limit: Number.isFinite(limit) ? limit : 10,
+  });
+  const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
+  res.json({
+    version: '12.1.0-demo',
+    mode,
+    nonMlmEnforced: true,
+    trustScoresFabricated: false,
+    groupDimensions: NETWORK_GROUP_DIMENSIONS,
+    referralLifecycleStages: REFERRAL_LIFECYCLE_STAGES,
+    recommendationsCount: recommendations.length,
+    recommendations,
+    summary: {
+      myNetworkCount: dashboard.myNetworkCount,
+      contactSpheresCount: dashboard.contactSpheres.length,
+      powerTeamsCount: dashboard.powerTeams.length,
+      clubsCount: dashboard.clubs.length,
+      supplyChainCount: dashboard.supplyChainCount,
+    },
+  });
 });
 
 app.get('/api/v1/admin/audit', (req: Request, res: Response) => {
@@ -408,7 +510,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BIZBOX V12 server running on http://localhost:${PORT} (${envCheck.mode})`);
+    console.log(`BIZBOX V12.1 server running on http://localhost:${PORT} (${envCheck.mode})`);
   });
 }
 

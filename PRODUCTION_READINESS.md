@@ -1,16 +1,21 @@
-# BIZBOX 360 V10.0.0 — Production Readiness
+# BIZBOX 360 V12.1 — Production Readiness
 
-**Current Readiness**: **DEMO READY / COMMERCIAL NOT YET ACTIVE**
+Current default runtime: **`DEMO_MODE`** (`12.1.0-demo`, zero mandatory external credentials).
 
-This build is hardened for zero-credential Vercel demonstration (`bizbox-platform@10.0.0`, API `10.0.0-demo`). All **13** commercial production flags (`LIVE_PAYMENTS`, `REAL_SETTLEMENT`, `REAL_SUBSCRIPTIONS`, `LIVE_INVOICING`, `LIVE_ECOSYSTEM_SYNC`, `REAL_CUSTOMER_DATA`, `PUBLIC_COMMERCIAL_LISTINGS`, `LIVE_BROKER_PAYOUTS`, `LIVE_DONATIONS`, `LIVE_FUND_DISBURSEMENTS`, `LIVE_REWARD_REDEMPTION`, `LIVE_EVENT_PAYMENTS`, `PUBLIC_IMPACT_RANKINGS`) are strictly `false` by default.
+## Environment Separation (`api/_shared/env.ts`)
+| Mode | Purpose | `allowDemoFallback` | Startup Guard |
+| :--- | :--- | :---: | :--- |
+| `DEMO_MODE` | Zero-credential Vercel demonstration | `true` | Locks all 13 commercial flags `false` |
+| `CONNECTED_STAGING` | Pre-production integration testing | `false` | Fails closed on missing DB/auth when accessed |
+| `PRODUCTION_MODE` | Commercial launch | `false` | `assertStartupEnvironment()` fails fast if `DATABASE_URL`, `SESSION_SIGNING_KEY` (≥32 chars), or HTTPS `APP_URL` is missing, or if demo fallback is enabled |
 
-## Ready Now
-- URL-routed frontend with deep-link support, explicit unknown-event `404`, and global `404`.
-- Vercel serverless JSON APIs with no SPA-HTML fallback leakage on missing `/api/*` paths.
-- Server-recalculated demo order totals, duplicate line aggregation, SHA-256 idempotency conflict checks, and MOQ/stock validation.
-- Safe AI fallback without requiring `GEMINI_API_KEY`.
-- Hardened CSV exports (formula injection protection), prototype-safe backup JSON imports, permission-aware Interlink Explorer, and maker-checker workflow guards.
-- `noindex, nofollow` crawler guard preventing demo listings from appearing as real commercial offers.
+## Commercial Feature Flags (13/13 Disabled by Default)
+All 13 commercial flags defined in `COMMERCIAL_FEATURE_FLAG_KEYS` evaluate to `false` in `DEMO_MODE`.
 
-## Required Before Commercial Production
-See `COMMERCIAL_ACTIVATION_CHECKLIST.md` and `SECURITY_REVIEW.md` for live DB migration, real auth/RBAC, durable idempotency, payment/donation/invoice compliance, partner API verification, and rate limiting requirements.
+## Remaining Prerequisites for Commercial Cutover
+1. Provision live PostgreSQL / Supabase database and apply `supabase/migrations/20261222_bizbox_v2_schema.sql`, `20261223_bizbox_v11_schema.sql`, and `20261224_bizbox_v12_production.sql`.
+2. Wire `attachLiveDbExecutor()` in `api/_shared/durableStores.ts` and server-side commerce/data/network repositories.
+3. Configure managed authentication / OIDC session verification and disable client-side demo role switching outside `DEMO_MODE`.
+4. Replace `canonical_seed_demo` pricing registry with authoritative database pricing tables.
+5. Complete verified real-world data onboarding (including `ROAR Coffee Roastery` assets & approvals and official Vietnam administrative codes).
+6. Run browser E2E tests (Playwright/Cypress), live database RLS tests, load/performance benchmarks, and third-party security penetration testing before enabling any commercial flag.
