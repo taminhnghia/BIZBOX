@@ -44,6 +44,38 @@ import {
   buildNetworkDashboardsSnapshot,
   recommendNetworkPartners,
 } from './src/lib/networkGrowthEngine.ts';
+import {
+  DEMO_OFFICE_SPACES,
+  INITIAL_DEMO_BOOKINGS,
+  OFFICE_SPACE_CATEGORIES,
+  RENTAL_WORKFLOW_STAGES,
+} from './src/lib/officeSpaceEngine.ts';
+import {
+  DEMO_TRUST_V2_PROFILES,
+  INITIAL_DEMO_APPEALS,
+  INITIAL_DEMO_REVIEWS,
+  TRUST_V2_CALC_VERSION,
+  TRUST_V2_DIMENSIONS,
+} from './src/lib/trustV2Engine.ts';
+import {
+  COMMUNITY_EVENT_TYPES,
+  DEMO_COMMUNITY_EVENTS_V2,
+  EVENT_LIFECYCLE_V2_STAGES,
+} from './src/lib/communityEventsV2Engine.ts';
+import {
+  computeSimulatedAllocationAmounts,
+  DEFAULT_ILLUSTRATIVE_ALLOCATION,
+  DEMO_REVENUE_ENTRIES_V2,
+  FUND_LEDGER_IDS,
+  INITIAL_DEMO_FUND_LEDGERS,
+  REVENUE_STREAM_CODES,
+  summarizeSimulatedRevenue,
+  validateAllocationScenario,
+} from './src/lib/revenueFundV2Engine.ts';
+import {
+  ALL_ECOSYSTEM_CONNECTOR_CONTRACTS,
+  OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
+} from './src/lib/integrationGateway.ts';
 
 dotenv.config();
 
@@ -97,9 +129,11 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '12.1.0-demo',
+    version: '12.2.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
+    extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
+    totalConnectorsCount: ALL_ECOSYSTEM_CONNECTOR_CONTRACTS.length,
   });
 });
 
@@ -108,7 +142,7 @@ app.get('/api/v1/readiness', (_req: Request, res: Response) => {
   const pricing = auditCatalogPricingParity();
   const persistence = getDurablePersistenceBundle(envCheck.mode);
   res.json({
-    version: '12.1.0',
+    version: '12.2.0',
     mode: envCheck.mode,
     envValid: envCheck.valid,
     allowDemoFallback: envCheck.allowDemoFallback,
@@ -248,7 +282,7 @@ app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
   }
   const state = buildInitialDemoCommerceState('org-demo-default');
   res.json({
-    version: '12.1.0-demo',
+    version: '12.2.0-demo',
     mode,
     isDemo: true,
     note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
@@ -273,7 +307,7 @@ app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
     validation: validateRealWorldRecord(rec),
   }));
   res.json({
-    version: '12.1.0-demo',
+    version: '12.2.0-demo',
     mode,
     note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
     snapshot,
@@ -301,7 +335,7 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
   });
   const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
   res.json({
-    version: '12.1.0-demo',
+    version: '12.2.0-demo',
     mode,
     nonMlmEnforced: true,
     trustScoresFabricated: false,
@@ -316,6 +350,124 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
       clubsCount: dashboard.clubs.length,
       supplyChainCount: dashboard.supplyChainCount,
     },
+  });
+});
+
+app.get('/api/v1/office/overview', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE: Office & Space records require PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      mode,
+      allowDemoFallback: false,
+    });
+    return;
+  }
+  res.json({
+    version: '12.2.0-demo',
+    mode,
+    isDemo: true,
+    paymentEnabled: false,
+    payoutEnabled: false,
+    externalConnectors: {
+      nestra: { verifiedConnected: false },
+      nestraPro: { verifiedConnected: false },
+      ntrip: { verifiedConnected: false },
+      ntripPro: { verifiedConnected: false },
+    },
+    categoriesCount: OFFICE_SPACE_CATEGORIES.length,
+    categories: OFFICE_SPACE_CATEGORIES,
+    workflowStagesCount: RENTAL_WORKFLOW_STAGES.length,
+    workflowStages: RENTAL_WORKFLOW_STAGES,
+    spacesCount: DEMO_OFFICE_SPACES.length,
+    spaces: DEMO_OFFICE_SPACES,
+    bookingsCount: INITIAL_DEMO_BOOKINGS.length,
+    bookings: INITIAL_DEMO_BOOKINGS,
+  });
+});
+
+app.get('/api/v1/trust/overview', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE: Trust 2.0 records require PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      mode,
+      allowDemoFallback: false,
+    });
+    return;
+  }
+  res.json({
+    version: '12.2.0-demo',
+    mode,
+    isDemo: true,
+    calculationVersion: TRUST_V2_CALC_VERSION,
+    paidBoostAllowed: false,
+    dimensionsCount: TRUST_V2_DIMENSIONS.length,
+    dimensions: TRUST_V2_DIMENSIONS,
+    profilesCount: DEMO_TRUST_V2_PROFILES.length,
+    profiles: DEMO_TRUST_V2_PROFILES,
+    reviewsCount: INITIAL_DEMO_REVIEWS.length,
+    reviews: INITIAL_DEMO_REVIEWS,
+    appealsCount: INITIAL_DEMO_APPEALS.length,
+    appeals: INITIAL_DEMO_APPEALS,
+  });
+});
+
+app.get('/api/v1/events/overview', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE: Community & Events records require PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      mode,
+      allowDemoFallback: false,
+    });
+    return;
+  }
+  res.json({
+    version: '12.2.0-demo',
+    mode,
+    isDemo: true,
+    medicalRecordsAllowed: false,
+    autoCashRewardEnabled: false,
+    eventTypesCount: COMMUNITY_EVENT_TYPES.length,
+    eventTypes: COMMUNITY_EVENT_TYPES,
+    lifecycleStagesCount: EVENT_LIFECYCLE_V2_STAGES.length,
+    lifecycleStages: EVENT_LIFECYCLE_V2_STAGES,
+    eventsCount: DEMO_COMMUNITY_EVENTS_V2.length,
+    events: DEMO_COMMUNITY_EVENTS_V2.map(({ qrCheckinSecretTag: _secret, ...safe }) => safe),
+  });
+});
+
+app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE: Revenue & Fund records require PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      mode,
+      allowDemoFallback: false,
+    });
+    return;
+  }
+  const summary = summarizeSimulatedRevenue(DEMO_REVENUE_ENTRIES_V2);
+  const allocationCheck = validateAllocationScenario(DEFAULT_ILLUSTRATIVE_ALLOCATION);
+  const allocationAmounts = allocationCheck.valid
+    ? computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION)
+    : null;
+  res.json({
+    version: '12.2.0-demo',
+    mode,
+    isDemo: true,
+    simulatedOnly: true,
+    mlmForbidden: true,
+    realPayoutEnabled: false,
+    streamsCount: REVENUE_STREAM_CODES.length,
+    streams: REVENUE_STREAM_CODES,
+    summary,
+    defaultAllocationScenario: DEFAULT_ILLUSTRATIVE_ALLOCATION,
+    allocationValidation: allocationCheck,
+    allocationAmounts,
+    ledgerIds: FUND_LEDGER_IDS,
+    ledgers: INITIAL_DEMO_FUND_LEDGERS,
   });
 });
 
@@ -510,7 +662,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BIZBOX V12.1 server running on http://localhost:${PORT} (${envCheck.mode})`);
+    console.log(`BIZBOX V12.2 server running on http://localhost:${PORT} (${envCheck.mode})`);
   });
 }
 

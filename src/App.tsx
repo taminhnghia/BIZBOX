@@ -231,6 +231,18 @@ const DataAcquisitionView = lazy(() =>
 const NetworkGrowthView = lazy(() =>
   import('./modules/NetworkGrowthView').then((m) => ({ default: m.NetworkGrowthView }))
 );
+const OfficeSpaceEngineView = lazy(() =>
+  import('./modules/OfficeSpaceEngineView').then((m) => ({ default: m.OfficeSpaceEngineView }))
+);
+const TrustV2View = lazy(() =>
+  import('./modules/TrustV2View').then((m) => ({ default: m.TrustV2View }))
+);
+const CommunityImpactV2View = lazy(() =>
+  import('./modules/CommunityImpactV2View').then((m) => ({ default: m.CommunityImpactV2View }))
+);
+const RevenueFundV2View = lazy(() =>
+  import('./modules/RevenueFundV2View').then((m) => ({ default: m.RevenueFundV2View }))
+);
 
 function RouteSkeleton() {
   return (
@@ -557,6 +569,14 @@ function WorkspaceShell() {
         return <DataAcquisitionView />;
       case 'network_growth':
         return <NetworkGrowthView />;
+      case 'office_space':
+        return <OfficeSpaceEngineView />;
+      case 'trust_v2':
+        return <TrustV2View />;
+      case 'community_events':
+        return <CommunityImpactV2View />;
+      case 'revenue_fund':
+        return <RevenueFundV2View />;
       case 'not_found':
       default:
         return <NotFoundView />;

@@ -34,6 +34,8 @@ import { formatVND } from '../lib/tokens';
 import { slugify } from '../lib/router';
 import { SafeImage } from '../components/SafeImage';
 import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies';
+import { V122_TEXT } from '../lib/v122I18n';
+import { DEMO_ROUTED_PRODUCTS, DEMO_ROUTED_SERVICES } from '../data/demoMarketplaceExpansion';
 
 interface HeroSlide {
   id: string;
@@ -93,6 +95,7 @@ const HERO_SLIDES: HeroSlide[] = [
 export function HomeView() {
   const {
     t,
+    locale,
     navigate,
     setGlobalSearch,
     catalog,
@@ -102,6 +105,7 @@ export function HomeView() {
     toast,
   } = useApp();
 
+  const v122 = V122_TEXT[locale];
   const [heroQuery, setHeroQuery] = useState('');
   const [slideIdx, setSlideIdx] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
@@ -109,6 +113,7 @@ export function HomeView() {
   const [catGroup, setCatGroup] = useState<string>('all');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [pricingAudience, setPricingAudience] = useState<'business' | 'supplier' | 'ai'>('business');
+  const [routedTab, setRoutedTab] = useState<'products' | 'services'>('products');
 
   useEffect(() => {
     if (!autoplay || pausedByHover) return;
@@ -647,80 +652,179 @@ export function HomeView() {
           </div>
         </section>
 
-        {/* 5c. V12.1 B2B Commerce, Data Universe 2.0 & Network Growth Engine */}
-        <section className="bg-white border border-[#155EEF]/30 rounded-lg p-6 space-y-5">
+        {/* 5c. V12.2 Unified Ecosystem: 8 Pillars, 6 Primary Actions, 24+18 Routed DEMO Catalog & Unified Timeline */}
+        <section className="bg-white border border-[#155EEF]/30 rounded-lg p-6 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5 max-w-2xl">
               <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                BIZBOX 360 V12.1 · Commerce, Data Universe 2.0 & Network Growth
+                BIZBOX 360 V12.2 · {v122.eightPillarsTitle}
               </p>
               <h2 className="text-xl font-bold text-[#101828]">
-                6 hành động trọng tâm cho doanh nghiệp trên một nền tảng
+                {v122.sixActionsTitle}
               </h2>
               <p className="text-xs text-[#475467] leading-relaxed">
-                Luồng thu mua B2B 12 bước (RFQ, báo giá phiên bản, so sánh Landed Cost), bảng điều khiển thu thập dữ liệu MD01–MD40 minh bạch nguồn gốc và kết nối mạng lưới 8 chiều không MLM (DEMO_MODE).
+                {v122.demoNotice}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => navigate('/commerce')}
+                onClick={() => navigate('/office-space')}
                 className="h-9 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                B2B Commerce
+                {v122.pillars.space}
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/network-growth')}
-                className="h-9 px-3.5 bg-[#FF7500] text-white text-xs font-semibold rounded-md hover:bg-[#E06600] cursor-pointer"
-              >
-                Network Growth
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/data-acquisition')}
+                onClick={() => navigate('/trust-v2')}
                 className="h-9 px-3.5 bg-[#101828] text-white text-xs font-semibold rounded-md hover:bg-[#1D2939] cursor-pointer"
               >
-                Data Acquisition
+                {v122.pillars.trust}
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/super-id')}
-                className="h-9 px-3 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
+                onClick={() => navigate('/community-events')}
+                className="h-9 px-3.5 bg-[#FF7500] text-white text-xs font-semibold rounded-md hover:bg-[#E06600] cursor-pointer"
               >
-                Super ID
+                {v122.pillars.community}
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/readiness')}
+                onClick={() => navigate('/revenue-fund')}
                 className="h-9 px-3 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
               >
-                Readiness
+                {v122.pillars.bi}
               </button>
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {/* 8 Pillars */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
             {[
-              { label: '1. Tìm sản phẩm', desc: 'So sánh giá sỉ, đại lý, nhà máy và chính hãng.', path: '/shopping' },
-              { label: '2. Tìm nhà cung cấp', desc: '8 phân loại nhà cung cấp và đối soát năng lực.', path: '/commerce' },
-              { label: '3. Gửi yêu cầu kinh doanh', desc: 'One Request tách hạng mục & RFQ công khai/kín.', path: '/one-request' },
-              { label: '4. Tìm đối tác kinh doanh', desc: 'Gợi ý đối tác có giải thích lý do & không MLM.', path: '/network-growth' },
-              { label: '5. Khám phá cơ hội giao thương', desc: '17 loại cơ hội Trade, phân phối và liên kết ngành.', path: '/trade' },
-              { label: '6. Quản lý doanh nghiệp', desc: 'Super ID, Command Center, Data Console & Readiness.', path: '/command-center' },
-            ].map((act) => (
+              { label: v122.pillars.marketplace, path: '/shopping' },
+              { label: v122.pillars.atlas, path: '/universe' },
+              { label: v122.pillars.network, path: '/network-growth' },
+              { label: v122.pillars.trade, path: '/commerce' },
+              { label: v122.pillars.space, path: '/office-space' },
+              { label: v122.pillars.trust, path: '/trust-v2' },
+              { label: v122.pillars.community, path: '/community-events' },
+              { label: v122.pillars.bi, path: '/revenue-fund' },
+            ].map((p) => (
+              <button
+                key={p.path}
+                type="button"
+                onClick={() => navigate(p.path)}
+                className="p-2.5 rounded-md border border-[#E4E7EC] bg-[#F5F7FA] hover:border-[#155EEF] hover:bg-white text-left text-[11px] font-bold text-[#101828] transition-colors cursor-pointer"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {/* 6 Primary Actions */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {v122.sixActions.map((act, idx) => (
               <button
                 key={act.path}
                 type="button"
                 onClick={() => navigate(act.path)}
                 className="text-left p-3.5 rounded-md border border-[#E4E7EC] bg-[#F5F7FA] hover:border-[#155EEF] hover:bg-white transition-colors cursor-pointer"
               >
-                <p className="text-xs font-bold text-[#101828]">{act.label}</p>
+                <p className="text-xs font-bold text-[#101828]">{idx + 1}. {act.label}</p>
                 <p className="text-[11px] text-[#475467] mt-1 leading-snug">{act.desc}</p>
               </button>
             ))}
+          </div>
+
+          {/* Expanded Routed DEMO Products (24) & Services (18) Showcase */}
+          <div className="border-t border-[#E4E7EC] pt-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#101828]">{v122.common.routedShowcaseTitle}</h3>
+                <p className="text-[11px] text-[#667085]">{v122.common.routedShowcaseSub}</p>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRoutedTab('products')}
+                  className={`h-8 px-3 rounded text-xs font-semibold cursor-pointer ${
+                    routedTab === 'products' ? 'bg-[#155EEF] text-white' : 'bg-[#F5F7FA] border border-[#D0D5DD] text-[#344054]'
+                  }`}
+                >
+                  {v122.common.routedProductsTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoutedTab('services')}
+                  className={`h-8 px-3 rounded text-xs font-semibold cursor-pointer ${
+                    routedTab === 'services' ? 'bg-[#155EEF] text-white' : 'bg-[#F5F7FA] border border-[#D0D5DD] text-[#344054]'
+                  }`}
+                >
+                  {v122.common.routedServicesTab}
+                </button>
+              </div>
+            </div>
+
+            {routedTab === 'products' ? (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {DEMO_ROUTED_PRODUCTS.slice(0, 8).map((prod) => (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    onClick={() => navigate('/shopping')}
+                    className="text-left p-3 rounded-md border border-[#E4E7EC] bg-[#F5F7FA] hover:bg-white hover:border-[#155EEF] transition-colors cursor-pointer space-y-1"
+                  >
+                    <p className="text-[10px] font-semibold text-[#155EEF]">
+                      {v122.common.productChannels[prod.routingChannel]}
+                    </p>
+                    <p className="text-xs font-bold text-[#101828] line-clamp-1">{prod.name}</p>
+                    <p className="text-[11px] text-[#475467] tabular-nums">
+                      {formatVND(prod.unitPriceVnd)} / {prod.unit} · {prod.region}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {DEMO_ROUTED_SERVICES.slice(0, 9).map((svc) => (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => navigate('/services')}
+                    className="text-left p-3 rounded-md border border-[#E4E7EC] bg-[#F5F7FA] hover:bg-white hover:border-[#155EEF] transition-colors cursor-pointer space-y-1"
+                  >
+                    <p className="text-[10px] font-semibold text-[#FF7500]">
+                      {v122.common.serviceLanes[svc.routingLane]}
+                    </p>
+                    <p className="text-xs font-bold text-[#101828] line-clamp-1">{svc.name}</p>
+                    <p className="text-[11px] text-[#475467] tabular-nums">
+                      {formatVND(svc.referencePriceVnd)} / {svc.unitLabel}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Unified Business Activity Timeline */}
+          <div className="border-t border-[#E4E7EC] pt-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#101828]">{v122.timelineTitle}</h3>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {v122.common.timelineItems.map((item) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => navigate(item.path)}
+                  className="text-left p-3 rounded-md border border-[#E4E7EC] bg-white hover:border-[#155EEF] cursor-pointer space-y-1"
+                >
+                  <p className="text-[10px] font-semibold text-[#667085]">{item.time}</p>
+                  <p className="text-xs font-bold text-[#101828]">{item.title}</p>
+                  <p className="text-[11px] text-[#475467] leading-snug">{item.detail}</p>
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 

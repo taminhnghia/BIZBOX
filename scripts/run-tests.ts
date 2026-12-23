@@ -168,6 +168,66 @@ import {
   ONBOARDING_ACCOUNT_TYPES,
   validateAccountDeletionConfirmation,
 } from '../src/lib/superIdEngine.ts';
+import {
+  DEMO_ROUTED_PRODUCTS,
+  DEMO_ROUTED_SERVICES,
+} from '../src/data/demoMarketplaceExpansion.ts';
+import { V122_TEXT } from '../src/lib/v122I18n.ts';
+import {
+  approveBrokerCommission,
+  calculateRentalEstimate,
+  createSpaceBookingAtomic,
+  DEMO_OFFICE_SPACES,
+  disputeBrokerCommission,
+  INITIAL_DEMO_BOOKINGS,
+  OFFICE_CATEGORY_LABELS,
+  OFFICE_SPACE_CATEGORIES,
+  RENTAL_WORKFLOW_STAGES,
+  transitionRentalStage,
+} from '../src/lib/officeSpaceEngine.ts';
+import {
+  DEMO_TRUST_V2_PROFILES,
+  INITIAL_DEMO_APPEALS,
+  INITIAL_DEMO_REVIEWS,
+  moderateTrustAppeal,
+  submitVerifiedReview,
+  TRUST_DIMENSION_LABELS,
+  TRUST_V2_DIMENSIONS,
+} from '../src/lib/trustV2Engine.ts';
+import {
+  COMMUNITY_EVENT_TYPE_LABELS,
+  COMMUNITY_EVENT_TYPES,
+  DEMO_COMMUNITY_EVENTS_V2,
+  EVENT_LIFECYCLE_V2_STAGES,
+  registerForEventV2,
+  transitionEventStageV2,
+  validateEventCompliance,
+  verifyQrCheckin,
+} from '../src/lib/communityEventsV2Engine.ts';
+import {
+  approveFundLedgerEntry,
+  computeSimulatedAllocationAmounts,
+  DEFAULT_ILLUSTRATIVE_ALLOCATION,
+  DEMO_REVENUE_ENTRIES_V2,
+  FUND_LEDGER_IDS,
+  FUND_LEDGER_LABELS,
+  INITIAL_DEMO_FUND_LEDGERS,
+  recognizeSimulatedRevenue,
+  REVENUE_STREAM_CODES,
+  REVENUE_STREAM_LABELS,
+  summarizeSimulatedRevenue,
+  validateAllocationScenario,
+} from '../src/lib/revenueFundV2Engine.ts';
+import {
+  ALL_ECOSYSTEM_CONNECTOR_CONTRACTS,
+  getConnectorHealthSnapshot,
+  OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
+} from '../src/lib/integrationGateway.ts';
+import {
+  signWebhookPayload,
+  verifyWebhookSignature,
+} from '../api/_shared/webhookSecurity.ts';
+import { getV122DomainRepository } from '../api/_shared/durableStores.ts';
 import { SEED_BRANDS, SEED_SELLERS } from '../src/data/seed.ts';
 import type { CanonicalProduct, ServiceOffering } from '../src/data/types.ts';
 import fs from 'node:fs';
@@ -1545,6 +1605,325 @@ test('V12.1 Router parses /commerce, /data-acquisition, and /network-growth rout
   assert.equal(parseRoute('/network-growth').name, 'network_growth');
 });
 
+// 13. BIZBOX 360 V12.2 Ecosystem Completion Checks (Phases 211–230)
+test('V12.2 Office & Space covers 14 categories, 12 stages, pricing, overlap rejection & Maker-Checker commission', () => {
+  assert.equal(OFFICE_SPACE_CATEGORIES.length, 14);
+  assert.equal(RENTAL_WORKFLOW_STAGES.length, 12);
+  assert.equal(DEMO_OFFICE_SPACES.length, 14);
+  for (const cat of OFFICE_SPACE_CATEGORIES) {
+    assert.ok(
+      OFFICE_CATEGORY_LABELS[cat].vi &&
+        OFFICE_CATEGORY_LABELS[cat].en &&
+        OFFICE_CATEGORY_LABELS[cat].zh &&
+        OFFICE_CATEGORY_LABELS[cat].ja,
+      `Missing locale label for office category ${cat}`
+    );
+  }
+  const space = DEMO_OFFICE_SPACES.find((s) => s.id === 'spc-demo-05')!;
+  const est = calculateRentalEstimate(space, 'daily', 2);
+  assert.equal(est.baseRentVnd, 5_800_000);
+  assert.ok(est.depositVnd > 0);
+  assert.equal(est.totalMoveInVnd, est.baseRentVnd + est.recurringChargesVnd + est.depositVnd);
+
+  // Overlap against INITIAL_DEMO_BOOKINGS[0] (spc-demo-05, 2027-01-20..2027-01-22) must fail
+  const overlap = createSpaceBookingAtomic(INITIAL_DEMO_BOOKINGS, space, {
+    id: 'BKG-TEST-OVERLAP',
+    tenantOrgId: 'org-other',
+    billingUnit: 'daily',
+    startIso: '2027-01-21',
+    endIso: '2027-01-23',
+    unitsCount: 2,
+  });
+  assert.equal(overlap.ok, false);
+  assert.equal(overlap.code, 'DOUBLE_BOOKING_CONFLICT');
+
+  // Non-overlapping window succeeds with payments/payouts disabled
+  const created = createSpaceBookingAtomic(INITIAL_DEMO_BOOKINGS, space, {
+    id: 'BKG-TEST-OK',
+    tenantOrgId: 'org-other',
+    billingUnit: 'daily',
+    startIso: '2027-02-10',
+    endIso: '2027-02-12',
+    unitsCount: 2,
+    brokerId: 'brk-1',
+    brokerName: 'Demo Broker',
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.booking!.paymentEnabled, false);
+  assert.equal(created.booking!.payoutEnabled, false);
+  assert.equal(created.booking!.brokerStatus, 'attributed');
+
+  // Illegal workflow jump blocked; valid transition allowed
+  assert.equal(transitionRentalStage(created.booking!, 'review', [created.booking!]).ok, false);
+  assert.equal(transitionRentalStage(created.booking!, 'contracted', [created.booking!]).ok, true);
+
+  // Maker-Checker commission approval & dispute
+  assert.equal(approveBrokerCommission(created.booking!, 'brk-1', 'requester-1').ok, false);
+  assert.equal(approveBrokerCommission(created.booking!, 'requester-1', 'requester-1').ok, false);
+  const approved = approveBrokerCommission(created.booking!, 'checker-1', 'requester-1');
+  assert.equal(approved.ok, true);
+  assert.equal(approved.booking!.brokerStatus, 'approved');
+  assert.equal(disputeBrokerCommission(created.booking!).brokerStatus, 'disputed');
+});
+
+test('V12.2 Business Trust 2.0 separates scores, preserves ROAR insufficient_evidence, guards reviews & appeals', () => {
+  assert.equal(TRUST_V2_DIMENSIONS.length, 10);
+  for (const dim of TRUST_V2_DIMENSIONS) {
+    assert.ok(
+      TRUST_DIMENSION_LABELS[dim].vi &&
+        TRUST_DIMENSION_LABELS[dim].en &&
+        TRUST_DIMENSION_LABELS[dim].zh &&
+        TRUST_DIMENSION_LABELS[dim].ja
+    );
+  }
+  const ergo = DEMO_TRUST_V2_PROFILES.find((p) => p.id === 'trv2-biz-ergoviet')!;
+  assert.ok(ergo.commercialScore !== null && ergo.communityScore !== null);
+  assert.equal(ergo.paidBoostApplied, false);
+  assert.equal(ergo.evidenceCoveragePct, 100);
+
+  const roar = DEMO_TRUST_V2_PROFILES.find((p) => p.id === 'trv2-biz-roar')!;
+  assert.equal(roar.commercialScore, null);
+  assert.equal(roar.communityScore, null);
+  assert.equal(roar.confidenceLevel, 'insufficient');
+  assert.equal(roar.paidBoostApplied, false);
+
+  // Duplicate review blocked
+  const firstRev = INITIAL_DEMO_REVIEWS[0];
+  const dup = submitVerifiedReview(INITIAL_DEMO_REVIEWS, {
+    targetProfileId: firstRev.targetProfileId,
+    reviewerOrgId: firstRev.reviewerOrgId,
+    reviewerLabel: firstRev.reviewerLabel,
+    transactionRef: firstRev.transactionRef,
+    dimension: firstRev.dimension,
+    rating: 5,
+    comment: 'dup',
+    conflictOfInterest: false,
+  });
+  assert.equal(dup.ok, false);
+  assert.equal(dup.error, 'DUPLICATE_REVIEW_BLOCKED');
+
+  // Conflict of interest requires note
+  const coiMissing = submitVerifiedReview(INITIAL_DEMO_REVIEWS, {
+    targetProfileId: 'trv2-biz-ergoviet',
+    reviewerOrgId: 'org-new',
+    reviewerLabel: 'New',
+    transactionRef: 'PO-NEW-1',
+    dimension: 'customer_satisfaction',
+    rating: 4,
+    comment: 'ok',
+    conflictOfInterest: true,
+    conflictNote: '',
+  });
+  assert.equal(coiMissing.ok, false);
+  assert.equal(coiMissing.error, 'MISSING_CONFLICT_DISCLOSURE_NOTE');
+
+  // Appeal moderation: self-moderation blocked, evidence required for correction
+  const appeal = INITIAL_DEMO_APPEALS[0];
+  assert.equal(moderateTrustAppeal(appeal, appeal.submittedBy, 'rejected').error, 'SELF_MODERATION_BLOCKED');
+  assert.equal(moderateTrustAppeal(appeal, 'independent-mod', 'accepted_correction').error, 'EVIDENCE_REQUIRED_FOR_CORRECTION');
+  assert.equal(
+    moderateTrustAppeal({ ...appeal, evidenceRef: 'DOC-VERIFY-01' }, 'independent-mod', 'accepted_correction').ok,
+    true
+  );
+});
+
+test('V12.2 Community Events V2 enforces 15 types, compliance guards, waitlist & QR check-in', () => {
+  assert.equal(COMMUNITY_EVENT_TYPES.length, 15);
+  assert.equal(EVENT_LIFECYCLE_V2_STAGES.length, 8);
+  assert.equal(DEMO_COMMUNITY_EVENTS_V2.length, 12);
+  for (const t of COMMUNITY_EVENT_TYPES) {
+    assert.ok(
+      COMMUNITY_EVENT_TYPE_LABELS[t].vi &&
+        COMMUNITY_EVENT_TYPE_LABELS[t].en &&
+        COMMUNITY_EVENT_TYPE_LABELS[t].zh &&
+        COMMUNITY_EVENT_TYPE_LABELS[t].ja
+    );
+  }
+  const badBlood = validateEventCompliance({
+    type: 'blood_donation',
+    collectsMedicalRecords: true,
+    offersFinancialIncentive: true,
+  });
+  assert.equal(badBlood.ok, false);
+  assert.ok(badBlood.errors.includes('BLOOD_DONATION_MEDICAL_DATA_FORBIDDEN'));
+  assert.ok(badBlood.errors.includes('BLOOD_DONATION_INCENTIVE_FORBIDDEN'));
+
+  const badRun = validateEventCompliance({ type: 'marathon' });
+  assert.equal(badRun.ok, false);
+  assert.ok(badRun.errors.includes('OUTDOOR_ROUTE_STATUS_REQUIRED'));
+  assert.equal(validateEventCompliance({ type: 'marathon', routeStatus: 'demo_route_not_official' }).ok, true);
+
+  const ev = DEMO_COMMUNITY_EVENTS_V2[0];
+  assert.equal(ev.autoCashRewardEnabled, false);
+  assert.equal(ev.medicalRecordsCollected, false);
+  const fullEv = { ...ev, capacity: 1, registeredCount: 1 };
+  assert.equal(registerForEventV2(fullEv).status, 'waitlisted');
+  assert.equal(registerForEventV2({ ...ev, capacity: 10, registeredCount: 2 }).status, 'confirmed');
+  assert.equal(verifyQrCheckin(ev, 'WRONG-TAG').ok, false);
+  assert.equal(verifyQrCheckin(ev, ev.qrCheckinSecretTag).ok, true);
+
+  const marathon = DEMO_COMMUNITY_EVENTS_V2.find((e) => e.stage === 'proposal')!;
+  assert.equal(transitionEventStageV2(marathon, 'approval', 'same', 'same').error, 'SELF_APPROVAL_BLOCKED');
+  assert.equal(transitionEventStageV2(marathon, 'approval', 'checker', 'maker').ok, true);
+});
+
+test('V12.2 Revenue 2.0 & Fund Governance enforce duplicate guards, exact math, 100% sum & Maker-Checker', () => {
+  assert.equal(REVENUE_STREAM_CODES.length, 10);
+  assert.equal(FUND_LEDGER_IDS.length, 4);
+  for (const s of REVENUE_STREAM_CODES) {
+    assert.ok(REVENUE_STREAM_LABELS[s].vi && REVENUE_STREAM_LABELS[s].en && REVENUE_STREAM_LABELS[s].zh && REVENUE_STREAM_LABELS[s].ja);
+  }
+  for (const l of FUND_LEDGER_IDS) {
+    assert.ok(FUND_LEDGER_LABELS[l].vi && FUND_LEDGER_LABELS[l].en && FUND_LEDGER_LABELS[l].zh && FUND_LEDGER_LABELS[l].ja);
+  }
+
+  const dup = recognizeSimulatedRevenue(DEMO_REVENUE_ENTRIES_V2, DEMO_REVENUE_ENTRIES_V2[0]);
+  assert.equal(dup.ok, false);
+  assert.equal(dup.error, 'DUPLICATE_REVENUE_RECOGNITION');
+
+  const neg = recognizeSimulatedRevenue(DEMO_REVENUE_ENTRIES_V2, {
+    ...DEMO_REVENUE_ENTRIES_V2[0],
+    id: 'rev-neg',
+    recognitionKey: 'SIM-NEG',
+    grossVnd: -1,
+  });
+  assert.equal(neg.ok, false);
+  assert.equal(neg.error, 'NEGATIVE_AMOUNT_INVALID');
+
+  const summary = summarizeSimulatedRevenue(DEMO_REVENUE_ENTRIES_V2);
+  assert.equal(summary.simulatedOnly, true);
+  assert.equal(summary.netRevenueVnd, summary.grossRevenueVnd - summary.refundsVnd);
+  assert.equal(summary.grossMarginVnd, summary.netRevenueVnd - summary.directCostVnd);
+  assert.equal(summary.estimatedProfitVnd, summary.grossMarginVnd - summary.operatingCostVnd);
+
+  assert.equal(validateAllocationScenario(DEFAULT_ILLUSTRATIVE_ALLOCATION).valid, true);
+  assert.equal(validateAllocationScenario({ ...DEFAULT_ILLUSTRATIVE_ALLOCATION, reserveFundPct: 99 }).valid, false);
+  const alloc = computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION);
+  assert.equal(alloc.reconciledExact, true);
+
+  const draft = INITIAL_DEMO_FUND_LEDGERS[0];
+  assert.equal(approveFundLedgerEntry(draft, draft.makerActorId).error, 'SELF_APPROVAL_BLOCKED');
+  assert.equal(approveFundLedgerEntry({ ...draft, evidenceRef: '' }, 'checker-1').error, 'EVIDENCE_REQUIRED');
+  const okLedger = approveFundLedgerEntry(draft, 'checker-1');
+  assert.equal(okLedger.ok, true);
+  assert.equal(okLedger.entry!.status, 'approved_simulated');
+  assert.equal(okLedger.entry!.realPayoutEnabled, false);
+});
+
+test('V12.2 NEXO Interlink extensions & HMAC-SHA256 webhook verification guard security boundaries', () => {
+  assert.equal(ECOSYSTEM_CONNECTORS.length, 9);
+  assert.equal(OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length, 2);
+  assert.equal(ALL_ECOSYSTEM_CONNECTOR_CONTRACTS.length, 11);
+  const health = getConnectorHealthSnapshot();
+  assert.equal(health.length, 11);
+  assert.ok(health.every((h) => h.verifiedConnected === false && h.liveSyncEnabled === false));
+  assert.ok(health.some((h) => h.id === 'nestra-pro'));
+  assert.ok(health.some((h) => h.id === 'ntrip-pro'));
+
+  const seen = new Set<string>();
+  const nestraDry = executeGuardedContractDryRun({
+    connectorId: 'nestra-pro',
+    consentGranted: true,
+    featureFlagEnabled: false,
+    idempotencyKey: 'pro-dry-1',
+    seenKeys: seen,
+  });
+  assert.equal(nestraDry.ok, false);
+  assert.equal(nestraDry.mode, 'disabled');
+  assert.equal(nestraDry.simulated, true);
+  assert.equal(nestraDry.recordsProcessed, 0);
+
+  const ntripDry = executeGuardedContractDryRun({
+    connectorId: 'ntrip-pro',
+    consentGranted: true,
+    featureFlagEnabled: false,
+    idempotencyKey: 'pro-dry-2',
+    seenKeys: seen,
+  });
+  assert.equal(ntripDry.ok, false);
+  assert.equal(ntripDry.mode, 'disabled');
+  assert.equal(ntripDry.simulated, true);
+  assert.equal(ntripDry.recordsProcessed, 0);
+
+  // Idempotent replay still returns ok: true with 0 processed
+  const replayDry = executeGuardedContractDryRun({
+    connectorId: 'nestra-pro',
+    consentGranted: true,
+    featureFlagEnabled: false,
+    idempotencyKey: 'pro-dry-1',
+    seenKeys: seen,
+  });
+  assert.equal(replayDry.ok, true);
+  assert.equal(replayDry.recordsProcessed, 0);
+
+  const secret = 'test-webhook-secret-value-32chars!';
+  const nowSec = 1_700_000_000;
+  const rawBody = JSON.stringify({ event: 'demo.ping', id: 'evt_1' });
+  const sig = signWebhookPayload(rawBody, nowSec, secret);
+
+  assert.equal(
+    verifyWebhookSignature({
+      rawBody,
+      signatureHeader: `sha256=${sig}`,
+      timestampHeader: String(nowSec),
+      secret,
+      nowEpochSeconds: nowSec + 10,
+    }).ok,
+    true
+  );
+  assert.equal(
+    verifyWebhookSignature({
+      rawBody: rawBody + ' ',
+      signatureHeader: sig,
+      timestampHeader: String(nowSec),
+      secret,
+      nowEpochSeconds: nowSec + 10,
+    }).reason,
+    'SIGNATURE_MISMATCH'
+  );
+  assert.equal(
+    verifyWebhookSignature({
+      rawBody,
+      signatureHeader: sig,
+      timestampHeader: String(nowSec - 600),
+      secret,
+      nowEpochSeconds: nowSec,
+    }).reason,
+    'TIMESTAMP_OUT_OF_WINDOW'
+  );
+  assert.equal(
+    verifyWebhookSignature({
+      rawBody,
+      signatureHeader: sig,
+      timestampHeader: String(nowSec),
+      secret: 'short',
+      nowEpochSeconds: nowSec,
+    }).reason,
+    'WEBHOOK_SECRET_NOT_CONFIGURED'
+  );
+});
+
+test('V12.2 DEMO expansion, pure vi/en/zh/ja localization & routing are complete', () => {
+  assert.ok(DEMO_ROUTED_PRODUCTS.length >= 24);
+  assert.ok(DEMO_ROUTED_SERVICES.length >= 18);
+  assert.ok(DEMO_ROUTED_PRODUCTS.every((p) => p.isDemo === true && p.classification === 'DEMO'));
+  assert.ok(DEMO_ROUTED_SERVICES.every((s) => s.isDemo === true && s.classification === 'DEMO'));
+
+  for (const loc of ['vi', 'en', 'zh', 'ja'] as const) {
+    const t = V122_TEXT[loc];
+    assert.ok(t && t.pillars.marketplace && t.pillars.space && t.pillars.trust && t.pillars.community && t.pillars.bi);
+    assert.ok(Object.keys(t.common.rentalStages).length === 12);
+    assert.ok(Object.keys(t.common.eventStages).length === 8);
+    assert.ok(Object.keys(t.common.productChannels).length === 6);
+    assert.ok(Object.keys(t.common.serviceLanes).length === 5);
+  }
+
+  assert.equal(parseRoute('/office-space').name, 'office_space');
+  assert.equal(parseRoute('/trust-v2').name, 'trust_v2');
+  assert.equal(parseRoute('/community-events').name, 'community_events');
+  assert.equal(parseRoute('/revenue-fund').name, 'revenue_fund');
+});
+
 async function runAsyncTests() {
   await testAsync('V11.0 parseSpreadsheetFile rejects .xlsx uploads with migration guidance', async () => {
     const fakeFile = new File(['dummy'], 'legacy.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -1581,6 +1960,19 @@ async function runAsyncTests() {
         }),
       /DATABASE_UNAVAILABLE/
     );
+  });
+
+  await testAsync('V12.2 durable domain repository fails closed outside DEMO_MODE', async () => {
+    const prodRepo = getV122DomainRepository('PRODUCTION_MODE');
+    assert.equal(prodRepo.failClosedOutsideDemo, true);
+    assert.equal(prodRepo.liveDbAttached, false);
+    await assert.rejects(
+      () => prodRepo.queryOrThrow('insertSpaceBooking', ['b1']),
+      /DATABASE_UNAVAILABLE/
+    );
+    const demoRepo = getV122DomainRepository('DEMO_MODE');
+    const demoRes = await demoRepo.queryOrThrow('insertSpaceBooking', ['b1']);
+    assert.deepEqual(demoRes.rows, []);
   });
 
   console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);

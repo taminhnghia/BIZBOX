@@ -13,3 +13,17 @@
 | `socivi` | SOCIVI | Media | `mock` | `false` | `false` | outbound | `SOCIVI_API_URL`, `SOCIVI_TOKEN` | `mock_contract_unverified` |
 
 No live credentials, SSO, webhook secrets, or brand-approved ROAR Coffee media assets are active in this build.
+
+## V12.2 Optional Pro Connector Extensions (`OPTIONAL_PRO_CONNECTOR_EXTENSIONS`, Total 11 Contracts)
+Preserves `ECOSYSTEM_CONNECTORS.length === 9` for backward compatibility while exposing 2 additional `disabled` draft contracts via `ALL_ECOSYSTEM_CONNECTOR_CONTRACTS` and `GET /api/v1/integrations/contracts` (`totalConnectorsCount: 11`):
+
+| Connector ID | Name | Version | Mode | Verified Connected | Live Sync | Required Server Env Vars |
+|---|---|---|---|---|---|---|
+| `nestra-pro` | NESTRA Pro | `v2.0.0-draft` | `disabled` | `false` | `false` | `NESTRA_PRO_API_URL`, `NESTRA_PRO_API_KEY`, `NESTRA_PRO_WEBHOOK_SECRET` |
+| `ntrip-pro` | NTrip Pro | `v2.0.0-draft` | `disabled` | `false` | `false` | `NTRIP_PRO_API_URL`, `NTRIP_PRO_API_KEY`, `NTRIP_PRO_WEBHOOK_SECRET` |
+
+## Webhook Security (`api/_shared/webhookSecurity.ts`)
+- HMAC-SHA256 verification using `crypto.timingSafeEqual` over `${timestampSec}.${rawBody}`.
+- Timestamp replay skew window: `±300s` default.
+- Secrets must come exclusively from server-side `process.env` (minimum 16 characters; fails closed with `WEBHOOK_SECRET_NOT_CONFIGURED`).
+

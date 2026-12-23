@@ -14,3 +14,9 @@ Starting in V9.0, `/events` renders a **single canonical Event Engine** (`src/mo
   - **Pickleball / Sports Festival**: Explicit no-gambling notice.
   - **Business & Impact Awards**: `isPaidAward: false` with conflict-of-interest disclosure support.
 - **Feature Flag**: `LIVE_EVENT_PAYMENTS` remains `false` in `DEMO_MODE`.
+
+## V12.2 Extension — 8-Stage Lifecycle & API Security (`/community-events`)
+- `src/lib/communityEventsV2Engine.ts` adds the 8-stage workflow (`proposal` → `approval` → `publication` → `registration` → `participation` → `evidence_verification` → `impact_reporting` → `feedback`) with Maker-Checker approval check (`SELF_APPROVAL_BLOCKED`).
+- `registerForEventV2()` enforces capacity with automatic `waitlisted` overflow; `verifyQrCheckin()` validates check-in tags.
+- `GET /api/v1/events/overview` strips `qrCheckinSecretTag` from every event object before returning JSON responses (verified by smoke test).
+

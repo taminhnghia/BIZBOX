@@ -139,6 +139,10 @@ export type RouteName =
   | 'commerce'
   | 'data_acquisition'
   | 'network_growth'
+  | 'office_space'
+  | 'trust_v2'
+  | 'community_events'
+  | 'revenue_fund'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -262,6 +266,10 @@ export function parseRoute(pathname: string): ParsedRoute {
       commerce: 'commerce',
       'data-acquisition': 'data_acquisition',
       'network-growth': 'network_growth',
+      'office-space': 'office_space',
+      'trust-v2': 'trust_v2',
+      'community-events': 'community_events',
+      'revenue-fund': 'revenue_fund',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -346,12 +354,32 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V12.1';
+  const base = 'BIZBOX 360 V12.2';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
       description: 'Hệ sinh thái Danh bạ doanh nghiệp, Command Center, Inbox, Trust, Rewards, Fund, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+    },
+    office_space: {
+      title: `Văn phòng, Mặt bằng và Thuê thiết bị | ${base}`,
+      description: 'Quy trình thuê 12 bước cho 14 loại không gian và thiết bị thương mại, chống trùng lịch và hoa hồng môi giới.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Văn phòng & Mặt bằng', path: '/office-space' }],
+    },
+    trust_v2: {
+      title: `Tín nhiệm Doanh nghiệp 2.0 | ${base}`,
+      description: 'Đánh giá dựa trên bằng chứng qua 10 tiêu chí riêng cho doanh nghiệp và người đại diện có đồng thuận.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Tín nhiệm 2.0', path: '/trust-v2' }],
+    },
+    community_events: {
+      title: `Cộng đồng, Sự kiện và Tác động xã hội | ${base}`,
+      description: 'Quản lý vòng đời 8 bước cho 15 loại chương trình doanh nghiệp và cộng đồng.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Cộng đồng & Sự kiện', path: '/community-events' }],
+    },
+    revenue_fund: {
+      title: `Động cơ Doanh thu 2.0 và Quản trị Quỹ | ${base}`,
+      description: 'Mô phỏng 10 dòng doanh thu và 4 sổ quỹ kế toán độc lập theo tổng phân bổ đúng 100%.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Doanh thu & Quỹ', path: '/revenue-fund' }],
     },
     commerce: {
       title: `B2B Commerce Engine (12 bước & Landed Cost) | ${base}`,

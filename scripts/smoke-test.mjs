@@ -40,12 +40,12 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V12.1 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V12.2 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 12.1.0-demo', health.json?.version === '12.1.0-demo', `got ${health.json?.version}`);
+  check('Health reports version 12.2.0-demo', health.json?.version === '12.2.0-demo', `got ${health.json?.version}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
   check(
@@ -155,7 +155,14 @@ async function run() {
 
   // 10. V11.0 Ecosystem Contracts, Indexed Catalog Search, Matching & Audit endpoints
   const contracts = await fetchJson('/api/v1/integrations/contracts');
-  check('GET /api/v1/integrations/contracts returns 9 v1.0.0-draft contracts', contracts.status === 200 && Array.isArray(contracts.json?.contracts) && contracts.json.contracts.length === 9, `status=${contracts.status}`);
+  check(
+    'GET /api/v1/integrations/contracts returns 9 core contracts and 11 total with Pro extensions',
+    contracts.status === 200 &&
+      Array.isArray(contracts.json?.contracts) &&
+      contracts.json.contracts.length === 9 &&
+      contracts.json?.totalConnectorsCount === 11,
+    `status=${contracts.status} total=${contracts.json?.totalConnectorsCount}`
+  );
 
   const catalogSearch = await fetchJson('/api/v1/catalog/search?q=ghe');
   check('GET /api/v1/catalog/search?q=ghe returns 200 indexed JSON', catalogSearch.status === 200 && Array.isArray(catalogSearch.json?.items), `status=${catalogSearch.status}`);
@@ -193,7 +200,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '12.1.0-demo' &&
+      commerceRes.json?.version === '12.2.0-demo' &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -217,6 +224,48 @@ async function run() {
       Array.isArray(netRes.json?.recommendations) &&
       netRes.json.recommendations.length > 0,
     `status=${netRes.status}`
+  );
+
+  // 10d. V12.2 Office & Space, Trust 2.0, Community Events V2 & Finance Simulation APIs
+  const officeRes = await fetchJson('/api/v1/office/overview');
+  check(
+    'GET /api/v1/office/overview returns 14 categories, 12 stages and payments/payouts disabled',
+    officeRes.status === 200 &&
+      officeRes.json?.categories?.length === 14 &&
+      officeRes.json?.workflowStages?.length === 12 &&
+      officeRes.json?.paymentEnabled === false &&
+      officeRes.json?.payoutEnabled === false,
+    `status=${officeRes.status}`
+  );
+
+  const trustRes = await fetchJson('/api/v1/trust/overview');
+  check(
+    'GET /api/v1/trust/overview returns 10 dimensions and paidBoostAllowed: false',
+    trustRes.status === 200 &&
+      trustRes.json?.dimensions?.length === 10 &&
+      trustRes.json?.paidBoostAllowed === false,
+    `status=${trustRes.status}`
+  );
+
+  const eventsRes = await fetchJson('/api/v1/events/overview');
+  check(
+    'GET /api/v1/events/overview returns 15 types and strips qrCheckinSecretTag',
+    eventsRes.status === 200 &&
+      eventsRes.json?.eventTypes?.length === 15 &&
+      Array.isArray(eventsRes.json?.events) &&
+      eventsRes.json.events.every((e) => !('qrCheckinSecretTag' in e)),
+    `status=${eventsRes.status}`
+  );
+
+  const financeRes = await fetchJson('/api/v1/finance/simulation');
+  check(
+    'GET /api/v1/finance/simulation returns 10 streams, 4 ledgers & simulatedOnly: true',
+    financeRes.status === 200 &&
+      financeRes.json?.streams?.length === 10 &&
+      financeRes.json?.ledgers?.length === 4 &&
+      financeRes.json?.simulatedOnly === true &&
+      financeRes.json?.realPayoutEnabled === false,
+    `status=${financeRes.status}`
   );
 
   // 11. Missing API endpoint must return JSON 404
@@ -301,6 +350,10 @@ async function run() {
     '/commerce',
     '/data-acquisition',
     '/network-growth',
+    '/office-space',
+    '/trust-v2',
+    '/community-events',
+    '/revenue-fund',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

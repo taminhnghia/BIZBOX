@@ -271,6 +271,73 @@ export function createIntegrationAdapter(def: ConnectorDefinition): IntegrationA
 }
 
 /**
+ * Optional V12.2 extended contracts prepared alongside the canonical 9-connector registry.
+ * Does NOT break existing code or tests expecting ECOSYSTEM_CONNECTORS.length === 9.
+ */
+export const OPTIONAL_PRO_CONNECTOR_EXTENSIONS: ConnectorDefinition[] = [
+  {
+    id: 'nestra-pro',
+    name: 'NESTRA Pro',
+    contractVersion: 'v2.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_NESTRA_PRO',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
+    category: 'property',
+    adapterMode: 'disabled',
+    verifiedConnected: false,
+    liveSyncEnabled: false,
+    syncDirection: 'bidirectional',
+    domains: ['Enterprise Leasing', 'Portfolio Management', 'Broker Attribution', 'Lease Contracts', 'Utility Reconciliation'],
+    requiredEnvVars: ['NESTRA_PRO_API_URL', 'NESTRA_PRO_API_KEY', 'NESTRA_PRO_WEBHOOK_SECRET'],
+    mappingStatus: 'pending_api_docs',
+    retryPolicy: { maxRetries: 3, backoffMs: 2000 },
+    conflictResolution: 'source_wins_manual_review',
+    disclosure: 'Hợp đồng mở rộng tùy chọn cho quản lý danh mục mặt bằng doanh nghiệp — chưa kết nối trực tiếp.',
+  },
+  {
+    id: 'ntrip-pro',
+    name: 'NTrip Pro',
+    contractVersion: 'v2.0.0-draft',
+    featureFlag: 'ENABLE_CONNECTOR_NTRIP_PRO',
+    consentRequired: true,
+    idempotencyHeader: 'X-Idempotency-Key',
+    category: 'hospitality',
+    adapterMode: 'disabled',
+    verifiedConnected: false,
+    liveSyncEnabled: false,
+    syncDirection: 'bidirectional',
+    domains: ['Corporate Event Venues', 'Group Travel Blocks', 'Conference Logistics', 'Delegate Check-in'],
+    requiredEnvVars: ['NTRIP_PRO_API_URL', 'NTRIP_PRO_API_KEY', 'NTRIP_PRO_WEBHOOK_SECRET'],
+    mappingStatus: 'pending_api_docs',
+    retryPolicy: { maxRetries: 3, backoffMs: 2000 },
+    conflictResolution: 'source_wins_manual_review',
+    disclosure: 'Hợp đồng mở rộng tùy chọn cho sự kiện và công tác đoàn — chưa kết nối trực tiếp.',
+  },
+];
+
+export const ALL_ECOSYSTEM_CONNECTOR_CONTRACTS: ConnectorDefinition[] = [
+  ...ECOSYSTEM_CONNECTORS,
+  ...OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
+];
+
+export function getConnectorHealthSnapshot() {
+  return ALL_ECOSYSTEM_CONNECTOR_CONTRACTS.map((c) => ({
+    id: c.id,
+    name: c.name,
+    contractVersion: c.contractVersion,
+    adapterMode: c.adapterMode,
+    verifiedConnected: false as const,
+    liveSyncEnabled: false as const,
+    timeoutMs: 8000,
+    maxRetries: c.retryPolicy.maxRetries,
+    consentRequired: c.consentRequired,
+    webhookSignatureRequired: true,
+    tenantScoped: true,
+    requiredEnvVars: c.requiredEnvVars,
+  }));
+}
+
+/**
  * Guarded contract dry-run enforcing consent, feature flag disabled check,
  * and idempotency key deduplication before any ecosystem dispatch.
  */
@@ -281,7 +348,7 @@ export function executeGuardedContractDryRun(input: {
   idempotencyKey: string;
   seenKeys?: Set<string>;
 }): IntegrationSyncResult {
-  const def = ECOSYSTEM_CONNECTORS.find((c) => c.id === input.connectorId);
+  const def = ALL_ECOSYSTEM_CONNECTOR_CONTRACTS.find((c) => c.id === input.connectorId);
   const now = new Date().toISOString();
   if (!def) {
     return {

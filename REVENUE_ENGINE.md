@@ -14,3 +14,11 @@ All rates, plans, and projections are configurable **DEMO planning assumptions**
 
 ## Financial Separation
 GMV, platform commission revenue, VAT, delivery fees, seller simulated settlement, and refundable deposits are tracked separately in server pricing responses and Admin Control Tower reports.
+
+## V12.2 Extension — Revenue Engine 2.0 (Phases 221–222)
+Implemented in `src/lib/revenueFundV2Engine.ts` (`/revenue-fund`, `GET /api/v1/finance/simulation`):
+- **10 configurable simulated revenue streams** (`marketplace_commission`, `membership_subscription`, `brand_storefront`, `advertising_sponsorship`, `office_brokerage`, `trade_matching`, `event_sponsorship`, `digital_services`, `bi_subscription`, `logistics_fulfillment`) with pure `vi`/`en`/`zh`/`ja` labels.
+- Tracks gross revenue, refunds, net revenue, direct cost, gross margin (`%` & VND), operating cost, contribution margin, and estimated profit (`summarizeSimulatedRevenue()`).
+- Prevents duplicate revenue recognition via `recognitionKey` (`DUPLICATE_REVENUE_RECOGNITION`) and rejects negative entries (`NEGATIVE_AMOUNT_INVALID`).
+- Every entry and summary is strictly labeled `simulatedOnly: true`.
+

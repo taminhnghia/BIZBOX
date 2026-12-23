@@ -267,3 +267,42 @@ export function getDurablePersistenceBundle(overrideMode?: RuntimeEnvironmentMod
     sqlBlueprint: V12_PARAMETERIZED_SQL_BLUEPRINT,
   };
 }
+
+export const V122_DOMAIN_SQL_BLUEPRINTS = {
+  insertCommerceRfq: `INSERT INTO public.v122_commerce_rfqs (rfq_id, org_id, visibility, stage, payload) VALUES ($1, $2, $3, $4, $5::jsonb)`,
+  insertAcquisitionItem: `INSERT INTO public.v122_acquisition_queue (record_id, domain_id, verification_status, payload) VALUES ($1, $2, $3, $4::jsonb)`,
+  insertNetworkReferral: `INSERT INTO public.v122_network_referrals (referral_id, org_id, stage, consent_obtained, payload) VALUES ($1, $2, $3, $4, $5::jsonb)`,
+  insertSpaceBooking: `INSERT INTO public.v122_space_bookings (booking_id, space_id, tenant_org_id, landlord_org_id, during, stage, broker_status, payload) VALUES ($1, $2, $3, $4, tstzrange($5::timestamptz, $6::timestamptz), $7, $8, $9::jsonb)`,
+  insertTrustReview: `INSERT INTO public.v122_trust_reviews (review_id, target_profile_id, reviewer_org_id, transaction_ref, dimension, rating, moderation_status) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+  insertCommunityEvent: `INSERT INTO public.v122_community_events (event_id, org_id, event_type, stage, event_date, capacity, payload) VALUES ($1, $2, $3, $4, $5::date, $6, $7::jsonb)`,
+  insertRevenueEntry: `INSERT INTO public.v122_simulated_revenue (entry_id, recognition_key, stream_code, gross_vnd, refunds_vnd, direct_cost_vnd, operating_cost_vnd) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+  insertFundLedgerEntry: `INSERT INTO public.v122_simulated_fund_ledgers (entry_id, ledger_id, period, amount_vnd, maker_actor_id, checker_actor_id, evidence_ref, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+};
+
+export interface V122DomainRepositoryStatus {
+  mode: RuntimeEnvironmentMode;
+  liveDbAttached: boolean;
+  failClosedOutsideDemo: true;
+  domains: string[];
+  queryOrThrow(sqlKey: keyof typeof V122_DOMAIN_SQL_BLUEPRINTS, params: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
+}
+
+export function getV122DomainRepository(overrideMode?: RuntimeEnvironmentMode): V122DomainRepositoryStatus {
+  const mode = overrideMode ?? resolveRuntimeMode().mode;
+  return {
+    mode,
+    liveDbAttached: liveExecutor !== null,
+    failClosedOutsideDemo: true,
+    domains: ['commerce', 'acquisition', 'network', 'office', 'trust', 'events', 'revenue', 'fund_ledgers'],
+    async queryOrThrow(sqlKey, params) {
+      if (mode !== 'DEMO_MODE' && !liveExecutor) {
+        throw new Error('DATABASE_UNAVAILABLE: Attach PostgreSQL executor via attachLiveDbExecutor() before non-demo queries.');
+      }
+      if (!liveExecutor) {
+        return { rows: [] };
+      }
+      return liveExecutor.query(V122_DOMAIN_SQL_BLUEPRINTS[sqlKey], params);
+    },
+  };
+}
+

@@ -11,3 +11,11 @@
 
 ## Commercial Boundary
 `PUBLIC_IMPACT_RANKINGS` and `LIVE_DONATIONS` remain `false`.
+
+## V12.2 Extension — Community & Social Impact Engine V2 (Phases 219–220)
+Implemented in `src/lib/communityEventsV2Engine.ts` (`/community-events`, `GET /api/v1/events/overview`):
+- **15 program types** (`vi`/`en`/`zh`/`ja`), **8 lifecycle stages** (`proposal` → `feedback`), **5 roles** (`organizer`, `sponsor`, `participant`, `volunteer`, `partner`), and **12 synthetic `DEMO` events**.
+- Blood donation programs strictly enforce `medicalRecordsCollected: false` and `financialIncentiveAllowed: false` (`BLOOD_DONATION_MEDICAL_DATA_FORBIDDEN`, `BLOOD_DONATION_INCENTIVE_FORBIDDEN`).
+- Outdoor running/marathon events explicitly distinguish `demo_route_not_official` vs `official_approved_route` (`OUTDOOR_ROUTE_STATUS_REQUIRED`).
+- No automatic cash rewards (`autoCashRewardEnabled: false`).
+

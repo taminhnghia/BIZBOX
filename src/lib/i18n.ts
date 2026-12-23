@@ -25,6 +25,10 @@ export interface TranslationDict {
     commerce?: string;
     dataAcquisition?: string;
     networkGrowth?: string;
+    officeSpace?: string;
+    trustV2?: string;
+    communityEvents?: string;
+    revenueFund?: string;
   };
   mobileNav: {
     home: string;
@@ -83,24 +87,28 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
     searchCta: 'Tìm kiếm',
     nav: {
       home: 'Trang chủ',
-      mall: 'Mall chính hãng',
+      mall: 'Gian hàng chính hãng',
       factory: 'Trực tiếp nhà máy',
       shopping: 'Mua sắm',
       services: 'Dịch vụ',
       space: 'Văn phòng',
       rental: 'Thuê thiết bị',
-      rfq: 'Báo giá (RFQ)',
+      rfq: 'Báo giá',
       clearance: 'Thanh lý',
-      business: 'Trung tâm DN',
-      setup: 'Thiết lập VP',
+      business: 'Trung tâm doanh nghiệp',
+      setup: 'Thiết lập văn phòng',
       partner: 'Đối tác',
-      ai: 'Trợ lý AI',
+      ai: 'Trợ lý thông minh',
       admin: 'Quản trị',
-      superId: 'Super ID',
-      readiness: 'Sẵn sàng V12.1',
-      commerce: 'B2B Commerce',
+      superId: 'Định danh thống nhất',
+      readiness: 'Sẵn sàng vận hành',
+      commerce: 'Giao thương doanh nghiệp',
       dataAcquisition: 'Thu thập dữ liệu',
       networkGrowth: 'Phát triển mạng lưới',
+      officeSpace: 'Văn phòng và Mặt bằng',
+      trustV2: 'Tín nhiệm doanh nghiệp',
+      communityEvents: 'Cộng đồng và Sự kiện',
+      revenueFund: 'Doanh thu và Quỹ',
     },
     mobileNav: {
       home: 'Trang chủ',
@@ -171,10 +179,14 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'AI Hub',
       admin: 'Admin',
       superId: 'Super ID',
-      readiness: 'V12.1 Readiness',
+      readiness: 'V12.2 Readiness',
       commerce: 'B2B Commerce',
       dataAcquisition: 'Data Acquisition',
       networkGrowth: 'Network Growth',
+      officeSpace: 'Office and Space',
+      trustV2: 'Business Trust 2.0',
+      communityEvents: 'Community and Events',
+      revenueFund: 'Revenue and Funds',
     },
     mobileNav: {
       home: 'Home',
@@ -245,10 +257,14 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'AI 智能',
       admin: '超级管理',
       superId: '统一身份',
-      readiness: 'V12.1 就绪',
-      commerce: 'B2B 商贸',
+      readiness: '版本就绪',
+      commerce: '企业商贸',
       dataAcquisition: '数据采集',
       networkGrowth: '网络增长',
+      officeSpace: '办公与场地',
+      trustV2: '企业信用',
+      communityEvents: '社区与活动',
+      revenueFund: '营收与基金',
     },
     mobileNav: {
       home: '首页',
@@ -319,10 +335,14 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       ai: 'AI ハブ',
       admin: '管理画面',
       superId: 'スーパーID',
-      readiness: 'V12.1 準備状況',
-      commerce: 'B2Bコマース',
+      readiness: '稼働準備状況',
+      commerce: '法人取引',
       dataAcquisition: 'データ収集',
       networkGrowth: 'ネットワーク成長',
+      officeSpace: 'オフィスと空間',
+      trustV2: '企業信頼性',
+      communityEvents: '地域とイベント',
+      revenueFund: '収益と基金',
     },
     mobileNav: {
       home: 'ホーム',

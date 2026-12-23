@@ -18,3 +18,13 @@ Implemented in `src/lib/bizbox360Engine.ts`:
 
 ## Appeals Workflow
 Users and companies can submit and review Trust Appeals (`/trust/appeals`) with full audit trail entries stored in `bizbox_v9_360_state`.
+
+## V12.2 Extension — Business Trust 2.0 (Phases 216–218)
+Implemented in `src/lib/trustV2Engine.ts` (`/trust-v2`, `GET /api/v1/trust/overview`, calculation version `2026.12.trust-v2`):
+- **10 evidence-based dimensions** separated into commercial reliability (9 dimensions) and verified community contribution (`community_contribution`).
+- **Separate profiles** for `business` vs consenting `representative` (`consentGranted: true`).
+- Every profile outputs `evidenceCoveragePct`, `confidenceLevel` (`high` | `medium` | `low` | `insufficient`), `calculationVersion`, `lastUpdated`, and `paidBoostApplied: false`.
+- Insufficient evidence strictly returns `score: null` (`ROAR Coffee Roastery` remains `null` / `insufficient`).
+- **Verified reviews** require `transactionRef`, block duplicates (`DUPLICATE_REVIEW_BLOCKED`), require `conflictNote` when `conflictOfInterest: true`, and enforce Maker-Checker moderation on appeals (`SELF_MODERATION_BLOCKED`, `EVIDENCE_REQUIRED_FOR_CORRECTION`).
+- No sensitive personal or financial data is exposed publicly.
+

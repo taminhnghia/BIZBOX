@@ -1,6 +1,6 @@
-# BIZBOX 360 V12.1 — Production Readiness
+# BIZBOX 360 V12.2 — Production Readiness
 
-Current default runtime: **`DEMO_MODE`** (`12.1.0-demo`, zero mandatory external credentials).
+Current default runtime: **`DEMO_MODE`** (`12.2.0-demo`, zero mandatory external credentials).
 
 ## Environment Separation (`api/_shared/env.ts`)
 | Mode | Purpose | `allowDemoFallback` | Startup Guard |
@@ -13,9 +13,11 @@ Current default runtime: **`DEMO_MODE`** (`12.1.0-demo`, zero mandatory external
 All 13 commercial flags defined in `COMMERCIAL_FEATURE_FLAG_KEYS` evaluate to `false` in `DEMO_MODE`.
 
 ## Remaining Prerequisites for Commercial Cutover
-1. Provision live PostgreSQL / Supabase database and apply `supabase/migrations/20261222_bizbox_v2_schema.sql`, `20261223_bizbox_v11_schema.sql`, and `20261224_bizbox_v12_production.sql`.
-2. Wire `attachLiveDbExecutor()` in `api/_shared/durableStores.ts` and server-side commerce/data/network repositories.
-3. Configure managed authentication / OIDC session verification and disable client-side demo role switching outside `DEMO_MODE`.
-4. Replace `canonical_seed_demo` pricing registry with authoritative database pricing tables.
-5. Complete verified real-world data onboarding (including `ROAR Coffee Roastery` assets & approvals and official Vietnam administrative codes).
-6. Run browser E2E tests (Playwright/Cypress), live database RLS tests, load/performance benchmarks, and third-party security penetration testing before enabling any commercial flag.
+1. Provision live PostgreSQL / Supabase database (14+ with `btree_gist`) and apply `supabase/migrations/20261222_bizbox_v2_schema.sql`, `20261223_bizbox_v11_schema.sql`, `20261224_bizbox_v12_production.sql`, and `20261225_bizbox_v12_2_ecosystem.sql`.
+2. Wire `attachLiveDbExecutor()` in `api/_shared/durableStores.ts` so `getV122DomainRepository()` runs parameterized SQL against PostgreSQL instead of failing closed.
+3. Configure server-only webhook secrets (`process.env.*_WEBHOOK_SECRET`, ≥16 chars) for `verifyWebhookSignature()` (`api/_shared/webhookSecurity.ts`) across active ecosystem connectors.
+4. Configure managed authentication / OIDC session verification and disable client-side demo role switching outside `DEMO_MODE`.
+5. Replace `canonical_seed_demo` pricing registry with authoritative database pricing tables.
+6. Complete verified real-world data onboarding (including `ROAR Coffee Roastery` assets & approvals and official Vietnam administrative codes).
+7. Run browser E2E tests (Playwright/Cypress), live database RLS & double-booking exclusion tests, dependency audit (if lockfile generated), load/performance benchmarks, and third-party security penetration testing before enabling any commercial flag.
+
