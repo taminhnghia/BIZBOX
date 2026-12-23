@@ -108,6 +108,13 @@ export function AppHeader() {
       path: '/directory',
       items: [
         { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
+        { label: 'Industry Atlas (40 ngành / 320 phân ngành)', path: '/industries' },
+        { label: 'Business Data Universe (MD01–MD40)', path: '/universe' },
+        { label: 'Brand Encyclopedia (Thương hiệu)', path: '/brands' },
+        { label: 'Danh bạ Doanh nhân (Consent)', path: '/entrepreneurs' },
+        { label: 'Factory & Manufacturing Atlas', path: '/factories' },
+        { label: 'Distribution & Trade Atlas', path: '/distribution-atlas' },
+        { label: 'Vietnam Business Geography', path: '/geography' },
         { label: 'Business Atlas & Knowledge Graph', path: '/atlas' },
         { label: 'Near Me (Bản đồ OpenStreetMap)', path: '/near-me' },
         { label: 'Tìm kiếm hợp nhất V3', path: '/search' },
@@ -193,6 +200,9 @@ export function AppHeader() {
         { label: 'Fund Center (F01–F08)', path: '/fund' },
         { label: 'Integration Gateway (9 connector)', path: '/integrations' },
         { label: 'Gói & Quyền lợi (Entitlements)', path: '/entitlements' },
+        { label: 'Business Data Insights', path: '/insights' },
+        { label: 'Thư viện Mẫu Hệ sinh thái (V10.1)', path: '/templates' },
+        { label: 'Admin Data Studio (MD01–MD40)', path: '/admin/data' },
         { label: 'Admin Control Tower', path: '/admin' },
       ],
     },
@@ -765,19 +775,21 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V10.0</p>
+                  <p className="font-bold text-[#101828]">Lối tắt BIZBOX 360 V10.1</p>
                   {[
+                    { label: 'Industry Atlas (40 ngành)', path: '/industries' },
+                    { label: 'Data Universe (MD01–MD40)', path: '/universe' },
+                    { label: 'Brand Encyclopedia', path: '/brands' },
+                    { label: 'Vietnam Business Geography', path: '/geography' },
+                    { label: 'Business Data Insights', path: '/insights' },
+                    { label: 'Thư viện Mẫu (V10.1)', path: '/templates' },
+                    { label: 'Admin Data Studio', path: '/admin/data' },
                     { label: 'Command Center (9 vai trò)', path: '/command-center' },
                     { label: 'Business Inbox & Phê duyệt', path: '/inbox' },
                     { label: 'Tìm kiếm hợp nhất V3', path: '/search' },
-                    { label: 'Integration Gateway (9)', path: '/integrations' },
-                    { label: 'Gói & Quyền lợi (Entitlements)', path: '/entitlements' },
                     { label: 'Trust Center (BTI/ETI/CTI/SII)', path: '/trust' },
-                    { label: 'Rewards Center (DEMO)', path: '/rewards' },
-                    { label: 'Fund Center (F01–F08)', path: '/fund' },
                     { label: 'Events Hub & Mega Day', path: '/events' },
                     { label: 'Community Impact Hub', path: '/community' },
-                    { label: 'Interlink Explorer', path: '/interlink' },
                     { label: 'Admin Control Tower', path: '/admin' },
                   ].map((l) => (
                     <button
@@ -847,6 +859,16 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: 'CLB Doanh nhân', path: '/clubs' },
                 ...primaryDesktopNav,
                 ...secondaryDesktopLinks.map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })),
+                { id: 'home' as NavSection, label: 'Industry Atlas (40)', path: '/industries' },
+                { id: 'home' as NavSection, label: 'Data Universe (40)', path: '/universe' },
+                { id: 'home' as NavSection, label: 'Brand Encyclopedia', path: '/brands' },
+                { id: 'home' as NavSection, label: 'Doanh nhân', path: '/entrepreneurs' },
+                { id: 'home' as NavSection, label: 'Factory Atlas', path: '/factories' },
+                { id: 'home' as NavSection, label: 'Distribution Atlas', path: '/distribution-atlas' },
+                { id: 'home' as NavSection, label: 'Geography VN', path: '/geography' },
+                { id: 'home' as NavSection, label: 'Templates V10.1', path: '/templates' },
+                { id: 'home' as NavSection, label: 'Data Insights', path: '/insights' },
+                { id: 'home' as NavSection, label: 'Admin Data Studio', path: '/admin/data' },
                 { id: 'home' as NavSection, label: 'Admin', path: '/admin' },
                 { id: 'home' as NavSection, label: 'Tài khoản', path: '/account' },
               ].map((item) => (

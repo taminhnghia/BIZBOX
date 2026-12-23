@@ -40,7 +40,7 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V10.0 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V10.1 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
@@ -203,6 +203,29 @@ async function run() {
     '/integrations',
     '/entitlements',
     '/event/nonexistent-event-slug-check',
+    '/industries',
+    '/industry/furniture',
+    '/industry/furniture/companies',
+    '/brands/by-industry',
+    '/brands/by-origin',
+    '/brand/roar-coffee-roastery',
+    '/brand-center',
+    '/entrepreneurs',
+    '/factories',
+    '/distribution-atlas',
+    '/geography',
+    '/templates',
+    '/universe',
+    '/admin/data',
+    '/admin/data/import',
+    '/admin/data/quality',
+    '/admin/data/sources',
+    '/admin/data/review',
+    '/insights',
+    '/insights/industries',
+    '/insights/geography',
+    '/insights/products',
+    '/insights/supply-chains',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

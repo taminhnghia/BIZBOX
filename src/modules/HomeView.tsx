@@ -33,6 +33,7 @@ import { JOURNAL_ARTICLES } from '../lib/search';
 import { formatVND } from '../lib/tokens';
 import { slugify } from '../lib/router';
 import { SafeImage } from '../components/SafeImage';
+import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies';
 
 interface HeroSlide {
   id: string;
@@ -572,6 +573,75 @@ export function HomeView() {
                 <p className="text-[11px] text-[#667085] mt-1 line-clamp-1">
                   {cat.subcategories.slice(0, 2).join(' · ')}
                 </p>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 5b. V10.1 Industry Atlas & Business Data Universe Discovery Preview */}
+        <section className="border border-[#E4E7EC] bg-[#F5F7FA] rounded-lg p-6 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold text-[#155EEF]">BIZBOX 360 V10.1 · Business Data Universe</p>
+              <h2 className="text-2xl font-bold text-[#101828] mt-0.5">
+                Khám phá 40 ngành kinh tế & 40 miền dữ liệu doanh nghiệp
+              </h2>
+              <p className="text-xs text-[#475467] mt-1 max-w-2xl">
+                Cấu trúc chuẩn hóa 320 phân ngành đa ngôn ngữ (vi/en/zh/ja), bách khoa thương hiệu, bản đồ KCN Việt Nam, thư viện mẫu hệ sinh thái và bảng đo độ phủ dữ liệu minh bạch.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/industries')}
+                className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                Mở Industry Atlas
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/universe')}
+                className="h-9 px-3.5 bg-white border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded-md hover:border-[#155EEF] cursor-pointer"
+              >
+                40 miền dữ liệu
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+            {INDUSTRY_SECTORS.slice(0, 8).map((sec) => (
+              <button
+                key={sec.code}
+                type="button"
+                onClick={() => navigate(`/industry/${sec.slug}`)}
+                className="text-left p-3 bg-white border border-[#E4E7EC] rounded-lg hover:border-[#155EEF] transition-colors cursor-pointer group"
+              >
+                <p className="text-[10px] font-mono font-semibold text-[#155EEF]">{sec.code}</p>
+                <p className="text-xs font-bold text-[#101828] group-hover:text-[#155EEF] mt-1 line-clamp-2 leading-snug">
+                  {sec.labels.vi}
+                </p>
+                <p className="text-[10px] text-[#667085] mt-1">{sec.subcategories.length} phân ngành</p>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+            {[
+              { label: 'Bách khoa Thương hiệu', path: '/brands' },
+              { label: 'Bản đồ Địa lý & KCN VN', path: '/geography' },
+              { label: 'Danh bạ Nhà máy', path: '/factories' },
+              { label: 'Thư viện Mẫu Hệ sinh thái', path: '/templates' },
+              { label: 'Business Data Insights', path: '/insights' },
+              { label: 'Admin Data Studio', path: '/admin/data' },
+            ].map((lnk) => (
+              <button
+                key={lnk.path}
+                type="button"
+                onClick={() => navigate(lnk.path)}
+                className="px-3 py-1.5 bg-white border border-[#E4E7EC] rounded text-[#344054] font-medium hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
+              >
+                {lnk.label}
               </button>
             ))}
           </div>

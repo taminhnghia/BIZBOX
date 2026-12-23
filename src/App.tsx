@@ -195,6 +195,21 @@ const SearchResultsView = lazy(() =>
 const IntegrationsEntitlementsView = lazy(() =>
   import('./modules/IntegrationsEntitlementsView').then((m) => ({ default: m.IntegrationsEntitlementsView }))
 );
+const IndustryAtlasView = lazy(() =>
+  import('./modules/IndustryAtlasView').then((m) => ({ default: m.IndustryAtlasView }))
+);
+const BrandEncyclopediaView = lazy(() =>
+  import('./modules/BrandEncyclopediaView').then((m) => ({ default: m.BrandEncyclopediaView }))
+);
+const AtlasDirectoriesView = lazy(() =>
+  import('./modules/AtlasDirectoriesView').then((m) => ({ default: m.AtlasDirectoriesView }))
+);
+const AdminDataStudioView = lazy(() =>
+  import('./modules/AdminDataStudioView').then((m) => ({ default: m.AdminDataStudioView }))
+);
+const BusinessInsightsView = lazy(() =>
+  import('./modules/BusinessInsightsView').then((m) => ({ default: m.BusinessInsightsView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -292,6 +307,14 @@ function WorkspaceShell() {
       case 'buyer':
         return <BuyerStudioView />;
       case 'brands':
+        return <BrandEncyclopediaView mode="all" />;
+      case 'brands_by_industry':
+        return <BrandEncyclopediaView mode="by-industry" />;
+      case 'brands_by_origin':
+        return <BrandEncyclopediaView mode="by-origin" />;
+      case 'brand_detail':
+        return <BrandEncyclopediaView slug={route.param || ''} />;
+      case 'brand_center':
         return <BrandCenterView />;
       case 'distribution':
         return <DistributionMarketplaceView />;
@@ -453,6 +476,52 @@ function WorkspaceShell() {
         return <SpheresPowerTeamsView initialTab="power_teams" />;
       case 'solutions_marketplace':
         return <SpheresPowerTeamsView initialTab="solutions" />;
+      case 'industries':
+        return <IndustryAtlasView />;
+      case 'industry_detail':
+        return <IndustryAtlasView slug={route.param || ''} initialTab="overview" />;
+      case 'industry_companies':
+        return <IndustryAtlasView slug={route.param || ''} initialTab="companies" />;
+      case 'industry_products':
+        return <IndustryAtlasView slug={route.param || ''} initialTab="products" />;
+      case 'industry_services':
+        return <IndustryAtlasView slug={route.param || ''} initialTab="services" />;
+      case 'industry_brands':
+        return <IndustryAtlasView slug={route.param || ''} initialTab="brands" />;
+      case 'industry_supply_chain':
+        return <IndustryAtlasView slug={route.param || ''} initialTab="supply-chain" />;
+      case 'universe':
+        return <AtlasDirectoriesView initialTab="universe" />;
+      case 'entrepreneurs':
+        return <AtlasDirectoriesView initialTab="entrepreneurs" />;
+      case 'factories':
+        return <AtlasDirectoriesView initialTab="factories" />;
+      case 'distribution_atlas':
+        return <AtlasDirectoriesView initialTab="distribution" />;
+      case 'geography':
+        return <AtlasDirectoriesView initialTab="geography" />;
+      case 'templates':
+        return <AtlasDirectoriesView initialTab="templates" />;
+      case 'admin_data':
+        return <AdminDataStudioView initialTab="overview" />;
+      case 'admin_data_import':
+        return <AdminDataStudioView initialTab="import" />;
+      case 'admin_data_quality':
+        return <AdminDataStudioView initialTab="quality" />;
+      case 'admin_data_sources':
+        return <AdminDataStudioView initialTab="sources" />;
+      case 'admin_data_review':
+        return <AdminDataStudioView initialTab="review" />;
+      case 'insights':
+        return <BusinessInsightsView initialTab="overview" />;
+      case 'insights_industries':
+        return <BusinessInsightsView initialTab="industries" />;
+      case 'insights_geography':
+        return <BusinessInsightsView initialTab="geography" />;
+      case 'insights_products':
+        return <BusinessInsightsView initialTab="products" />;
+      case 'insights_supply_chains':
+        return <BusinessInsightsView initialTab="supply-chains" />;
       case 'not_found':
       default:
         return <NotFoundView />;

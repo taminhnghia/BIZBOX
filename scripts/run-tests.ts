@@ -71,6 +71,21 @@ import { validateSnapshotEnvelope } from '../src/lib/dataFoundation.ts';
 import { transitionWorkflow, WORKFLOW_DEFINITIONS } from '../src/lib/workflowEngine.ts';
 import { createIntegrationAdapter, ECOSYSTEM_CONNECTORS } from '../src/lib/integrationGateway.ts';
 import { resolveEffectiveEntitlements, separateFinancialBuckets } from '../src/lib/revenueEntitlements.ts';
+import { INDUSTRY_SECTORS, MASTER_DATA_DOMAINS } from '../src/data/businessUniverseTaxonomies.ts';
+import {
+  CONTACT_SPHERE_TEMPLATES,
+  EVENT_COMMUNITY_TEMPLATES,
+  POWER_TEAM_TEMPLATES_V101,
+  PRODUCT_SPHERE_TEMPLATES,
+  SUPPLY_CHAIN_TEMPLATES,
+  TRADE_OPPORTUNITY_TEMPLATES,
+} from '../src/data/businessUniverseTemplates.ts';
+import { BRAND_ENCYCLOPEDIA } from '../src/data/businessUniverseEntities.ts';
+import {
+  computeUniverseInventory,
+  generateMasterDataTemplateCsv,
+  validateBulkImportRecords,
+} from '../src/lib/businessUniverseEngine.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -747,6 +762,113 @@ test('Router parses all BIZBOX 360 V10 routes accurately', () => {
   assert.equal(parseRoute('/search').name, 'search');
   assert.equal(parseRoute('/integrations').name, 'integrations');
   assert.equal(parseRoute('/entitlements').name, 'entitlements');
+});
+
+// 9. BIZBOX 360 V10.1 Business Data Universe Checks
+test('V10.1 defines 40 master data domains (MD01..MD40) and 40 multilingual sectors (>=300 subcategories)', () => {
+  assert.equal(MASTER_DATA_DOMAINS.length, 40);
+  assert.equal(MASTER_DATA_DOMAINS[0].id, 'MD01');
+  assert.equal(MASTER_DATA_DOMAINS[39].id, 'MD40');
+  assert.equal(INDUSTRY_SECTORS.length, 40);
+  const totalSubs = INDUSTRY_SECTORS.reduce((acc, s) => acc + s.subcategories.length, 0);
+  assert.ok(totalSubs >= 300, `Expected >= 300 subcategories, got ${totalSubs}`);
+  for (const s of INDUSTRY_SECTORS) {
+    assert.ok(s.labels.vi && s.labels.en && s.labels.zh && s.labels.ja, `Missing i18n label on ${s.code}`);
+  }
+});
+
+test('V10.1 defines exact template library counts (50/100/30/30/100/100)', () => {
+  assert.equal(CONTACT_SPHERE_TEMPLATES.length, 50);
+  assert.equal(PRODUCT_SPHERE_TEMPLATES.length, 100);
+  assert.equal(POWER_TEAM_TEMPLATES_V101.length, 30);
+  assert.equal(SUPPLY_CHAIN_TEMPLATES.length, 30);
+  assert.equal(TRADE_OPPORTUNITY_TEMPLATES.length, 100);
+  assert.equal(EVENT_COMMUNITY_TEMPLATES.length, 100);
+});
+
+test('V10.1 keeps ROAR Coffee Roastery honestly PENDING_VERIFICATION and mallVerified: false', () => {
+  const roar = BRAND_ENCYCLOPEDIA.find((b) => b.slug === 'roar-coffee-roastery');
+  assert.ok(roar);
+  assert.equal(roar.classification, 'PENDING_VERIFICATION');
+  assert.equal(roar.mallVerified, false);
+});
+
+test('V10.1 computeUniverseInventory reports honest non-zero shortfalls for unpopulated entity targets', () => {
+  const inv = computeUniverseInventory();
+  assert.equal(inv.totalDomains, 40);
+  assert.equal(inv.totalSubcategories, 320);
+  assert.ok(Array.isArray(inv.rows) && inv.rows.length > 0);
+  const byLabel = (needle: string) => inv.rows.find((i) => i.domainLabel.toLowerCase().includes(needle));
+  const companies = byLabel('companies');
+  const products = byLabel('products');
+  const factories = byLabel('factories');
+  const services = byLabel('services');
+  const spaces = byLabel('spaces');
+  assert.ok(companies && companies.shortfall > 0, `Expected honest company shortfall`);
+  assert.ok(products && products.shortfall > 0, `Expected honest product shortfall`);
+  assert.ok(factories && factories.shortfall > 0, `Expected honest factory shortfall`);
+  assert.ok(services && services.shortfall > 0, `Expected honest services shortfall`);
+  assert.ok(spaces && spaces.shortfall > 0, `Expected honest spaces shortfall`);
+});
+
+test('V10.1 generateMasterDataTemplateCsv outputs UTF-8 BOM formula-safe CSV', () => {
+  const csv = generateMasterDataTemplateCsv('MD04');
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('legal_name'));
+  assert.ok(!csv.includes('=SUM('));
+});
+
+test('V10.1 validateBulkImportRecords strips __proto__, detects duplicates, enforces consent and source_url', () => {
+  const rawMd05 = [
+    JSON.parse('{"id":"e1","full_name":"Nguyen Van A","consent_confirmed":"false","__proto__":{"polluted":true}}'),
+    { id: 'e2', full_name: 'Dup Person', email: 'dup@example.com', consent_confirmed: 'true' },
+    { id: 'e2', full_name: 'Dup Person', email: 'dup@example.com', consent_confirmed: 'true' },
+  ];
+  const resMd05 = validateBulkImportRecords('MD05', rawMd05, new Set());
+  assert.equal(resMd05.validRows.length, 1);
+  assert.equal(resMd05.errors.length, 2);
+  assert.ok(resMd05.duplicateKeys.includes('e2'));
+  assert.equal(resMd05.validRows.some((r) => Object.prototype.hasOwnProperty.call(r, '__proto__')), false);
+  assert.ok(resMd05.errors.some((e) => e.message.toLowerCase().includes('consent')));
+  assert.ok(resMd05.errors.some((e) => e.message.toLowerCase().includes('trùng')));
+
+  const rawSafeProto = [
+    JSON.parse('{"id":"e3","full_name":"Safe Person","consent_confirmed":"true","__proto__":{"polluted":true}}'),
+  ];
+  const resProto = validateBulkImportRecords('MD05', rawSafeProto, new Set());
+  assert.equal(resProto.validRows.length, 1);
+  assert.equal(Object.prototype.hasOwnProperty.call(resProto.validRows[0], '__proto__'), false);
+
+  const resMd06 = validateBulkImportRecords(
+    'MD06',
+    [{ id: 'b1', brand_name: 'Unverified Brand', mall_verified: 'true', source_url: '' }],
+    new Set()
+  );
+  assert.equal(resMd06.validRows.length, 0);
+  assert.equal(resMd06.errors.length, 1);
+  assert.ok(resMd06.errors[0].message.toLowerCase().includes('source_url'));
+});
+
+test('Router parses all BIZBOX 360 V10.1 1-, 2-, and 3-segment routes accurately', () => {
+  assert.equal(parseRoute('/industries').name, 'industries');
+  assert.equal(parseRoute('/industry/furniture').name, 'industry_detail');
+  assert.equal(parseRoute('/industry/furniture/supply-chain').name, 'industry_supply_chain');
+  assert.equal(parseRoute('/industry/furniture/supply-chain').param, 'furniture');
+  assert.equal(parseRoute('/brand/ergoviet-pro').name, 'brand_detail');
+  assert.equal(parseRoute('/brand/ergoviet-pro').param, 'ergoviet-pro');
+  assert.equal(parseRoute('/brands/by-origin').name, 'brands_by_origin');
+  assert.equal(parseRoute('/brands/by-industry').name, 'brands_by_industry');
+  assert.equal(parseRoute('/brand-center').name, 'brand_center');
+  assert.equal(parseRoute('/entrepreneurs').name, 'entrepreneurs');
+  assert.equal(parseRoute('/factories').name, 'factories');
+  assert.equal(parseRoute('/distribution-atlas').name, 'distribution_atlas');
+  assert.equal(parseRoute('/geography').name, 'geography');
+  assert.equal(parseRoute('/templates').name, 'templates');
+  assert.equal(parseRoute('/universe').name, 'universe');
+  assert.equal(parseRoute('/admin/data').name, 'admin_data');
+  assert.equal(parseRoute('/admin/data/import').name, 'admin_data_import');
+  assert.equal(parseRoute('/insights').name, 'insights');
+  assert.equal(parseRoute('/insights/geography').name, 'insights_geography');
 });
 
 console.log(`\nAutomated unit test summary: ${passed} passed, ${failed} failed.`);

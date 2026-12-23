@@ -105,6 +105,33 @@ export type RouteName =
   | 'search'
   | 'integrations'
   | 'entitlements'
+  | 'brand_center'
+  | 'brands_by_industry'
+  | 'brands_by_origin'
+  | 'brand_detail'
+  | 'industries'
+  | 'industry_detail'
+  | 'industry_companies'
+  | 'industry_products'
+  | 'industry_services'
+  | 'industry_brands'
+  | 'industry_supply_chain'
+  | 'universe'
+  | 'entrepreneurs'
+  | 'factories'
+  | 'distribution_atlas'
+  | 'geography'
+  | 'templates'
+  | 'admin_data'
+  | 'admin_data_import'
+  | 'admin_data_quality'
+  | 'admin_data_sources'
+  | 'admin_data_review'
+  | 'insights'
+  | 'insights_industries'
+  | 'insights_geography'
+  | 'insights_products'
+  | 'insights_supply_chains'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -212,6 +239,15 @@ export function parseRoute(pathname: string): ParsedRoute {
       search: 'search',
       integrations: 'integrations',
       entitlements: 'entitlements',
+      'brand-center': 'brand_center',
+      industries: 'industries',
+      universe: 'universe',
+      entrepreneurs: 'entrepreneurs',
+      factories: 'factories',
+      'distribution-atlas': 'distribution_atlas',
+      geography: 'geography',
+      templates: 'templates',
+      insights: 'insights',
     };
     if (simple[first]) return { name: simple[first], pathname: clean };
     return { name: 'not_found', pathname: clean };
@@ -253,6 +289,37 @@ export function parseRoute(pathname: string): ParsedRoute {
     if (first === 'space') return { name: 'space_detail', pathname: clean, param: slug };
     if (first === 'rental') return { name: 'rental_detail', pathname: clean, param: slug };
     if (first === 'solutions') return { name: 'solutions', pathname: clean, param: slug };
+    if (first === 'brands') {
+      if (slug === 'by-industry') return { name: 'brands_by_industry', pathname: clean };
+      if (slug === 'by-origin') return { name: 'brands_by_origin', pathname: clean };
+    }
+    if (first === 'brand') return { name: 'brand_detail', pathname: clean, param: slug };
+    if (first === 'industry') return { name: 'industry_detail', pathname: clean, param: slug };
+    if (first === 'admin' && slug === 'data') return { name: 'admin_data', pathname: clean };
+    if (first === 'insights') {
+      if (slug === 'industries') return { name: 'insights_industries', pathname: clean };
+      if (slug === 'geography') return { name: 'insights_geography', pathname: clean };
+      if (slug === 'products') return { name: 'insights_products', pathname: clean };
+      if (slug === 'supply-chains') return { name: 'insights_supply_chains', pathname: clean };
+    }
+  }
+
+  if (parts.length === 3 && second && parts[2]) {
+    const slug = decodeURIComponent(second);
+    const third = decodeURIComponent(parts[2]);
+    if (first === 'industry') {
+      if (third === 'companies') return { name: 'industry_companies', pathname: clean, param: slug };
+      if (third === 'products') return { name: 'industry_products', pathname: clean, param: slug };
+      if (third === 'services') return { name: 'industry_services', pathname: clean, param: slug };
+      if (third === 'brands') return { name: 'industry_brands', pathname: clean, param: slug };
+      if (third === 'supply-chain') return { name: 'industry_supply_chain', pathname: clean, param: slug };
+    }
+    if (first === 'admin' && slug === 'data') {
+      if (third === 'import') return { name: 'admin_data_import', pathname: clean };
+      if (third === 'quality') return { name: 'admin_data_quality', pathname: clean };
+      if (third === 'sources') return { name: 'admin_data_sources', pathname: clean };
+      if (third === 'review') return { name: 'admin_data_review', pathname: clean };
+    }
   }
 
   return { name: 'not_found', pathname: clean };
@@ -265,7 +332,7 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V10.0';
+  const base = 'BIZBOX 360 V10.1';
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
@@ -424,9 +491,144 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Buyer Studio', path: '/buyer' }],
     },
     brands: {
+      title: `Bách khoa Thương hiệu — Brand Encyclopedia | ${base}`,
+      description: 'Tra cứu thương hiệu theo ngành, xuất xứ, nhà phân phối và trạng thái xác thực độc lập.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Brand Encyclopedia', path: '/brands' }],
+    },
+    brand_center: {
       title: `Brand Center — Quản trị Thương hiệu & Ủy quyền | ${base}`,
       description: 'Mạng lưới nhà phân phối, hồ sơ ủy quyền độc lập, bảo hành và báo cáo hàng giả.',
-      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Brand Center', path: '/brands' }],
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Brand Center', path: '/brand-center' }],
+    },
+    brands_by_industry: {
+      title: `Thương hiệu theo Ngành | ${base}`,
+      description: 'Khám phá thương hiệu phân nhóm theo 40 ngành kinh tế.',
+      breadcrumbs: [{ label: 'Brands', path: '/brands' }, { label: 'Theo ngành', path: '/brands/by-industry' }],
+    },
+    brands_by_origin: {
+      title: `Thương hiệu theo Xuất xứ | ${base}`,
+      description: 'Khám phá thương hiệu phân nhóm theo quốc gia xuất xứ.',
+      breadcrumbs: [{ label: 'Brands', path: '/brands' }, { label: 'Theo xuất xứ', path: '/brands/by-origin' }],
+    },
+    brand_detail: {
+      title: `Thương hiệu: ${route.param} | ${base}`,
+      description: 'Hồ sơ bách khoa thương hiệu và trạng thái xác minh tài nguyên.',
+      breadcrumbs: [{ label: 'Brands', path: '/brands' }, { label: route.param || '', path: route.pathname }],
+    },
+    industries: {
+      title: `Industry Atlas — 40 Ngành Kinh tế Việt Nam | ${base}`,
+      description: 'Bản đồ 40 ngành, 320 phân ngành đa ngôn ngữ (vi/en/zh/ja) kết nối trực tiếp kho dữ liệu BIZBOX.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Industry Atlas', path: '/industries' }],
+    },
+    industry_detail: {
+      title: `Ngành: ${route.param} | ${base}`,
+      description: 'Chi tiết ngành kinh tế, phân ngành và các thực thể liên kết.',
+      breadcrumbs: [{ label: 'Industry Atlas', path: '/industries' }, { label: route.param || '', path: route.pathname }],
+    },
+    industry_companies: {
+      title: `Doanh nghiệp ngành ${route.param} | ${base}`,
+      description: 'Danh sách doanh nghiệp thuộc ngành.',
+      breadcrumbs: [{ label: 'Industry Atlas', path: '/industries' }, { label: route.param || '', path: `/industry/${route.param || ''}` }, { label: 'Doanh nghiệp', path: route.pathname }],
+    },
+    industry_products: {
+      title: `Sản phẩm ngành ${route.param} | ${base}`,
+      description: 'Danh sách sản phẩm thuộc ngành.',
+      breadcrumbs: [{ label: 'Industry Atlas', path: '/industries' }, { label: route.param || '', path: `/industry/${route.param || ''}` }, { label: 'Sản phẩm', path: route.pathname }],
+    },
+    industry_services: {
+      title: `Dịch vụ ngành ${route.param} | ${base}`,
+      description: 'Danh sách dịch vụ thuộc ngành.',
+      breadcrumbs: [{ label: 'Industry Atlas', path: '/industries' }, { label: route.param || '', path: `/industry/${route.param || ''}` }, { label: 'Dịch vụ', path: route.pathname }],
+    },
+    industry_brands: {
+      title: `Thương hiệu ngành ${route.param} | ${base}`,
+      description: 'Danh sách thương hiệu thuộc ngành.',
+      breadcrumbs: [{ label: 'Industry Atlas', path: '/industries' }, { label: route.param || '', path: `/industry/${route.param || ''}` }, { label: 'Thương hiệu', path: route.pathname }],
+    },
+    industry_supply_chain: {
+      title: `Chuỗi cung ứng ngành ${route.param} | ${base}`,
+      description: 'Cấu trúc chuỗi cung ứng 5 giai đoạn của ngành.',
+      breadcrumbs: [{ label: 'Industry Atlas', path: '/industries' }, { label: route.param || '', path: `/industry/${route.param || ''}` }, { label: 'Chuỗi cung ứng', path: route.pathname }],
+    },
+    universe: {
+      title: `Business Data Universe (MD01–MD40) | ${base}`,
+      description: '40 miền dữ liệu chuẩn dùng chung liên kết toàn hệ sinh thái BIZBOX 360.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Data Universe', path: '/universe' }],
+    },
+    entrepreneurs: {
+      title: `Danh bạ Doanh nhân (Tự nguyện & Consent) | ${base}`,
+      description: 'Hồ sơ doanh nhân tự nguyện chia sẻ có kiểm soát đồng thuận.',
+      breadcrumbs: [{ label: 'Data Universe', path: '/universe' }, { label: 'Doanh nhân', path: '/entrepreneurs' }],
+    },
+    factories: {
+      title: `Factory & Manufacturing Atlas | ${base}`,
+      description: 'Bản đồ nhà máy sản xuất minh bạch trạng thái xác minh.',
+      breadcrumbs: [{ label: 'Data Universe', path: '/universe' }, { label: 'Nhà máy', path: '/factories' }],
+    },
+    distribution_atlas: {
+      title: `Distribution & Trade Atlas | ${base}`,
+      description: 'Quan hệ phân phối, đại lý và đối tác thương mại có bằng chứng.',
+      breadcrumbs: [{ label: 'Data Universe', path: '/universe' }, { label: 'Phân phối', path: '/distribution-atlas' }],
+    },
+    geography: {
+      title: `Vietnam Business Geography | ${base}`,
+      description: 'Bản đồ trung tâm kinh tế, KCN & logistics trên OpenStreetMap (tọa độ xấp xỉ khu vực).',
+      breadcrumbs: [{ label: 'Data Universe', path: '/universe' }, { label: 'Địa lý VN', path: '/geography' }],
+    },
+    templates: {
+      title: `Thư viện Mẫu Hệ sinh thái (V10.1) | ${base}`,
+      description: '50 Contact Spheres, 100 Product Spheres, 30 Power Teams, 30 Supply Chains, 100 Trade & 100 Event Templates.',
+      breadcrumbs: [{ label: 'Data Universe', path: '/universe' }, { label: 'Templates', path: '/templates' }],
+    },
+    admin_data: {
+      title: `Admin Data Studio | ${base}`,
+      description: 'Quản trị 40 miền dữ liệu chuẩn, kiểm định chất lượng và sổ nguồn dữ liệu.',
+      breadcrumbs: [{ label: 'Admin', path: '/admin' }, { label: 'Data Studio', path: '/admin/data' }],
+    },
+    admin_data_import: {
+      title: `Import Hàng loạt (CSV/JSON) | ${base}`,
+      description: 'Tải mẫu UTF-8 BOM, kiểm tra trùng lặp, consent và xác thực nguồn trước khi nạp.',
+      breadcrumbs: [{ label: 'Data Studio', path: '/admin/data' }, { label: 'Import', path: '/admin/data/import' }],
+    },
+    admin_data_quality: {
+      title: `Chất lượng & Chênh lệch Dữ liệu | ${base}`,
+      description: 'Báo cáo trung thực số lượng thực tế so với mục tiêu Phase 140.',
+      breadcrumbs: [{ label: 'Data Studio', path: '/admin/data' }, { label: 'Chất lượng', path: '/admin/data/quality' }],
+    },
+    admin_data_sources: {
+      title: `Sổ nguồn Dữ liệu & Media Provenance | ${base}`,
+      description: 'Quản lý bản quyền, chủ sở hữu, nguồn gốc và hạn chế sử dụng tài nguyên.',
+      breadcrumbs: [{ label: 'Data Studio', path: '/admin/data' }, { label: 'Nguồn & Media', path: '/admin/data/sources' }],
+    },
+    admin_data_review: {
+      title: `Hàng đợi Kiểm duyệt Dữ liệu | ${base}`,
+      description: 'Rà soát bản ghi PENDING_VERIFICATION và thiếu tài nguyên chính thức.',
+      breadcrumbs: [{ label: 'Data Studio', path: '/admin/data' }, { label: 'Kiểm duyệt', path: '/admin/data/review' }],
+    },
+    insights: {
+      title: `Business Data Intelligence | ${base}`,
+      description: 'Phân tích độ phủ dữ liệu thực tế theo ngành, vùng địa lý và chuỗi cung ứng.',
+      breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Insights', path: '/insights' }],
+    },
+    insights_industries: {
+      title: `Insights: Phân tích Ngành | ${base}`,
+      description: 'Phân bổ 40 ngành và 320 phân ngành trên BIZBOX 360.',
+      breadcrumbs: [{ label: 'Insights', path: '/insights' }, { label: 'Ngành hàng', path: '/insights/industries' }],
+    },
+    insights_geography: {
+      title: `Insights: Phân tích Địa lý | ${base}`,
+      description: 'Độ phủ trung tâm kinh tế và KCN tại Việt Nam.',
+      breadcrumbs: [{ label: 'Insights', path: '/insights' }, { label: 'Địa lý', path: '/insights/geography' }],
+    },
+    insights_products: {
+      title: `Insights: Phân tích Sản phẩm & Khoảng trống | ${base}`,
+      description: 'Khoảng trống vai trò Power Teams và liên kết danh mục.',
+      breadcrumbs: [{ label: 'Insights', path: '/insights' }, { label: 'Sản phẩm', path: '/insights/products' }],
+    },
+    insights_supply_chains: {
+      title: `Insights: Phân tích Chuỗi cung ứng | ${base}`,
+      description: 'Bản đồ 30 mẫu chuỗi cung ứng chuẩn 5 giai đoạn.',
+      breadcrumbs: [{ label: 'Insights', path: '/insights' }, { label: 'Chuỗi cung ứng', path: '/insights/supply-chains' }],
     },
     distribution: {
       title: `Distribution Marketplace — Tuyển đại lý & OEM | ${base}`,

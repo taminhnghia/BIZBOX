@@ -1,5 +1,14 @@
 # Changelog
 
+## V10.1.0 (BIZBOX 360 — Business Data Universe, Industry Atlas & Real-World Business Discovery)
+- Bumped package version to `bizbox-platform@10.1.0` and API health version to `10.1.0-demo` (all 13 commercial flags remain `false`).
+- Implemented 40 interconnected master data domains (`MD01`–`MD40`), 40 hierarchical multilingual Vietnam industry sectors (`IND01`–`IND40`, `vi`/`en`/`zh`/`ja`, 320 subcategories, no fabricated VSIC codes), and explicit provenance classifications (`VERIFIED`, `OWNER_MANAGED`, `PUBLIC_REFERENCE`, `PENDING_VERIFICATION`, `DEMO`, `ARCHIVED`).
+- Added ecosystem template libraries: 50 Contact Spheres, 100 Product Spheres, 30 Power Teams, 30 Supply Chains (5 stages), 100 Trade Opportunity Templates (`[Mẫu]`), and 100 Event & Community Templates (excluding medical records).
+- Added honest entity directories (`ENTREPRENEUR_DIRECTORY`, `BRAND_ENCYCLOPEDIA` preserving `ROAR Coffee Roastery` as `PENDING_VERIFICATION` / `mallVerified: false`, `FACTORY_ATLAS`, `DISTRIBUTION_RELATIONS`, `VIETNAM_GEO_NODES`, `MEDIA_PROVENANCE_REGISTRY`, `KNOWLEDGE_ARTICLES`).
+- Added 5 new lazy-loaded views & full 1-, 2-, and 3-segment routing: `IndustryAtlasView`, `BrandEncyclopediaView` (preserving `BrandCenterView` at `/brand-center`), `AtlasDirectoriesView`, `AdminDataStudioView`, and `BusinessInsightsView`.
+- Added Industry Atlas & Data Universe preview to `HomeView.tsx`, updated 6-pillar dropdowns, mega menu, and mobile drawer in `NavigationShell.tsx`.
+- Added V10.1 deterministic unit tests, smoke routes, and 10 governance/expansion docs.
+
 ## V10.0.0 (BIZBOX 360 — Connected Business Ecosystem & Experience Excellence)
 - Bumped package version to `bizbox-platform@10.0.0` and API health version to `10.0.0-demo` (all 13 commercial flags remain `false`).
 - Fixed critical bugs: fund allocation validation & drift reconciliation (`reconciledExact`), duplicate `(period, policyVersion)` prevention, Event Hub unknown-slug 404 & route state sync, stable `participantId` uniqueness, group registration & waitlist promotion on cancel, removed hardcoded `'co-ergoviet'` org IDs, Interlink reference/privacy/consent enforcement, and CSR CSV formula injection neutralization.
