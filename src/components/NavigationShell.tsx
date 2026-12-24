@@ -97,6 +97,57 @@ export function AppHeader() {
 
   const v122 = V122_TEXT[locale];
 
+  const compactPillars: Record<
+    typeof locale,
+    {
+      categories: string;
+      discover: string;
+      marketplace: string;
+      trade: string;
+      network: string;
+      community: string;
+      workspace: string;
+    }
+  > = {
+    vi: {
+      categories: 'Danh mục',
+      discover: 'Khám phá',
+      marketplace: 'Mua sắm',
+      trade: 'Giao thương',
+      network: 'Mạng lưới',
+      community: 'Cộng đồng',
+      workspace: 'Quản trị',
+    },
+    en: {
+      categories: 'Categories',
+      discover: 'Explore',
+      marketplace: 'Market',
+      trade: 'Trade',
+      network: 'Network',
+      community: 'Community',
+      workspace: 'Workspace',
+    },
+    zh: {
+      categories: '分类',
+      discover: '探索',
+      marketplace: '商城',
+      trade: '贸易',
+      network: '人脉',
+      community: '社区',
+      workspace: '工作台',
+    },
+    ja: {
+      categories: '分類',
+      discover: '探索',
+      marketplace: '市場',
+      trade: '商談',
+      network: '人脈',
+      community: '社会',
+      workspace: '管理',
+    },
+  };
+  const navShort = compactPillars[locale];
+
   const secondaryDesktopLinks: { label: string; path: string }[] = [
     { label: t.nav.officeSpace || v122.pillars.space, path: '/office-space' },
     { label: t.nav.trustV2 || v122.pillars.trust, path: '/trust-v2' },
@@ -104,10 +155,10 @@ export function AppHeader() {
     { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
   ];
 
-  const v9Pillars: { id: string; label: string; path: string; items: { label: string; path: string }[] }[] = [
+  const v9Pillars: { id: string; label: string; path: string; alignRight?: boolean; items: { label: string; path: string }[] }[] = [
     {
       id: 'discover',
-      label: `1. ${v122.pillars.atlas}`,
+      label: navShort.discover,
       path: '/directory',
       items: [
         { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
@@ -127,7 +178,7 @@ export function AppHeader() {
     },
     {
       id: 'marketplace',
-      label: `2. ${v122.pillars.marketplace}`,
+      label: navShort.marketplace,
       path: '/shopping',
       items: [
         { label: t.nav.shopping, path: '/shopping' },
@@ -143,7 +194,7 @@ export function AppHeader() {
     },
     {
       id: 'trade',
-      label: `3. ${v122.pillars.trade}`,
+      label: navShort.trade,
       path: '/trade',
       items: [
         { label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
@@ -159,7 +210,7 @@ export function AppHeader() {
     },
     {
       id: 'network',
-      label: `4. ${v122.pillars.network}`,
+      label: navShort.network,
       path: '/network',
       items: [
         { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
@@ -176,8 +227,9 @@ export function AppHeader() {
     },
     {
       id: 'events_community',
-      label: `5. ${v122.pillars.community}`,
+      label: navShort.community,
       path: '/community-events',
+      alignRight: true,
       items: [
         { label: t.nav.communityEvents || v122.pillars.community, path: '/community-events' },
         { label: 'Events Hub', path: '/events' },
@@ -195,8 +247,9 @@ export function AppHeader() {
     },
     {
       id: 'workspace',
-      label: `6. ${v122.pillars.bi}`,
+      label: navShort.workspace,
       path: '/command-center',
+      alignRight: true,
       items: [
         { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
         { label: 'Command Center', path: '/command-center' },
@@ -690,14 +743,14 @@ export function AppHeader() {
           </div>
         </div>
 
-        {/* Desktop navigation strip — 6 BIZBOX 360 V9.0 Pillars with clean dropdowns */}
+        {/* Desktop navigation strip — clean, single-row, non-overflowing */}
         <nav
           aria-label="Primary modules"
           className="hidden lg:block border-t border-[#E4E7EC] bg-white relative"
           onMouseLeave={() => setOpenPillar(null)}
         >
           <div className="max-w-[1360px] mx-auto px-6 h-11 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4 xl:gap-5">
+            <div className="flex items-center gap-5 xl:gap-6 min-w-0">
               <button
                 type="button"
                 onClick={() => {
@@ -707,7 +760,7 @@ export function AppHeader() {
                 className="h-8 px-2.5 text-xs font-semibold text-[#101828] bg-[#F5F7FA] border border-[#E4E7EC] rounded inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer hover:border-[#155EEF]"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-[#155EEF]" />
-                Danh mục
+                {navShort.categories}
                 <ChevronDown className="w-3 h-3" />
               </button>
 
@@ -728,7 +781,7 @@ export function AppHeader() {
                 return (
                   <div
                     key={pillar.id}
-                    className="relative"
+                    className="relative shrink-0"
                     onMouseEnter={() => {
                       setOpenPillar(pillar.id);
                       setMegaOpen(false);
@@ -747,7 +800,11 @@ export function AppHeader() {
                       <ChevronDown className="w-3 h-3 opacity-70" />
                     </button>
                     {isOpen && (
-                      <div className="absolute left-0 top-11 w-64 bg-white border border-[#E4E7EC] rounded-b-lg shadow-lg py-2 z-50">
+                      <div
+                        className={`absolute top-11 w-64 max-h-[70vh] overflow-y-auto bg-white border border-[#E4E7EC] rounded-b-lg shadow-lg py-1.5 z-50 ${
+                          pillar.alignRight ? 'right-0' : 'left-0'
+                        }`}
+                      >
                         {pillar.items.map((sub) => (
                           <button
                             key={sub.path}
@@ -765,17 +822,21 @@ export function AppHeader() {
               })}
             </div>
 
-            <div className="flex items-center gap-4 shrink-0 border-l border-[#E4E7EC] pl-4">
-              {secondaryDesktopLinks.map((item) => (
-                <button
-                  key={item.path}
-                  type="button"
-                  onClick={() => go(item.path)}
-                  className="text-xs whitespace-nowrap shrink-0 text-[#667085] hover:text-[#101828] font-medium cursor-pointer"
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="hidden xl:flex items-center gap-4 shrink-0 border-l border-[#E4E7EC] pl-4">
+              <button
+                type="button"
+                onClick={() => go('/one-request')}
+                className="text-xs font-semibold text-[#155EEF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {locale === 'vi' ? 'Gửi 1 yêu cầu' : locale === 'zh' ? '一键需求' : locale === 'ja' ? '一括依頼' : 'One Request'}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('/near-me')}
+                className="text-xs font-medium text-[#475467] hover:text-[#101828] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {locale === 'vi' ? 'Gần bạn' : locale === 'zh' ? '附近发现' : locale === 'ja' ? '周辺検索' : 'Near Me'}
+              </button>
             </div>
           </div>
 
