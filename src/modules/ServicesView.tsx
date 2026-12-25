@@ -282,7 +282,7 @@ export function ServicesView() {
           </form>
         </aside>
       </div>
-      <V14ExpandedCatalogSection mode="businesses" />
+      <V14ExpandedCatalogSection mode="services_and_businesses" />
     </div>
   );
 }

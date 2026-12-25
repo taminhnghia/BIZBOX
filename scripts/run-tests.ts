@@ -238,6 +238,11 @@ import {
   V14_EXPANDED_PRODUCTS,
 } from '../src/data/v14CatalogExpansion.ts';
 import {
+  V14_BULK_PRODUCTS,
+  V14_BULK_SERVICES,
+  V14_PRICING_MODEL_LABELS,
+} from '../src/data/v14CatalogBulk300.ts';
+import {
   ALL_ECOSYSTEM_CONNECTOR_CONTRACTS,
   getConnectorHealthSnapshot,
   OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
@@ -2398,6 +2403,58 @@ test('V14.0 expanded catalog delivers >=60 products & >=48 businesses localized 
     assert.equal(b.verificationStatus, 'DEMO_UNVERIFIED');
     for (const loc of SUPPORTED_LOCALES) {
       assert.ok(b.tagline[loc].trim().length > 0 && b.primaryService[loc].trim().length > 0);
+    }
+  }
+});
+
+test('V14.0 bulk expansion adds >=300 unique 5-language DEMO products and services', () => {
+  assert.equal(V14_BULK_PRODUCTS.length, 226);
+  assert.equal(V14_BULK_SERVICES.length, 100);
+  assert.ok(V14_BULK_PRODUCTS.length + V14_BULK_SERVICES.length >= 300);
+
+  const productIds = new Set(V14_BULK_PRODUCTS.map((p) => p.id));
+  const productSkus = new Set(V14_BULK_PRODUCTS.map((p) => p.sku));
+  assert.equal(productIds.size, V14_BULK_PRODUCTS.length);
+  assert.equal(productSkus.size, V14_BULK_PRODUCTS.length);
+
+  for (const p of V14_BULK_PRODUCTS) {
+    assert.equal(p.isDemo, true);
+    assert.equal(p.classification, 'DEMO');
+    assert.ok(p.unitPriceVnd > 0);
+    assert.ok(p.moq >= 1);
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(p.name[loc].trim().length > 0, `Missing product name.${loc} for ${p.id}`);
+      assert.ok(p.summary[loc].trim().length > 0, `Missing product summary.${loc} for ${p.id}`);
+      assert.ok(p.unit[loc].trim().length > 0, `Missing product unit.${loc} for ${p.id}`);
+    }
+  }
+
+  // Ensure no ID or SKU collision with the initial 60 V14.0 expanded products
+  const initialIds = new Set(V14_EXPANDED_PRODUCTS.map((p) => p.id));
+  const initialSkus = new Set(V14_EXPANDED_PRODUCTS.map((p) => p.sku));
+  for (const p of V14_BULK_PRODUCTS) {
+    assert.equal(initialIds.has(p.id), false, `Duplicate product id ${p.id}`);
+    assert.equal(initialSkus.has(p.sku), false, `Duplicate product sku ${p.sku}`);
+  }
+
+  const serviceIds = new Set(V14_BULK_SERVICES.map((s) => s.id));
+  const serviceCodes = new Set(V14_BULK_SERVICES.map((s) => s.code));
+  assert.equal(serviceIds.size, V14_BULK_SERVICES.length);
+  assert.equal(serviceCodes.size, V14_BULK_SERVICES.length);
+
+  const validCorridors = new Set(['domestic_vn', 'vn_kr', 'vn_jp', 'vn_cn']);
+  for (const s of V14_BULK_SERVICES) {
+    assert.equal(s.isDemo, true);
+    assert.equal(s.classification, 'DEMO');
+    assert.ok(s.referencePriceVnd > 0);
+    assert.ok(s.slaHours > 0);
+    assert.ok(validCorridors.has(s.corridor));
+    assert.ok(V14_PRICING_MODEL_LABELS[s.pricingModel]);
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(s.name[loc].trim().length > 0, `Missing service name.${loc} for ${s.id}`);
+      assert.ok(s.summary[loc].trim().length > 0, `Missing service summary.${loc} for ${s.id}`);
+      assert.ok(s.unit[loc].trim().length > 0, `Missing service unit.${loc} for ${s.id}`);
+      assert.ok(V14_PRICING_MODEL_LABELS[s.pricingModel][loc].trim().length > 0);
     }
   }
 });
