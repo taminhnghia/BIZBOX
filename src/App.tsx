@@ -243,6 +243,9 @@ const CommunityImpactV2View = lazy(() =>
 const RevenueFundV2View = lazy(() =>
   import('./modules/RevenueFundV2View').then((m) => ({ default: m.RevenueFundV2View }))
 );
+const InternationalConnectView = lazy(() =>
+  import('./modules/InternationalConnectView').then((m) => ({ default: m.InternationalConnectView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -577,6 +580,10 @@ function WorkspaceShell() {
         return <CommunityImpactV2View />;
       case 'revenue_fund':
         return <RevenueFundV2View />;
+      case 'vn_korea':
+        return <InternationalConnectView initialTab="vn_korea" />;
+      case 'global_directory':
+        return <InternationalConnectView initialTab="directory" />;
       case 'not_found':
       default:
         return <NotFoundView />;

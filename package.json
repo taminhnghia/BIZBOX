@@ -1,7 +1,7 @@
 {
   "name": "bizbox-platform",
   "private": true,
-  "version": "12.2.0",
+  "version": "13.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke-test.mjs",
-    "test": "tsx scripts/run-tests.ts"
+    "test": "tsx scripts/run-tests.ts",
+    "e2e": "node scripts/e2e-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

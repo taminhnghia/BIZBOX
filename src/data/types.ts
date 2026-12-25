@@ -1,4 +1,5 @@
-export type Locale = 'vi' | 'en' | 'zh' | 'ja';
+export type Locale = 'vi' | 'en' | 'zh' | 'ja' | 'ko';
+export type DisplayCurrencyCode = 'VND' | 'USD' | 'CNY' | 'JPY' | 'KRW';
 export type AppMode = 'DEMO_MODE' | 'CONNECTED_MODE';
 
 export type NavSection =

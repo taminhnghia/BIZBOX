@@ -1,21 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bizbox-nine.vercel.app/</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/mall</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/factory</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/shopping</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/services</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/space</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/rental</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/setup</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/supply</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/clearance</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/rfq</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/demand</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/tools</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/pricing</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/partner</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/journal</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/help</loc></url>
-  <url><loc>https://bizbox-nine.vercel.app/legal</loc></url>
+<!-- BIZBOX 360 V13.0 — Public Indexable Routes Only (excludes private dashboards & demo admin views) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://bizbox-nine.vercel.app/vi/</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizbox-nine.vercel.app/vi/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizbox-nine.vercel.app/en/" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizbox-nine.vercel.app/zh/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizbox-nine.vercel.app/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizbox-nine.vercel.app/ko/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizbox-nine.vercel.app/vi/" />
+  </url>
+  <url>
+    <loc>https://bizbox-nine.vercel.app/vi/vn-korea</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizbox-nine.vercel.app/vi/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizbox-nine.vercel.app/en/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizbox-nine.vercel.app/zh/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizbox-nine.vercel.app/ja/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizbox-nine.vercel.app/ko/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizbox-nine.vercel.app/vi/vn-korea" />
+  </url>
+  <url>
+    <loc>https://bizbox-nine.vercel.app/vi/global-directory</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizbox-nine.vercel.app/vi/global-directory" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizbox-nine.vercel.app/en/global-directory" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizbox-nine.vercel.app/zh/global-directory" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizbox-nine.vercel.app/ja/global-directory" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizbox-nine.vercel.app/ko/global-directory" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizbox-nine.vercel.app/vi/global-directory" />
+  </url>
 </urlset>

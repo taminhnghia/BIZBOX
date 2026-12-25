@@ -34,14 +34,14 @@ export const NETWORK_GROUP_DIMENSIONS = [
 export type NetworkGroupDimension = (typeof NETWORK_GROUP_DIMENSIONS)[number];
 
 export const NETWORK_GROUP_LABELS: Record<NetworkGroupDimension, Record<Locale, string>> = {
-  industry: { vi: 'Theo ngành nghề', en: 'Industry', zh: '按行业', ja: '業種別' },
-  geography: { vi: 'Theo khu vực', en: 'Geography', zh: '按地区', ja: '地域別' },
-  capability: { vi: 'Theo năng lực', en: 'Capability', zh: '按能力', ja: '機能・強み別' },
-  supply_chain: { vi: 'Theo chuỗi cung ứng', en: 'Supply Chain', zh: '按供应链', ja: 'サプライチェーン別' },
-  customer_segment: { vi: 'Theo phân khúc KH', en: 'Customer Segment', zh: '按客户群', ja: '顧客層別' },
-  opportunity: { vi: 'Theo cơ hội giao thương', en: 'Opportunity', zh: '按商机', ja: '商談機会別' },
-  association: { vi: 'Hiệp hội doanh nghiệp', en: 'Association', zh: '商业协会', ja: '経済団体' },
-  local_chapter: { vi: 'Chi hội địa phương', en: 'Local Chapter', zh: '地方分会', ja: '地域支部' },
+  industry: { vi: 'Theo ngành nghề', en: 'Industry', zh: '按行业', ja: '業種別', ko: '업종별' },
+  geography: { vi: 'Theo khu vực', en: 'Geography', zh: '按地区', ja: '地域別', ko: '지역별' },
+  capability: { vi: 'Theo năng lực', en: 'Capability', zh: '按能力', ja: '機能・強み別', ko: '역량별' },
+  supply_chain: { vi: 'Theo chuỗi cung ứng', en: 'Supply Chain', zh: '按供应链', ja: 'サプライチェーン別', ko: '공급망별' },
+  customer_segment: { vi: 'Theo phân khúc khách hàng', en: 'Customer Segment', zh: '按客户群', ja: '顧客層別', ko: '고객군별' },
+  opportunity: { vi: 'Theo cơ hội giao thương', en: 'Opportunity', zh: '按商机', ja: '商談機会別', ko: '거래 기회별' },
+  association: { vi: 'Hiệp hội doanh nghiệp', en: 'Association', zh: '商业协会', ja: '経済団体', ko: '기업 협회' },
+  local_chapter: { vi: 'Chi hội địa phương', en: 'Local Chapter', zh: '地方分会', ja: '地域支部', ko: '지역 지부' },
 };
 
 export const REFERRAL_LIFECYCLE_STAGES = [

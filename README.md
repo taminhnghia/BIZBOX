@@ -1,32 +1,42 @@
-# BIZBOX 360 V12.2 — Ecosystem Completion (Phases 211–230)
+# BIZBOX 360 V13.0 — International Business Ecosystem
 
-**Business · People · Community.**  
-**One Platform. Every Business Need.**
+One unified B2B marketplace, business directory, Vietnam–Korea Business Connect hub, office & equipment space engine, trust verification layer, and procurement workspace — built incrementally from V1 through **V13.0.0**.
 
-Package: `bizbox-platform@12.2.0` · API: `12.2.0-demo` · Modes: `DEMO_MODE` (default), `CONNECTED_STAGING`, `PRODUCTION_MODE` · Feature Flags: 13 commercial flags (`false` in `DEMO_MODE`) · Map: Leaflet + OpenStreetMap (free, clustering + list fallback, no API key) · Spreadsheets: Hardened zero-dependency RFC 4180 CSV/TSV/JSON (`xlsx@0.18.5` removed).
+## Languages Supported (Pure Native Standard)
+- 🇻🇳 **Tiếng Việt** (`vi` / `vi-VN`) — Default
+- 🇬🇧 **English** (`en` / `en-US`)
+- 🇨🇳 **简体中文** (`zh` / `zh-CN`)
+- 🇯🇵 **日本語** (`ja` / `ja-JP`)
+- 🇰🇷 **한국어** (`ko` / `ko-KR`)
 
-## Scripts
+Locale-prefixed routes (`/vi/`, `/en/`, `/zh/`, `/ja/`, `/ko/`) and unprefixed routes are both supported. Display currency (`VND`, `USD`, `CNY`, `JPY`, `KRW`), country, and timezone are strictly separated from transaction currency (`VND`). No fabricated exchange rates are used.
+
+## Key V13.0 Features
+- **Centralized i18n Engine** (`src/lib/i18nEngine.ts`): 23 namespaces × 187 keys × 5 languages (100% parity, verified via `GET /api/v1/i18n/parity`).
+- **Vietnam–Korea Business Connect & Global Business Directory** (`/vn-korea`, `/global-directory`): Extensible corridor architecture (`VN-KR` active demo; `VN-JP`, `VN-CN`, `VN-US` extensible), Hangul/CJK filters, bilingual inquiry preview with consent & confirmation gate, and `GET /api/v1/international/vn-korea`.
+- **Multilingual Unicode Search** (`src/lib/search.ts`): NFC-preserving Hangul/CJK search, Vietnamese accent folding, and 12 cross-language synonym groups.
+- **Multilingual Business Assistant** (`/ai`): Supports `translate_inquiry`, `summarize_report`, RFQ drafting, list extraction, and office cost checks across 5 languages with deterministic fallback in `DEMO_MODE`.
+- **International SEO**: Dynamic `<html lang>`, `og:locale`, `canonical`, 5-language `hreflang`, `WebApplication` JSON-LD, `public/sitemap.xml`, `public/robots.txt`, and safe `noindex` defaults on private/demo routes.
+- **Security & Honesty Safeguards**: Zero-credential `DEMO_MODE`, fail-closed APIs outside `DEMO_MODE`, all 13 commercial feature flags `false`, `ROAR Coffee Roastery` preserved as `PENDING_VERIFICATION` / `insufficient_evidence`, `xlsx@0.18.5` removed, and 0 `bun audit` vulnerabilities.
+
+## Quick Verification Commands
 ```bash
-npm run dev         # Start Express + Vite dev server on http://localhost:3000
-npm run typecheck   # TypeScript typecheck (tsc --noEmit)
-npm run build       # Production Vite build with vendor chunking
-npm test            # Automated deterministic unit tests (76 passed, 0 failed)
-npm run smoke       # Deployment smoke tests against local/Vercel URL (112 passed, 0 failed)
+npm run lint    # tsc --noEmit (0 errors)
+npm test        # 82 unit & regression tests
+npm run build   # Vite production bundle
+npm run smoke   # 127 API & SPA route smoke checks against port 3000
+npm run e2e     # Playwright multi-locale/viewport check (HTTP fallback if browser absent)
+bun audit       # Dependency security audit (0 vulnerabilities)
 ```
 
-## 6 Primary Navigation Groups (V12.2)
-1. **Discover** (`/directory`, `/industries`, `/universe`, `/brands`, `/entrepreneurs`, `/factories`, `/distribution-atlas`, `/geography`, `/atlas`, `/near-me`, `/search`, `/company-onboarding`, `/company-studio`)
-2. **Marketplace** (`/shopping`, `/mall`, `/factory`, `/office-space`, `/space`, `/services`, `/rental`, `/clearance`, `/setup`)
-3. **Trade** (`/commerce`, `/trade`, `/rfq`, `/demand`, `/supply`, `/referrals`, `/exhibitions`, `/solutions-marketplace`, `/matching`)
-4. **Network** (`/network-growth`, `/trust-v2`, `/network`, `/clubs`, `/contact-spheres`, `/product-spheres`, `/power-teams`, `/meetings`, `/trust`, `/interlink`)
-5. **Events & Community** (`/community-events`, `/events`, `/events/calendar`, `/events/map`, `/event-studio`, `/mega-day`, `/community`, `/campaigns`, `/volunteer`, `/contributions`, `/impact-passport`, `/awards`)
-6. **Business Workspace** (`/revenue-fund`, `/command-center`, `/inbox`, `/approvals`, `/business`, `/buyer`, `/seller`, `/crm`, `/rewards`, `/fund`, `/integrations`, `/entitlements`, `/insights`, `/templates`, `/data-acquisition`, `/admin/data`, `/super-id`, `/readiness`, `/governance`, `/admin`)
-
-## Key Documentation
-- **V12.2 (Phases 211–230)**: `V12_2_RELEASE_NOTES.md`, `V12_2_TEST_REPORT.md`, `V12_2_MIGRATION_GUIDE.md`, `OFFICE_SPACE_ENGINE.md`, `TRUST_METHODOLOGY.md`, `COMMUNITY_IMPACT_MASTER.md`, `EVENT_ENGINE.md`, `REVENUE_ENGINE.md`, `FUND_GOVERNANCE.md`, `ECOSYSTEM_CONNECTOR_MATRIX.md`, `PRODUCTION_READINESS.md`, `KNOWN_LIMITATIONS.md`, `FEATURE_MATRIX.md`, `IMPLEMENTATION_STATUS.md`, `CHANGELOG.md`, `supabase/migrations/20261225_bizbox_v12_2_ecosystem.sql`.
-- **V12.1 (Phases 196–210)**: `V12_1_RELEASE_NOTES.md`, `V12_1_TEST_REPORT.md`, `B2B_COMMERCE_ENGINE.md`, `BUSINESS_NETWORK_ENGINE.md`, `DATA_ACQUISITION_PLAN.md`, `DATA_EXPANSION_REPORT.md`.
-- **V12.0**: `V12_ARCHITECTURE.md`, `V12_MIGRATION_GUIDE.md`, `V12_RELEASE_NOTES.md`, `V12_TEST_REPORT.md`, `supabase/migrations/20261224_bizbox_v12_production.sql`.
-- **V11.0**: `V11_ARCHITECTURE.md`, `V11_MIGRATION_GUIDE.md`, `V11_RELEASE_NOTES.md`, `V11_TEST_REPORT.md`, `supabase/migrations/20261223_bizbox_v11_schema.sql`.
-- **V10.1**: `V10_1_RELEASE_NOTES.md`, `V10_1_TEST_REPORT.md`, `BUSINESS_DATA_UNIVERSE.md`, `MASTER_DATA_DICTIONARY.md`, `INDUSTRY_CLASSIFICATION.md`, `DATA_SOURCE_REGISTRY.md`, `DATA_IMPORT_GUIDE.md`, `DATA_QUALITY_POLICY.md`, `DATA_PRIVACY_POLICY.md`.
-- **V10.0 & Governance**: `V10_RELEASE_NOTES.md`, `V10_ARCHITECTURE.md`, `V10_TEST_REPORT.md`, `UNIFIED_IDENTITY.md`, `DATA_MIGRATION_V10.md`, `WORKFLOW_ENGINE.md`, `INTEGRATION_GATEWAY.md`, `REVENUE_ENTITLEMENT_MODEL.md`, `SECURITY_REVIEW.md`, `COMMERCIAL_ACTIVATION_CHECKLIST.md`.
-
+## Documentation Index
+- `V13_0_RELEASE_NOTES.md`
+- `V13_0_TEST_REPORT.md`
+- `INTERNATIONALIZATION_ARCHITECTURE.md`
+- `LANGUAGE_COVERAGE_REPORT.md`
+- `KOREAN_LOCALIZATION_GUIDE.md`
+- `BUSINESS_TERMINOLOGY_GLOSSARY.md`
+- `INTERNATIONAL_SEO_GUIDE.md`
+- `PRODUCTION_READINESS_CHECKLIST.md`
+- `VERCEL_DEPLOYMENT_GUIDE.md`
+- `supabase/migrations/20261224_v13_0_international_ecosystem.sql`

@@ -33,21 +33,21 @@ export const COMMUNITY_EVENT_TYPES = [
 export type CommunityEventType = (typeof COMMUNITY_EVENT_TYPES)[number];
 
 export const COMMUNITY_EVENT_TYPE_LABELS: Record<CommunityEventType, Record<Locale, string>> = {
-  business_networking_day: { vi: 'Ngày hội kết nối doanh nghiệp', en: 'Business Networking Day', zh: '商业交流日', ja: 'ビジネス交流会' },
-  mega_day: { vi: 'Ngày hội lớn BIZBOX', en: 'BIZBOX Mega Day', zh: 'BIZBOX 盛典日', ja: 'BIZBOX メガデー' },
-  matching_conference: { vi: 'Hội nghị giao thương', en: 'Business matching conference', zh: '商贸对接大会', ja: 'ビジネスマッチング会議' },
-  trade_exhibition: { vi: 'Triển lãm thương mại', en: 'Trade exhibition', zh: '贸易展览会', ja: '貿易展示会' },
-  factory_visit: { vi: 'Tham quan nhà máy', en: 'Factory visit', zh: '工厂参观', ja: '工場見学会' },
-  entrepreneurship_workshop: { vi: 'Hội thảo khởi nghiệp', en: 'Entrepreneurship workshop', zh: '创业研讨会', ja: '起業ワークショップ' },
-  business_training: { vi: 'Đào tạo doanh nghiệp', en: 'Business training', zh: '企业培训', ja: '企業研修' },
-  community_cleanup: { vi: 'Dọn dẹp vệ sinh cộng đồng', en: 'Community cleanup campaign', zh: '社区清洁行动', ja: '地域清掃活動' },
-  charity_run: { vi: 'Chạy bộ gây quỹ thiện nguyện', en: 'Charity running event', zh: '公益慈善跑', ja: 'チャリティラン' },
-  marathon: { vi: 'Giải chạy đường dài', en: 'Marathon event', zh: '马拉松赛事', ja: 'マラソン大会' },
-  corporate_sports_festival: { vi: 'Hội thao doanh nghiệp', en: 'Corporate sports festival', zh: '企业运动会', ja: '企業スポーツ祭' },
-  blood_donation: { vi: 'Hiến máu tình nguyện', en: 'Blood donation campaign', zh: '无偿献血活动', ja: '献血キャンペーン' },
-  environmental_protection: { vi: 'Bảo vệ môi trường', en: 'Environmental protection program', zh: '环境保护项目', ja: '環境保全プログラム' },
-  community_volunteering: { vi: 'Tình nguyện cộng đồng', en: 'Community volunteering', zh: '社区志愿服务', ja: '地域ボランティア' },
-  csr_initiative: { vi: 'Trách nhiệm xã hội doanh nghiệp', en: 'Social responsibility initiative', zh: '企业社会责任倡议', ja: '社会貢献イニシアチブ' },
+  business_networking_day: { vi: 'Ngày hội kết nối doanh nghiệp', en: 'Business Networking Day', zh: '商业交流日', ja: 'ビジネス交流会', ko: '비즈니스 네트워킹 데이' },
+  mega_day: { vi: 'Ngày hội lớn BIZBOX', en: 'BIZBOX Mega Day', zh: 'BIZBOX 盛典日', ja: 'BIZBOX メガデー', ko: 'BIZBOX 메가 데이' },
+  matching_conference: { vi: 'Hội nghị giao thương', en: 'Business matching conference', zh: '商贸对接大会', ja: 'ビジネスマッチング会議', ko: '비즈니스 매칭 콘퍼런스' },
+  trade_exhibition: { vi: 'Triển lãm thương mại', en: 'Trade exhibition', zh: '贸易展览会', ja: '貿易展示会', ko: '무역 박람회' },
+  factory_visit: { vi: 'Tham quan nhà máy', en: 'Factory visit', zh: '工厂参观', ja: '工場見学会', ko: '공장 방문' },
+  entrepreneurship_workshop: { vi: 'Hội thảo khởi nghiệp', en: 'Entrepreneurship workshop', zh: '创业研讨会', ja: '起業ワークショップ', ko: '창업 워크숍' },
+  business_training: { vi: 'Đào tạo doanh nghiệp', en: 'Business training', zh: '企业培训', ja: '企業研修', ko: '기업 교육' },
+  community_cleanup: { vi: 'Dọn dẹp vệ sinh cộng đồng', en: 'Community cleanup campaign', zh: '社区清洁行动', ja: '地域清掃活動', ko: '지역 정화 활동' },
+  charity_run: { vi: 'Chạy bộ gây quỹ thiện nguyện', en: 'Charity running event', zh: '公益慈善跑', ja: 'チャリティラン', ko: '자선 러닝 행사' },
+  marathon: { vi: 'Giải chạy đường dài', en: 'Marathon event', zh: '马拉松赛事', ja: 'マラソン大会', ko: '마라톤 대회' },
+  corporate_sports_festival: { vi: 'Hội thao doanh nghiệp', en: 'Corporate sports festival', zh: '企业运动会', ja: '企業スポーツ祭', ko: '기업 체육대회' },
+  blood_donation: { vi: 'Hiến máu tình nguyện', en: 'Blood donation campaign', zh: '无偿献血活动', ja: '献血キャンペーン', ko: '헌혈 캠페인' },
+  environmental_protection: { vi: 'Bảo vệ môi trường', en: 'Environmental protection program', zh: '环境保护项目', ja: '環境保全プログラム', ko: '환경 보호 프로그램' },
+  community_volunteering: { vi: 'Tình nguyện cộng đồng', en: 'Community volunteering', zh: '社区志愿服务', ja: '地域ボランティア', ko: '지역 자원봉사' },
+  csr_initiative: { vi: 'Trách nhiệm xã hội doanh nghiệp', en: 'Social responsibility initiative', zh: '企业社会责任倡议', ja: '社会貢献イニシアチブ', ko: '사회 공헌 이니셔티브' },
 };
 
 export const EVENT_LIFECYCLE_V2_STAGES = [

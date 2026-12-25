@@ -76,6 +76,17 @@ import {
   ALL_ECOSYSTEM_CONNECTOR_CONTRACTS,
   OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
 } from './src/lib/integrationGateway.ts';
+import {
+  LOCALE_METADATA,
+  SUPPORTED_LOCALES,
+  validateTranslationParity,
+} from './src/lib/i18nEngine.ts';
+import {
+  CORRIDOR_META,
+  DEMO_BILATERAL_EVENTS,
+  DEMO_GLOBAL_COMPANIES,
+  filterGlobalCompanies,
+} from './src/lib/vnKoreaConnectEngine.ts';
 
 dotenv.config();
 
@@ -129,7 +140,7 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
     extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
@@ -142,7 +153,7 @@ app.get('/api/v1/readiness', (_req: Request, res: Response) => {
   const pricing = auditCatalogPricingParity();
   const persistence = getDurablePersistenceBundle(envCheck.mode);
   res.json({
-    version: '12.2.0',
+    version: '13.0.0',
     mode: envCheck.mode,
     envValid: envCheck.valid,
     allowDemoFallback: envCheck.allowDemoFallback,
@@ -159,6 +170,56 @@ app.get('/api/v1/readiness', (_req: Request, res: Response) => {
 
 app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
   res.json(auditCatalogPricingParity());
+});
+
+app.get('/api/v1/i18n/parity', (_req: Request, res: Response) => {
+  const report = validateTranslationParity();
+  res.json({
+    version: '13.0.0',
+    defaultLocale: 'vi',
+    supportedLocales: SUPPORTED_LOCALES.map((code) => ({
+      code,
+      bcp47: LOCALE_METADATA[code].bcp47,
+      nativeLabel: LOCALE_METADATA[code].nativeLabel,
+      defaultCountry: LOCALE_METADATA[code].defaultCountry,
+      defaultTimeZone: LOCALE_METADATA[code].defaultTimeZone,
+    })),
+    parity: report,
+  });
+});
+
+app.get('/api/v1/international/vn-korea', (req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE: International directory records require PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      mode,
+      allowDemoFallback: false,
+    });
+    return;
+  }
+  const q = typeof req.query.q === 'string' ? req.query.q : '';
+  const countryCode = typeof req.query.countryCode === 'string' ? req.query.countryCode : undefined;
+  const businessType = typeof req.query.businessType === 'string' ? req.query.businessType : undefined;
+  const verificationStatus = typeof req.query.verificationStatus === 'string' ? req.query.verificationStatus : undefined;
+  const companies = filterGlobalCompanies(DEMO_GLOBAL_COMPANIES, {
+    query: q,
+    countryCode,
+    businessType,
+    verificationStatus,
+  });
+  res.json({
+    version: '13.0.0-demo',
+    mode,
+    isDemo: true,
+    exchangeRatesFabricated: false,
+    paymentEnabled: false,
+    corridors: CORRIDOR_META,
+    totalCompanies: DEMO_GLOBAL_COMPANIES.length,
+    filteredCount: companies.length,
+    companies,
+    events: DEMO_BILATERAL_EVENTS,
+  });
 });
 
 app.get('/api/v1/account/export', async (req: Request, res: Response) => {
@@ -282,7 +343,7 @@ app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
   }
   const state = buildInitialDemoCommerceState('org-demo-default');
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     isDemo: true,
     note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
@@ -307,7 +368,7 @@ app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
     validation: validateRealWorldRecord(rec),
   }));
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
     snapshot,
@@ -335,7 +396,7 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
   });
   const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     nonMlmEnforced: true,
     trustScoresFabricated: false,
@@ -364,7 +425,7 @@ app.get('/api/v1/office/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     isDemo: true,
     paymentEnabled: false,
@@ -397,7 +458,7 @@ app.get('/api/v1/trust/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     isDemo: true,
     calculationVersion: TRUST_V2_CALC_VERSION,
@@ -424,7 +485,7 @@ app.get('/api/v1/events/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     isDemo: true,
     medicalRecordsAllowed: false,
@@ -454,7 +515,7 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
     ? computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION)
     : null;
   res.json({
-    version: '12.2.0-demo',
+    version: '13.0.0-demo',
     mode,
     isDemo: true,
     simulatedOnly: true,
@@ -627,6 +688,7 @@ app.post('/api/v1/ai/assist', async (req: Request, res: Response) => {
   const result = await runServerAiAssist({
     task: typeof req.body?.task === 'string' ? req.body.task : 'search',
     prompt,
+    locale: typeof req.body?.locale === 'string' ? req.body.locale : 'vi',
     context: typeof req.body?.context === 'object' && req.body?.context ? req.body.context : undefined,
   });
   res.status(result.status).json(result.payload);
@@ -662,7 +724,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BIZBOX V12.2 server running on http://localhost:${PORT} (${envCheck.mode})`);
+    console.log(`BIZBOX V13.0 server running on http://localhost:${PORT} (${envCheck.mode})`);
   });
 }
 

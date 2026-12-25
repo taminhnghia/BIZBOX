@@ -230,6 +230,43 @@ import {
 import { getV122DomainRepository } from '../api/_shared/durableStores.ts';
 import { SEED_BRANDS, SEED_SELLERS } from '../src/data/seed.ts';
 import type { CanonicalProduct, ServiceOffering } from '../src/data/types.ts';
+import {
+  I18N_MESSAGES,
+  LOCALE_METADATA,
+  SUPPORTED_LOCALES,
+  buildLocalizedPath,
+  detectLocaleFromPath,
+  mapApiError,
+  stripLocalePrefix,
+  validateTranslationParity,
+} from '../src/lib/i18nEngine.ts';
+import { TRANSLATIONS } from '../src/lib/i18n.ts';
+import {
+  convertWithVerifiedRate,
+  formatCurrencyAmount,
+  formatIntlDate,
+  formatIntlNumber,
+  formatIntlPercent,
+  formatKoreanAddress,
+  sortLocalizedStrings,
+  validateBusinessRegistrationId,
+  validateInternationalPhone,
+  validatePostalCode,
+} from '../src/lib/intlFormat.ts';
+import {
+  CORRIDOR_META,
+  DEMO_BILATERAL_EVENTS,
+  DEMO_GLOBAL_COMPANIES,
+  buildBilingualInquiryPreview,
+  filterGlobalCompanies,
+} from '../src/lib/vnKoreaConnectEngine.ts';
+import {
+  expandSearchTerms,
+  normalizeMultilingualQuery,
+  runUniversalSearch,
+} from '../src/lib/search.ts';
+import { buildDeterministicAiResponse } from '../api/_shared/aiService.ts';
+import { getRouteMeta } from '../src/lib/router.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -1922,6 +1959,119 @@ test('V12.2 DEMO expansion, pure vi/en/zh/ja localization & routing are complete
   assert.equal(parseRoute('/trust-v2').name, 'trust_v2');
   assert.equal(parseRoute('/community-events').name, 'community_events');
   assert.equal(parseRoute('/revenue-fund').name, 'revenue_fund');
+});
+
+// 13. BIZBOX 360 V13.0 International Business Ecosystem Checks
+test('V13.0 i18nEngine achieves 100% key parity across 23 namespaces x 5 languages (vi/en/zh/ja/ko)', () => {
+  assert.deepEqual([...SUPPORTED_LOCALES], ['vi', 'en', 'zh', 'ja', 'ko']);
+  assert.equal(LOCALE_METADATA.ko.bcp47, 'ko-KR');
+  assert.equal(LOCALE_METADATA.ko.ogLocale, 'ko_KR');
+  const report = validateTranslationParity();
+  assert.equal(report.namespacesCount, 23);
+  assert.equal(report.valid, true, `Parity errors: missing=${JSON.stringify(report.missingKeys)} empty=${JSON.stringify(report.emptyKeys)}`);
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.equal(report.keysPerLocale[loc], report.keysPerLocale.vi);
+    assert.ok(TRANSLATIONS[loc] && TRANSLATIONS[loc].demoBanner && TRANSLATIONS[loc].nav.home);
+    assert.ok(V122_TEXT[loc] && V122_TEXT[loc].pillars.marketplace && V122_TEXT[loc].pillars.bi);
+  }
+});
+
+test('V13.0 mapApiError returns safe localized messages without exposing internal codes', () => {
+  for (const loc of SUPPORTED_LOCALES) {
+    const msg = mapApiError('DATABASE_UNAVAILABLE', loc);
+    assert.ok(msg.length > 5);
+    assert.ok(!msg.includes('DATABASE_UNAVAILABLE'));
+    const conflict = mapApiError('IDEMPOTENCY_CONFLICT', loc);
+    assert.ok(conflict.length > 5);
+  }
+  assert.notEqual(mapApiError('NOT_FOUND', 'vi'), mapApiError('NOT_FOUND', 'ko'));
+});
+
+test('V13.0 intlFormat handles currencies, rejects unverified FX conversion, and validates VN/KR/JP/CN IDs', () => {
+  assert.ok(formatCurrencyAmount(1000000, 'VND', 'vi').includes('1'));
+  assert.ok(formatCurrencyAmount(1000000, 'KRW', 'ko').includes('₩') || formatCurrencyAmount(1000000, 'KRW', 'ko').includes('1'));
+  assert.equal(convertWithVerifiedRate(100, 'VND', 'KRW', null), null);
+  assert.equal(
+    convertWithVerifiedRate(100, 'VND', 'KRW', {
+      sourceName: 'VerifiedBankRef',
+      updatedAt: '2026-12-24T00:00:00Z',
+      baseCurrency: 'USD',
+      rates: { KRW: 1350 },
+    }),
+    null
+  );
+  const converted = convertWithVerifiedRate(100000, 'VND', 'KRW', {
+    sourceName: 'VerifiedBankRef',
+    updatedAt: '2026-12-24T00:00:00Z',
+    baseCurrency: 'VND',
+    rates: { KRW: 0.055 },
+  });
+  assert.ok(converted && converted.convertedAmount === 5500 && converted.sourceName === 'VerifiedBankRef');
+  assert.ok(formatIntlNumber(12345.6, 'en').includes('12,345'));
+  assert.ok(formatIntlPercent(12.5, 'ko').includes('%'));
+  assert.ok(formatIntlDate('2027-01-15', 'ko').includes('2027'));
+  assert.ok(sortLocalizedStrings(['베', '가', '다'], 'ko')[0] === '가');
+  assert.equal(validateInternationalPhone('+82 10-1234-5678'), true);
+  assert.equal(validateInternationalPhone('123'), false);
+  assert.equal(validatePostalCode('06236', 'KR'), true);
+  assert.equal(validatePostalCode('ABC', 'KR'), false);
+  assert.equal(validateBusinessRegistrationId('123-45-67890', 'KR'), true);
+  assert.equal(validateBusinessRegistrationId('0312345678', 'VN'), true);
+  assert.ok(formatKoreanAddress({ postalCode: '06236', province: 'Seoul', city: 'Gangnam-gu', street: 'Teheran-ro 152' }).includes('Seoul'));
+});
+
+test('V13.0 VN-Korea Connect keeps ROAR Coffee insufficient_evidence and supports Hangul filtering & inquiry preview', () => {
+  assert.equal(CORRIDOR_META['VN-KR'].active, true);
+  assert.ok(DEMO_BILATERAL_EVENTS.length >= 2);
+  const roar = DEMO_GLOBAL_COMPANIES.find((c) => c.name === 'ROAR Coffee Roastery');
+  assert.ok(roar);
+  assert.equal(roar.verificationStatus, 'insufficient_evidence');
+  assert.equal(roar.certifications.length, 0);
+
+  const krResults = filterGlobalCompanies(DEMO_GLOBAL_COMPANIES, { countryCode: 'KR', query: '한빛' });
+  assert.equal(krResults.length, 1);
+  assert.equal(krResults[0].id, 'glb-kr-seoul-ergo');
+
+  const preview = buildBilingualInquiryPreview('MOQ를 확인하고 싶습니다.', 'ko', 'vi', 'Nam Binh Hub');
+  assert.ok(preview.includes('Tiếng Việt') && preview.includes('MOQ'));
+});
+
+test('V13.0 multilingual Unicode search preserves Hangul/CJK, expands cross-language synonyms, and localizes hit labels', () => {
+  assert.equal(normalizeMultilingualQuery('Ghế Công Thái Học'), 'ghe cong thai hoc');
+  assert.equal(normalizeMultilingualQuery('사무용 의자'), '사무용 의자');
+  assert.ok(expandSearchTerms('의자').includes('ghe'));
+  assert.ok(expandSearchTerms('コーヒー').includes('coffee'));
+  const hitsKo = runUniversalSearch('의자', {
+    products: SEED_PRODUCTS,
+    brands: [],
+    manufacturers: [],
+    sellers: [],
+    services: [],
+    spaces: [],
+    rentals: [],
+    rfqs: [],
+  }, 'ko');
+  assert.ok(hitsKo.length > 0);
+  assert.equal(hitsKo[0].typeLabel, '상품');
+});
+
+test('V13.0 locale-prefix routing, SEO metadata, and 5-language deterministic AI responses work properly', () => {
+  assert.equal(detectLocaleFromPath('/ko/vn-korea'), 'ko');
+  assert.equal(stripLocalePrefix('/ko/vn-korea'), '/vn-korea');
+  assert.equal(buildLocalizedPath('/vn-korea', 'ko', true), '/ko/vn-korea');
+  const parsed = parseRoute('/ko/vn-korea');
+  assert.equal(parsed.name, 'vn_korea');
+  assert.equal(parsed.urlLocale, 'ko');
+  assert.equal(parseRoute('/ja/global-directory').name, 'global_directory');
+  assert.equal(parseRoute('/global-directory').name, 'global_directory');
+  assert.ok(getRouteMeta(parsed, 'ko').title.includes(I18N_MESSAGES.ko.seo.vnKoreaTitle.slice(0, 8)));
+
+  for (const loc of SUPPORTED_LOCALES) {
+    const ai = buildDeterministicAiResponse('translate_inquiry', 'Test inquiry', loc);
+    assert.equal(ai.locale, loc);
+    assert.ok(ai.disclaimer.length > 10 && ai.summary.length > 10);
+    assert.ok(ai.recommendations.length >= 2);
+  }
 });
 
 async function runAsyncTests() {

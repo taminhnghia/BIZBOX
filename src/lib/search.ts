@@ -1,6 +1,7 @@
 import type {
   Brand,
   CanonicalProduct,
+  Locale,
   Manufacturer,
   OfficeSpaceListing,
   RentalEquipment,
@@ -55,6 +56,7 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
 
 export function normalizeVietnamese(input: string): string {
   return (input || '')
+    .normalize('NFC')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -62,6 +64,77 @@ export function normalizeVietnamese(input: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/**
+ * Normalizes multilingual queries (Vietnamese accent-insensitive, Korean Hangul NFC,
+ * Chinese/Japanese Unicode scripts, English case-folding).
+ */
+export function normalizeMultilingualQuery(input: string): string {
+  const nfc = (input || '').normalize('NFC').toLowerCase().trim();
+  // Fold Latin/Vietnamese diacritics while strictly preserving Hangul syllables/jamo & CJK characters
+  return nfc
+    .split('')
+    .map((ch) => {
+      const code = ch.charCodeAt(0);
+      // Hangul syllables/jamo, CJK Unified Ideographs, Hiragana, Katakana stay untouched in NFC
+      if (
+        (code >= 0x1100 && code <= 0x11ff) ||
+        (code >= 0x3040 && code <= 0x30ff) ||
+        (code >= 0x3130 && code <= 0x318f) ||
+        (code >= 0x4e00 && code <= 0x9fff) ||
+        (code >= 0xac00 && code <= 0xd7af)
+      ) {
+        return ch;
+      }
+      return ch
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export const CROSS_LANGUAGE_SYNONYMS: readonly string[][] = [
+  ['ghe', 'chair', 'ergonomic', '办公椅', '椅子', '의자', '사무용 의자'],
+  ['ban', 'desk', 'table', '办公桌', 'デスク', '책상', '테이블'],
+  ['ca phe', 'coffee', 'pantry', '咖啡', 'コーヒー', '커피', '원두'],
+  ['van phong', 'office', '办公室', 'オフィス', '사무실', '오피스'],
+  ['nha may', 'factory', 'oem', 'odm', '工厂', '工場', '공장', '제조업체'],
+  ['nha cung cap', 'supplier', '供应商', 'サプライヤー', '공급업체'],
+  ['nha phan phoi', 'distributor', '分销商', '代理店', '유통업체'],
+  ['bao gia', 'rfq', 'quote', 'quotation', '询价', '見積', '견적', '견적 요청'],
+  ['may in', 'printer', 'giay a4', 'a4', '打印机', 'プリンター', '프린터', '복사기'],
+  ['ve sinh', 'cleaning', '清洁', '清掃', '청소'],
+  ['kho', 'warehouse', '仓库', '倉庫', '창고', '물류'],
+  ['han quoc', 'korea', 'korean', 'seoul', '韩国', '韓国', '한국', '대한민국', '서울'],
+];
+
+export function expandSearchTerms(query: string): string[] {
+  const norm = normalizeMultilingualQuery(query);
+  if (!norm) return [];
+  const terms = new Set<string>([norm]);
+  for (const group of CROSS_LANGUAGE_SYNONYMS) {
+    const normalizedGroup = group.map(normalizeMultilingualQuery);
+    if (normalizedGroup.some((syn) => norm.includes(syn) || (norm.length >= 2 && syn.includes(norm)))) {
+      normalizedGroup.forEach((syn) => terms.add(syn));
+    }
+  }
+  return Array.from(terms);
+}
+
+const HIT_TYPE_LABELS: Record<SearchHit['type'], Record<Locale, string>> = {
+  product: { vi: 'Sản phẩm', en: 'Product', zh: '产品', ja: '商品', ko: '상품' },
+  brand: { vi: 'Thương hiệu', en: 'Brand', zh: '品牌', ja: 'ブランド', ko: '브랜드' },
+  manufacturer: { vi: 'Nhà máy', en: 'Factory', zh: '工厂', ja: '工場', ko: '공장' },
+  seller: { vi: 'Nhà cung cấp', en: 'Supplier', zh: '供应商', ja: 'サプライヤー', ko: '공급업체' },
+  service: { vi: 'Dịch vụ', en: 'Service', zh: '服务', ja: 'サービス', ko: '서비스' },
+  space: { vi: 'Văn phòng', en: 'Office Space', zh: '办公空间', ja: 'オフィス空間', ko: '사무실 공간' },
+  rental: { vi: 'Thuê thiết bị', en: 'Equipment Rental', zh: '设备租赁', ja: '機器レンタル', ko: '장비 렌탈' },
+  rfq: { vi: 'Yêu cầu báo giá', en: 'RFQ', zh: '询价单', ja: '見積依頼', ko: '견적 요청' },
+  article: { vi: 'Bài viết', en: 'Article', zh: '文章', ja: '記事', ko: '아티클' },
+};
 
 export interface SearchHit {
   id: string;
@@ -83,42 +156,48 @@ export function runUniversalSearch(
     spaces: OfficeSpaceListing[];
     rentals: RentalEquipment[];
     rfqs: RfqRequest[];
-  }
+  },
+  locale: Locale = 'vi'
 ): SearchHit[] {
-  const q = normalizeVietnamese(query);
-  if (!q) return [];
+  const expanded = expandSearchTerms(query);
+  if (expanded.length === 0) return [];
+  const matches = (raw: string) => {
+    const hay = normalizeMultilingualQuery(raw);
+    return expanded.some((term) => hay.includes(term));
+  };
+  const label = (type: SearchHit['type']) => HIT_TYPE_LABELS[type][locale] ?? HIT_TYPE_LABELS[type].vi;
   const hits: SearchHit[] = [];
 
   for (const p of data.products) {
-    if (normalizeVietnamese(`${p.name} ${p.category} ${p.shortSpec} ${p.tags.join(' ')}`).includes(q)) {
+    if (matches(`${p.name} ${p.category} ${p.shortSpec} ${p.tags.join(' ')}`)) {
       hits.push({
         id: p.id,
         type: 'product',
-        typeLabel: 'Sản phẩm',
+        typeLabel: label('product'),
         title: p.name,
-        subtitle: `${p.category} · ${p.offers.length} nhà bán`,
+        subtitle: `${p.category} · ${p.offers.length}`,
         path: `/product/${p.slug}`,
       });
     }
   }
   for (const b of data.brands) {
-    if (normalizeVietnamese(`${b.name} ${b.country} ${b.authorizationScope || ''}`).includes(q)) {
+    if (matches(`${b.name} ${b.country} ${b.authorizationScope || ''}`)) {
       hits.push({
         id: b.id,
         type: 'brand',
-        typeLabel: 'Thương hiệu Mall',
+        typeLabel: label('brand'),
         title: b.name,
-        subtitle: b.isOfficialVerified ? 'Đã ủy quyền chính hãng' : 'Đang thẩm định',
+        subtitle: b.country,
         path: `/mall/${slugify(b.name)}`,
       });
     }
   }
   for (const m of data.manufacturers) {
-    if (normalizeVietnamese(`${m.name} ${m.province} ${m.certifications.join(' ')}`).includes(q)) {
+    if (matches(`${m.name} ${m.province} ${m.certifications.join(' ')}`)) {
       hits.push({
         id: m.id,
         type: 'manufacturer',
-        typeLabel: 'Nhà máy',
+        typeLabel: label('manufacturer'),
         title: m.name,
         subtitle: `${m.province} · ${m.capacityMonthly}`,
         path: `/factory/${slugify(m.name)}`,
@@ -126,11 +205,11 @@ export function runUniversalSearch(
     }
   }
   for (const s of data.sellers) {
-    if (normalizeVietnamese(`${s.name} ${s.sellerType} ${s.city}`).includes(q)) {
+    if (matches(`${s.name} ${s.sellerType} ${s.city}`)) {
       hits.push({
         id: s.id,
         type: 'seller',
-        typeLabel: 'Nhà cung cấp',
+        typeLabel: label('seller'),
         title: s.name,
         subtitle: `${s.sellerType} · ${s.city}`,
         path: `/supplier/${slugify(s.name)}`,
@@ -138,11 +217,11 @@ export function runUniversalSearch(
     }
   }
   for (const srv of data.services) {
-    if (normalizeVietnamese(`${srv.name} ${srv.category} ${srv.description} ${srv.providerName}`).includes(q)) {
+    if (matches(`${srv.name} ${srv.category} ${srv.description} ${srv.providerName}`)) {
       hits.push({
         id: srv.id,
         type: 'service',
-        typeLabel: 'Dịch vụ',
+        typeLabel: label('service'),
         title: srv.name,
         subtitle: `${srv.category} · ${srv.providerName}`,
         path: `/services/${srv.id}`,
@@ -150,11 +229,11 @@ export function runUniversalSearch(
     }
   }
   for (const sp of data.spaces) {
-    if (normalizeVietnamese(`${sp.title} ${sp.type} ${sp.district} ${sp.address}`).includes(q)) {
+    if (matches(`${sp.title} ${sp.type} ${sp.district} ${sp.address}`)) {
       hits.push({
         id: sp.id,
         type: 'space',
-        typeLabel: 'Văn phòng',
+        typeLabel: label('space'),
         title: sp.title,
         subtitle: `${sp.type} · ${sp.district} · ${sp.areaM2}m²`,
         path: `/space/${sp.id}`,
@@ -162,11 +241,11 @@ export function runUniversalSearch(
     }
   }
   for (const r of data.rentals) {
-    if (normalizeVietnamese(`${r.name} ${r.category} ${r.specs}`).includes(q)) {
+    if (matches(`${r.name} ${r.category} ${r.specs}`)) {
       hits.push({
         id: r.id,
         type: 'rental',
-        typeLabel: 'Thuê thiết bị',
+        typeLabel: label('rental'),
         title: r.name,
         subtitle: `${r.category} · ${r.providerName}`,
         path: `/rental/${r.id}`,
@@ -174,11 +253,11 @@ export function runUniversalSearch(
     }
   }
   for (const rfq of data.rfqs) {
-    if (normalizeVietnamese(`${rfq.title} ${rfq.itemSummary} ${rfq.id}`).includes(q)) {
+    if (matches(`${rfq.title} ${rfq.itemSummary} ${rfq.id}`)) {
       hits.push({
         id: rfq.id,
         type: 'rfq',
-        typeLabel: 'Nhu cầu / RFQ',
+        typeLabel: label('rfq'),
         title: rfq.title,
         subtitle: `${rfq.id} · ${rfq.mode.toUpperCase()}`,
         path: '/demand',
@@ -186,11 +265,11 @@ export function runUniversalSearch(
     }
   }
   for (const art of JOURNAL_ARTICLES) {
-    if (normalizeVietnamese(`${art.title} ${art.category} ${art.summary}`).includes(q)) {
+    if (matches(`${art.title} ${art.category} ${art.summary}`)) {
       hits.push({
         id: art.slug,
         type: 'article',
-        typeLabel: 'Bài viết',
+        typeLabel: label('article'),
         title: art.title,
         subtitle: `${art.category} · ${art.readTime}`,
         path: '/journal',

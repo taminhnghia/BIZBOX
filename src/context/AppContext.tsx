@@ -38,6 +38,7 @@ import type {
   BuildingNotice,
   CanonicalProduct,
   CartItem,
+  DisplayCurrencyCode,
   DistributionOpportunity,
   FeatureFlag,
   FinancialYearAssumption,
@@ -65,6 +66,7 @@ import type {
   ViewingAppointment,
 } from '../data/types';
 import { TRANSLATIONS, type TranslationDict } from '../lib/i18n';
+import { LOCALE_METADATA, isSupportedLocale } from '../lib/i18nEngine';
 import { CATALOG_VERSION, dbAdapter, type SnapshotImportResult } from '../lib/db/adapter';
 import {
   attachOfferToProduct,
@@ -157,6 +159,12 @@ function routeToNav(r: ParsedRoute): NavSection {
 interface AppContextValue {
   locale: Locale;
   setLocale: (loc: Locale) => void;
+  displayCurrency: DisplayCurrencyCode;
+  setDisplayCurrency: (cur: DisplayCurrencyCode) => void;
+  countryCode: string;
+  setCountryCode: (code: string) => void;
+  timeZone: string;
+  setTimeZone: (tz: string) => void;
   t: TranslationDict;
   route: ParsedRoute;
   navigate: (path: string) => void;
@@ -273,7 +281,21 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState<ParsedRoute>(() => parseRoute(window.location.pathname));
-  const [locale, setLocaleState] = useState<Locale>(() => dbAdapter.get<Locale>('locale', 'vi'));
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    const initial = parseRoute(window.location.pathname);
+    if (initial.urlLocale && isSupportedLocale(initial.urlLocale)) return initial.urlLocale;
+    const saved = dbAdapter.get<string>('locale', 'vi');
+    return isSupportedLocale(saved) ? saved : 'vi';
+  });
+  const [displayCurrency, setDisplayCurrencyState] = useState<DisplayCurrencyCode>(() =>
+    dbAdapter.get<DisplayCurrencyCode>('displayCurrency', 'VND')
+  );
+  const [countryCode, setCountryCodeState] = useState<string>(() =>
+    dbAdapter.get<string>('countryCode', 'VN')
+  );
+  const [timeZone, setTimeZoneState] = useState<string>(() =>
+    dbAdapter.get<string>('timeZone', 'Asia/Ho_Chi_Minh')
+  );
   const [globalSearch, setGlobalSearch] = useState('');
   const [searchHistory, setSearchHistory] = useState<string[]>(() => dbAdapter.get<string[]>('searchHistory', []));
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() => dbAdapter.get<string[]>('recentlyViewed', ['prod-chair-e9']));
@@ -359,12 +381,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const onPopState = () => {
       const next = parseRoute(window.location.pathname);
       setRoute(next);
-      applyDocumentMetadata(next);
+      if (next.urlLocale && isSupportedLocale(next.urlLocale)) {
+        setLocaleState(next.urlLocale);
+      }
     };
-    applyDocumentMetadata(route);
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Keep document title, lang, og:locale, canonical and hreflang in sync
+  useEffect(() => {
+    applyDocumentMetadata(route, locale);
+  }, [route, locale]);
 
   const navigate = useCallback((path: string) => {
     const targetPath = path.startsWith('/') ? path : `/${path}`;
@@ -373,7 +401,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     const next = parseRoute(targetPath);
     setRoute(next);
-    applyDocumentMetadata(next);
+    if (next.urlLocale && isSupportedLocale(next.urlLocale)) {
+      setLocaleState(next.urlLocale);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -413,6 +443,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Persist to Schema v3 localStorage
   useEffect(() => { dbAdapter.set('locale', locale); }, [locale]);
+  useEffect(() => { dbAdapter.set('displayCurrency', displayCurrency); }, [displayCurrency]);
+  useEffect(() => { dbAdapter.set('countryCode', countryCode); }, [countryCode]);
+  useEffect(() => { dbAdapter.set('timeZone', timeZone); }, [timeZone]);
   useEffect(() => { dbAdapter.set('orgId', activeOrgId); }, [activeOrgId]);
   useEffect(() => { dbAdapter.set('role', activeRole); }, [activeRole]);
   useEffect(() => { dbAdapter.set('cartsByOrg', cartsByOrg); }, [cartsByOrg]);
@@ -488,8 +521,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setLocale = (loc: Locale) => {
     setLocaleState(loc);
-    document.documentElement.lang = loc;
+    const meta = LOCALE_METADATA[loc] ?? LOCALE_METADATA.vi;
+    document.documentElement.lang = meta.bcp47;
+    document.documentElement.dir = meta.dir;
   };
+  const setDisplayCurrency = (cur: DisplayCurrencyCode) => setDisplayCurrencyState(cur);
+  const setCountryCode = (code: string) => setCountryCodeState(code);
+  const setTimeZone = (tz: string) => setTimeZoneState(tz);
 
   const addSearchHistory = (q: string) => {
     const clean = q.trim();
@@ -1074,6 +1112,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         locale,
         setLocale,
+        displayCurrency,
+        setDisplayCurrency,
+        countryCode,
+        setCountryCode,
+        timeZone,
+        setTimeZone,
         t: TRANSLATIONS[locale],
         route,
         navigate,

@@ -20,7 +20,7 @@ export interface SuperPerson {
   personId: string;
   fullName: string;
   email: string;
-  locale: 'vi' | 'en' | 'zh' | 'ja';
+  locale: 'vi' | 'en' | 'zh' | 'ja' | 'ko';
   isDemo: true;
 }
 

@@ -1,3 +1,14 @@
+import type { Locale } from '../data/types';
+import {
+  DEFAULT_LOCALE,
+  I18N_MESSAGES,
+  LOCALE_METADATA,
+  SUPPORTED_LOCALES,
+  buildLocalizedPath,
+  detectLocaleFromPath,
+  stripLocalePrefix,
+} from './i18nEngine';
+
 export type RouteName =
   | 'home'
   | 'mall'
@@ -143,12 +154,15 @@ export type RouteName =
   | 'trust_v2'
   | 'community_events'
   | 'revenue_fund'
+  | 'vn_korea'
+  | 'global_directory'
   | 'not_found';
 
 export interface ParsedRoute {
   name: RouteName;
   pathname: string;
   param?: string;
+  urlLocale?: Locale;
 }
 
 export function slugify(input: string): string {
@@ -162,10 +176,11 @@ export function slugify(input: string): string {
 }
 
 export function parseRoute(pathname: string): ParsedRoute {
-  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  const urlLocale = detectLocaleFromPath(pathname) || undefined;
+  const clean = stripLocalePrefix((pathname || '/').replace(/\/+$/, '') || '/');
   const parts = clean.split('/').filter(Boolean);
 
-  if (parts.length === 0) return { name: 'home', pathname: '/' };
+  if (parts.length === 0) return { name: 'home', pathname: '/', urlLocale };
 
   const [first, second] = parts;
   if (parts.length === 1) {
@@ -270,9 +285,12 @@ export function parseRoute(pathname: string): ParsedRoute {
       'trust-v2': 'trust_v2',
       'community-events': 'community_events',
       'revenue-fund': 'revenue_fund',
+      'vn-korea': 'vn_korea',
+      'global-directory': 'global_directory',
+      international: 'vn_korea',
     };
-    if (simple[first]) return { name: simple[first], pathname: clean };
-    return { name: 'not_found', pathname: clean };
+    if (simple[first]) return { name: simple[first], pathname: clean, urlLocale };
+    return { name: 'not_found', pathname: clean, urlLocale };
   }
 
   if (parts.length === 2 && second) {
@@ -353,13 +371,25 @@ export interface RouteMeta {
   breadcrumbs: { label: string; path: string }[];
 }
 
-export function getRouteMeta(route: ParsedRoute): RouteMeta {
-  const base = 'BIZBOX 360 V12.2';
+export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
+  const base = 'BIZBOX 360 V13.0';
+  const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
+  const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
-      title: `BIZBOX — Grow Business. Build Trust. Give Back.`,
-      description: 'Hệ sinh thái Danh bạ doanh nghiệp, Command Center, Inbox, Trust, Rewards, Fund, Sự kiện, Community Impact và Giao thương B2B hợp nhất (DEMO).',
-      breadcrumbs: [{ label: 'Trang chủ', path: '/' }],
+      title: seo.siteTitle,
+      description: seo.siteDescription,
+      breadcrumbs: [{ label: nav.home, path: '/' }],
+    },
+    vn_korea: {
+      title: seo.vnKoreaTitle,
+      description: seo.vnKoreaDescription,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: nav.vnKorea, path: '/vn-korea' }],
+    },
+    global_directory: {
+      title: seo.globalDirectoryTitle,
+      description: seo.globalDirectoryDescription,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: nav.globalDirectory, path: '/global-directory' }],
     },
     office_space: {
       title: `Văn phòng, Mặt bằng và Thuê thiết bị | ${base}`,
@@ -922,9 +952,33 @@ export function getRouteMeta(route: ParsedRoute): RouteMeta {
   return map[route.name] ?? map.not_found!;
 }
 
-export function applyDocumentMetadata(route: ParsedRoute) {
-  const meta = getRouteMeta(route);
+const PRIVATE_NOINDEX_ROUTES: ReadonlySet<RouteName> = new Set([
+  'admin',
+  'admin_data',
+  'admin_data_import',
+  'admin_data_quality',
+  'admin_data_sources',
+  'admin_data_review',
+  'account',
+  'orders',
+  'bookings',
+  'messages',
+  'inbox',
+  'activity',
+  'tasks',
+  'approvals',
+  'notifications',
+  'governance',
+  'readiness',
+  'crm',
+]);
+
+export function applyDocumentMetadata(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE) {
+  const meta = getRouteMeta(route, locale);
+  const locMeta = LOCALE_METADATA[locale] ?? LOCALE_METADATA.vi;
   document.title = meta.title;
+  document.documentElement.lang = locMeta.bcp47;
+  document.documentElement.dir = locMeta.dir;
 
   const setMeta = (selector: string, attr: 'content' | 'href', val: string) => {
     const el = document.querySelector(selector);
@@ -934,8 +988,12 @@ export function applyDocumentMetadata(route: ParsedRoute) {
   setMeta('meta[name="description"]', 'content', meta.description);
   setMeta('meta[property="og:title"]', 'content', meta.title);
   setMeta('meta[property="og:description"]', 'content', meta.description);
+  setMeta('meta[property="og:locale"]', 'content', locMeta.ogLocale);
+  setMeta('meta[name="twitter:title"]', 'content', meta.title);
+  setMeta('meta[name="twitter:description"]', 'content', meta.description);
 
-  const allowIndexing = import.meta.env.VITE_PUBLIC_INDEXING_ENABLED === 'true';
+  const allowIndexing =
+    import.meta.env.VITE_PUBLIC_INDEXING_ENABLED === 'true' && !PRIVATE_NOINDEX_ROUTES.has(route.name);
   let robots = document.querySelector('meta[name="robots"]');
   if (!robots) {
     robots = document.createElement('meta');
@@ -944,11 +1002,29 @@ export function applyDocumentMetadata(route: ParsedRoute) {
   }
   robots.setAttribute('content', allowIndexing ? 'index, follow' : 'noindex, nofollow');
 
+  const localizedPath = buildLocalizedPath(route.pathname, locale, Boolean(route.urlLocale));
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!canonical) {
     canonical = document.createElement('link');
     canonical.setAttribute('rel', 'canonical');
     document.head.appendChild(canonical);
   }
-  canonical.setAttribute('href', `${window.location.origin}${route.pathname}`);
+  canonical.setAttribute('href', `${window.location.origin}${localizedPath}`);
+
+  // Refresh hreflang alternates for all 5 languages + x-default
+  document.querySelectorAll('link[rel="alternate"][data-bizbox-hreflang]').forEach((el) => el.remove());
+  for (const loc of SUPPORTED_LOCALES) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', loc);
+    link.setAttribute('data-bizbox-hreflang', 'true');
+    link.setAttribute('href', `${window.location.origin}${buildLocalizedPath(route.pathname, loc, true)}`);
+    document.head.appendChild(link);
+  }
+  const xDef = document.createElement('link');
+  xDef.setAttribute('rel', 'alternate');
+  xDef.setAttribute('hreflang', 'x-default');
+  xDef.setAttribute('data-bizbox-hreflang', 'true');
+  xDef.setAttribute('href', `${window.location.origin}${buildLocalizedPath(route.pathname, DEFAULT_LOCALE, true)}`);
+  document.head.appendChild(xDef);
 }

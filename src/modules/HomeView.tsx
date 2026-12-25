@@ -266,6 +266,34 @@ export function HomeView() {
           journalTitle: '調達ナレッジ・無料ツール',
           trustTitle: '信頼性・安全基準',
         }
+      : locale === 'ko'
+      ? {
+          showcaseTitle: '거래 플랫폼 및 솔루션',
+          tabMall: '공식 브랜드 몰',
+          tabRoutedProd: '채널별 상품 (24)',
+          tabRoutedSvc: '맞춤 서비스 (18)',
+          tabSolutions: '서비스 및 공간',
+          viewAll: '전체 보기',
+          tradeTitle: '기업 조달 및 무역',
+          tabFactory: '공장 직거래',
+          tabTrading: '정기 구매',
+          tabGroup: '공동 구매',
+          tabClearance: '재고 정리',
+          dirTitle: '카테고리, 업종 및 생태계',
+          tabCats: '30개 핵심 카테고리',
+          tabInds: '40개 업종 및 데이터',
+          tabPillars: '8대 영역 및 활동',
+          expandCats: '전체 펼치기',
+          collapseCats: '접기',
+          oneReqTitle: '통합 요청',
+          oneReqDesc: '한 번의 입력으로 공간, 가구, 서비스 및 렌탈을 자동 분류합니다.',
+          oneReqBtn: '열기',
+          nearMeTitle: '주변 지도 검색',
+          nearMeDesc: '반경 내 사무실, 회의실 및 공급업체를 확인하세요.',
+          nearMeBtn: '지도 열기',
+          journalTitle: '비즈니스 리포트 및 도구',
+          trustTitle: '신뢰 및 안전 기준',
+        }
       : {
           showcaseTitle: 'Chợ thương mại & Giải pháp',
           tabMall: 'Gian hàng chính hãng',
@@ -1003,7 +1031,7 @@ export function HomeView() {
                   >
                     <p className="text-[10px] font-mono font-semibold text-[#155EEF]">{sec.code}</p>
                     <p className="text-xs font-bold text-[#101828] group-hover:text-[#155EEF] mt-0.5 line-clamp-2 leading-snug">
-                      {sec.labels[locale]}
+                      {sec.labels[locale] || sec.labels.en || sec.labels.vi}
                     </p>
                   </button>
                 ))}

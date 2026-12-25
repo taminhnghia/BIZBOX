@@ -1,14 +1,16 @@
 import { ChevronRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getRouteMeta } from '../lib/router';
+import { I18N_MESSAGES } from '../lib/i18nEngine';
 
 export function Breadcrumbs() {
-  const { route, navigate } = useApp();
+  const { route, navigate, locale } = useApp();
   if (route.name === 'home') return null;
 
-  const meta = getRouteMeta(route);
+  const meta = getRouteMeta(route, locale);
+  const ariaLabel = I18N_MESSAGES[locale]?.navigation.breadcrumbs || 'Breadcrumb';
   return (
-    <nav aria-label="Breadcrumb" className="bg-white border-b border-[#E4E7EC]">
+    <nav aria-label={ariaLabel} className="bg-white border-b border-[#E4E7EC]">
       <div className="max-w-[1360px] mx-auto px-4 lg:px-6 h-10 flex items-center gap-1.5 text-xs text-[#667085] overflow-x-auto no-scrollbar">
         {meta.breadcrumbs.map((crumb, idx) => {
           const isLast = idx === meta.breadcrumbs.length - 1;

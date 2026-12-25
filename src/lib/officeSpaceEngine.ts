@@ -33,20 +33,20 @@ export const OFFICE_SPACE_CATEGORIES = [
 export type OfficeSpaceCategory = (typeof OFFICE_SPACE_CATEGORIES)[number];
 
 export const OFFICE_CATEGORY_LABELS: Record<OfficeSpaceCategory, Record<Locale, string>> = {
-  traditional_office: { vi: 'Văn phòng truyền thống', en: 'Traditional Office', zh: '传统办公室', ja: '賃貸オフィス' },
-  serviced_office: { vi: 'Văn phòng trọn gói', en: 'Serviced Office', zh: '服务式办公室', ja: 'サービスオフィス' },
-  coworking_space: { vi: 'Không gian Coworking', en: 'Coworking Space', zh: '联合办公', ja: 'コワーキング' },
-  virtual_office: { vi: 'Văn phòng ảo', en: 'Virtual Office', zh: '虚拟办公室', ja: 'バーチャルオフィス' },
-  meeting_room: { vi: 'Phòng họp', en: 'Meeting Room', zh: '会议室', ja: '会議室' },
-  training_room: { vi: 'Phòng đào tạo', en: 'Training Room', zh: '培训室', ja: '研修室' },
-  conference_venue: { vi: 'Hội trường & Sự kiện', en: 'Conference & Event Venue', zh: '会议与活动场地', ja: '会議・イベント会場' },
-  showroom: { vi: 'Showroom trưng bày', en: 'Showroom', zh: '展厅', ja: 'ショールーム' },
-  warehouse: { vi: 'Kho hàng', en: 'Warehouse', zh: '仓库', ja: '倉庫' },
-  distribution_center: { vi: 'Trung tâm phân phối', en: 'Distribution Center', zh: '分拨中心', ja: '配送センター' },
-  factory_industrial: { vi: 'Nhà xưởng & KCN', en: 'Factory & Industrial Space', zh: '厂房与工业用地', ja: '工場・産業スペース' },
-  commercial_premises: { vi: 'Mặt bằng thương mại', en: 'Commercial Premises', zh: '商业门面', ja: '商業テナント' },
-  office_equipment_rental: { vi: 'Thuê thiết bị văn phòng', en: 'Office Equipment Rental', zh: '办公设备租赁', ja: 'オフィス機器レンタル' },
-  furniture_event_rental: { vi: 'Thuê nội thất & thiết bị sự kiện', en: 'Furniture & Event Equipment Rental', zh: '家具与活动设备租赁', ja: '家具・イベント機材レンタル' },
+  traditional_office: { vi: 'Văn phòng truyền thống', en: 'Traditional Office', zh: '传统办公室', ja: '賃貸オフィス', ko: '일반 사무실' },
+  serviced_office: { vi: 'Văn phòng trọn gói', en: 'Serviced Office', zh: '服务式办公室', ja: 'サービスオフィス', ko: '서비스 오피스' },
+  coworking_space: { vi: 'Không gian làm việc chung', en: 'Coworking Space', zh: '联合办公', ja: 'コワーキング', ko: '공유 오피스' },
+  virtual_office: { vi: 'Văn phòng ảo', en: 'Virtual Office', zh: '虚拟办公室', ja: 'バーチャルオフィス', ko: '비상주 오피스' },
+  meeting_room: { vi: 'Phòng họp', en: 'Meeting Room', zh: '会议室', ja: '会議室', ko: '회의실' },
+  training_room: { vi: 'Phòng đào tạo', en: 'Training Room', zh: '培训室', ja: '研修室', ko: '교육장' },
+  conference_venue: { vi: 'Hội trường và sự kiện', en: 'Conference & Event Venue', zh: '会议与活动场地', ja: '会議・イベント会場', ko: '콘퍼런스·행사장' },
+  showroom: { vi: 'Không gian trưng bày', en: 'Showroom', zh: '展厅', ja: 'ショールーム', ko: '쇼룸' },
+  warehouse: { vi: 'Kho hàng', en: 'Warehouse', zh: '仓库', ja: '倉庫', ko: '물류 창고' },
+  distribution_center: { vi: 'Trung tâm phân phối', en: 'Distribution Center', zh: '分拨中心', ja: '配送センター', ko: '물류 센터' },
+  factory_industrial: { vi: 'Nhà xưởng và khu công nghiệp', en: 'Factory & Industrial Space', zh: '厂房与工业用地', ja: '工場・産業スペース', ko: '공장 및 산업 공간' },
+  commercial_premises: { vi: 'Mặt bằng thương mại', en: 'Commercial Premises', zh: '商业门面', ja: '商業テナント', ko: '상업 매장' },
+  office_equipment_rental: { vi: 'Thuê thiết bị văn phòng', en: 'Office Equipment Rental', zh: '办公设备租赁', ja: 'オフィス機器レンタル', ko: '사무기기 렌탈' },
+  furniture_event_rental: { vi: 'Thuê nội thất và thiết bị sự kiện', en: 'Furniture & Event Equipment Rental', zh: '家具与活动设备租赁', ja: '家具・イベント機材レンタル', ko: '가구·행사 장비 렌탈' },
 };
 
 export const RENTAL_WORKFLOW_STAGES = [

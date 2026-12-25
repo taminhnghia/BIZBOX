@@ -27,6 +27,7 @@ import { CITY_HUBS } from '../lib/geo';
 import { runUniversalSearch } from '../lib/search';
 import { slugify } from '../lib/router';
 import { V122_TEXT } from '../lib/v122I18n';
+import { I18N_MESSAGES } from '../lib/i18nEngine';
 import type { NavSection } from '../data/types';
 
 export function AppHeader() {
@@ -34,6 +35,8 @@ export function AppHeader() {
     t,
     locale,
     setLocale,
+    displayCurrency,
+    timeZone,
     activeNav,
     navigate,
     globalSearch,
@@ -75,11 +78,15 @@ export function AppHeader() {
 
   const searchHits = useMemo(
     () =>
-      runUniversalSearch(globalSearch, {
-        ...catalog,
-        rfqs,
-      }).slice(0, 8),
-    [globalSearch, catalog, rfqs]
+      runUniversalSearch(
+        globalSearch,
+        {
+          ...catalog,
+          rfqs,
+        },
+        locale
+      ).slice(0, 8),
+    [globalSearch, catalog, rfqs, locale]
   );
 
   const primaryDesktopNav: { id: NavSection; label: string; path: string }[] = [
@@ -144,6 +151,15 @@ export function AppHeader() {
       network: '人脈',
       community: '社会',
       workspace: '管理',
+    },
+    ko: {
+      categories: '분류',
+      discover: '탐색',
+      marketplace: '거래소',
+      trade: '무역',
+      network: '네트워크',
+      community: '커뮤니티',
+      workspace: '관리',
     },
   };
   const navShort = compactPillars[locale];
@@ -318,7 +334,16 @@ export function AppHeader() {
     }
     try {
       const rec = new SpeechRec();
-      rec.lang = locale === 'en' ? 'en-US' : locale === 'ja' ? 'ja-JP' : locale === 'zh' ? 'zh-CN' : 'vi-VN';
+      rec.lang =
+        locale === 'en'
+          ? 'en-US'
+          : locale === 'ja'
+          ? 'ja-JP'
+          : locale === 'zh'
+          ? 'zh-CN'
+          : locale === 'ko'
+          ? 'ko-KR'
+          : 'vi-VN';
       rec.interimResults = false;
       setListening(true);
       rec.onresult = (ev) => {
@@ -368,7 +393,7 @@ export function AppHeader() {
 
     const matched: { title: string; subtitle: string; path: string }[] = [];
     for (const token of rawTokens) {
-      const hits = runUniversalSearch(token, { ...catalog, rfqs });
+      const hits = runUniversalSearch(token, { ...catalog, rfqs }, locale);
       for (const h of hits) {
         if (!matched.some((m) => m.path === h.path && m.title === h.title)) {
           matched.push({ title: h.title, subtitle: h.subtitle, path: h.path });
@@ -393,7 +418,7 @@ export function AppHeader() {
         <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4">
           <p className="truncate">{t.demoBanner}</p>
           <div className="hidden sm:flex items-center gap-3 shrink-0">
-            <span className="text-white/70">VND · Asia/Ho_Chi_Minh</span>
+            <span className="text-white/70">{displayCurrency} · {timeZone}</span>
             <select
               aria-label="Language"
               value={locale}
@@ -402,7 +427,7 @@ export function AppHeader() {
             >
               {LOCALE_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code} className="text-[#101828]">
-                  {opt.label}
+                  {opt.flag} {opt.label}
                 </option>
               ))}
             </select>
@@ -715,7 +740,7 @@ export function AppHeader() {
                       }}
                       className="h-8 text-xs font-medium border border-[#D0D5DD] rounded hover:bg-[#F5F7FA] cursor-pointer"
                     >
-                      Đơn hàng
+                      {I18N_MESSAGES[locale].procurement.orders}
                     </button>
                     <button
                       type="button"
@@ -725,7 +750,7 @@ export function AppHeader() {
                       }}
                       className="h-8 text-xs font-medium bg-[#155EEF] text-white rounded hover:bg-[#104BC4] cursor-pointer"
                     >
-                      Tài khoản & Dữ liệu
+                      {I18N_MESSAGES[locale].authentication.account}
                     </button>
                   </div>
                 </div>
@@ -825,17 +850,48 @@ export function AppHeader() {
             <div className="hidden xl:flex items-center gap-4 shrink-0 border-l border-[#E4E7EC] pl-4">
               <button
                 type="button"
+                onClick={() => go('/vn-korea')}
+                className="text-xs font-semibold text-[#FF7500] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {locale === 'vi'
+                  ? 'VN – Hàn Quốc'
+                  : locale === 'zh'
+                  ? '越韩对接'
+                  : locale === 'ja'
+                  ? '越韓連携'
+                  : locale === 'ko'
+                  ? '한·베 연결'
+                  : 'VN–Korea'}
+              </button>
+              <button
+                type="button"
                 onClick={() => go('/one-request')}
                 className="text-xs font-semibold text-[#155EEF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {locale === 'vi' ? 'Gửi 1 yêu cầu' : locale === 'zh' ? '一键需求' : locale === 'ja' ? '一括依頼' : 'One Request'}
+                {locale === 'vi'
+                  ? 'Gửi 1 yêu cầu'
+                  : locale === 'zh'
+                  ? '一键需求'
+                  : locale === 'ja'
+                  ? '一括依頼'
+                  : locale === 'ko'
+                  ? '통합 요청'
+                  : 'One Request'}
               </button>
               <button
                 type="button"
                 onClick={() => go('/near-me')}
                 className="text-xs font-medium text-[#475467] hover:text-[#101828] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {locale === 'vi' ? 'Gần bạn' : locale === 'zh' ? '附近发现' : locale === 'ja' ? '周辺検索' : 'Near Me'}
+                {locale === 'vi'
+                  ? 'Gần bạn'
+                  : locale === 'zh'
+                  ? '附近发现'
+                  : locale === 'ja'
+                  ? '周辺検索'
+                  : locale === 'ko'
+                  ? '주변 검색'
+                  : 'Near Me'}
               </button>
             </div>
           </div>

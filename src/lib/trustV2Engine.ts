@@ -30,16 +30,16 @@ export const TRUST_V2_DIMENSIONS = [
 export type TrustV2Dimension = (typeof TRUST_V2_DIMENSIONS)[number];
 
 export const TRUST_DIMENSION_LABELS: Record<TrustV2Dimension, Record<Locale, string>> = {
-  legal_identity: { vi: 'Xác minh pháp lý', en: 'Legal identity verification', zh: '主体合法性核验', ja: '法人実在性確認' },
-  operating_history: { vi: 'Lịch sử hoạt động', en: 'Business operating history', zh: '经营历程', ja: '事業継続履歴' },
-  transaction_fulfillment: { vi: 'Hoàn tất giao dịch', en: 'Transaction fulfillment', zh: '交易履约', ja: '取引履行実績' },
-  product_service_quality: { vi: 'Chất lượng sản phẩm và dịch vụ', en: 'Product and service quality', zh: '产品与服务质量', ja: '商品・サービス品質' },
-  contract_compliance: { vi: 'Tuân thủ hợp đồng', en: 'Contract compliance', zh: '合同合规性', ja: '契約遵守状況' },
-  payment_performance: { vi: 'Hiệu suất thanh toán', en: 'Payment performance', zh: '付款表现', ja: '支払履行状況' },
-  customer_satisfaction: { vi: 'Mức độ hài lòng khách hàng', en: 'Customer satisfaction', zh: '客户满意度', ja: '顧客満足度' },
-  referral_reliability: { vi: 'Độ tin cậy giới thiệu', en: 'Referral reliability', zh: '推荐可靠性', ja: '紹介の信頼性' },
-  community_contribution: { vi: 'Đóng góp cộng đồng đã xác minh', en: 'Verified community contribution', zh: '已核验社区贡献', ja: '確認済み社会貢献' },
-  dispute_resolution: { vi: 'Giải quyết tranh chấp', en: 'Dispute resolution', zh: '争议解决', ja: '紛争解決実績' },
+  legal_identity: { vi: 'Xác minh pháp lý', en: 'Legal identity verification', zh: '主体合法性核验', ja: '法人実在性確認', ko: '법적 신원 검증' },
+  operating_history: { vi: 'Lịch sử hoạt động', en: 'Business operating history', zh: '经营历程', ja: '事業継続履歴', ko: '사업 운영 이력' },
+  transaction_fulfillment: { vi: 'Hoàn tất giao dịch', en: 'Transaction fulfillment', zh: '交易履约', ja: '取引履行実績', ko: '거래 이행 실적' },
+  product_service_quality: { vi: 'Chất lượng sản phẩm và dịch vụ', en: 'Product and service quality', zh: '产品与服务质量', ja: '商品・サービス品質', ko: '상품 및 서비스 품질' },
+  contract_compliance: { vi: 'Tuân thủ hợp đồng', en: 'Contract compliance', zh: '合同合规性', ja: '契約遵守状況', ko: '계약 준수' },
+  payment_performance: { vi: 'Hiệu suất thanh toán', en: 'Payment performance', zh: '付款表现', ja: '支払履行状況', ko: '결제 이행 실적' },
+  customer_satisfaction: { vi: 'Mức độ hài lòng khách hàng', en: 'Customer satisfaction', zh: '客户满意度', ja: '顧客満足度', ko: '고객 만족도' },
+  referral_reliability: { vi: 'Độ tin cậy giới thiệu', en: 'Referral reliability', zh: '推荐可靠性', ja: '紹介の信頼性', ko: '추천 신뢰도' },
+  community_contribution: { vi: 'Đóng góp cộng đồng đã xác minh', en: 'Verified community contribution', zh: '已核验社区贡献', ja: '確認済み社会貢献', ko: '검증된 사회 공헌' },
+  dispute_resolution: { vi: 'Giải quyết tranh chấp', en: 'Dispute resolution', zh: '争议解决', ja: '紛争解決実績', ko: '분쟁 해결 실적' },
 };
 
 export interface TrustDimensionScore {

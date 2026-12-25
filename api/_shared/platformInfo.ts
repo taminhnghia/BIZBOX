@@ -17,15 +17,16 @@ export function getHealthPayload() {
   const aiEnabled = (process.env.AI_ENABLED || 'false').toLowerCase() === 'true' && Boolean(process.env.GEMINI_API_KEY);
   const version =
     envCheck.mode === 'PRODUCTION_MODE'
-      ? '12.2.0'
+      ? '13.0.0'
       : envCheck.mode === 'CONNECTED_STAGING'
-      ? '12.2.0-staging'
-      : '12.2.0-demo';
+      ? '13.0.0-staging'
+      : '13.0.0-demo';
 
   return {
     status: envCheck.mode === 'PRODUCTION_MODE' && !envCheck.valid ? 'misconfigured' : 'ok',
     service: 'BIZBOX API v1',
     version,
+    supportedLocales: ['vi', 'en', 'zh', 'ja', 'ko'],
     mode: envCheck.mode,
     allowDemoFallback: envCheck.allowDemoFallback,
     envValid: envCheck.valid,

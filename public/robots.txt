@@ -1,3 +1,13 @@
-# BIZBOX DEMO_MODE — Prevent indexing of synthetic demo listings as real commercial offers
 User-agent: *
-Disallow: /
+Allow: /vi/
+Allow: /en/
+Allow: /zh/
+Allow: /ja/
+Allow: /ko/
+Disallow: /admin
+Disallow: /account
+Disallow: /governance
+Disallow: /readiness
+Disallow: /api/
+
+Sitemap: https://bizbox-nine.vercel.app/sitemap.xml

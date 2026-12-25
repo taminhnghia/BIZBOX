@@ -25,16 +25,16 @@ export const REVENUE_STREAM_CODES = [
 export type RevenueStreamCode = (typeof REVENUE_STREAM_CODES)[number];
 
 export const REVENUE_STREAM_LABELS: Record<RevenueStreamCode, Record<Locale, string>> = {
-  marketplace_commission: { vi: 'Hoa hồng sàn thương mại', en: 'Marketplace commissions', zh: '平台交易佣金', ja: '取引手数料' },
-  membership_subscription: { vi: 'Gói thành viên doanh nghiệp', en: 'Membership subscriptions', zh: '企业会员订阅', ja: '法人会員サブスク' },
-  brand_storefront: { vi: 'Gian hàng thương hiệu cao cấp', en: 'Premium brand storefronts', zh: '品牌旗舰店', ja: '公式ブランド出店' },
-  advertising_sponsorship: { vi: 'Quảng cáo và tài trợ', en: 'Advertising and sponsorship', zh: '广告与赞助', ja: '広告・スポンサー' },
-  office_brokerage: { vi: 'Môi giới cho thuê văn phòng', en: 'Office rental brokerage', zh: '办公租赁经纪', ja: 'オフィス賃貸仲介' },
-  trade_matching: { vi: 'Dịch vụ kết nối giao thương', en: 'Trade matching services', zh: '商贸撮合服务', ja: '商談マッチング' },
-  event_sponsorship: { vi: 'Sự kiện và tài trợ', en: 'Event participation and sponsorship', zh: '活动票务与赞助', ja: 'イベント・協賛' },
-  digital_services: { vi: 'Dịch vụ doanh nghiệp số', en: 'Digital business services', zh: '数字化企业服务', ja: 'デジタル業務支援' },
-  bi_subscription: { vi: 'Gói phân tích dữ liệu', en: 'Business intelligence subscriptions', zh: '商业智能订阅', ja: '分析ツール契約' },
-  logistics_fulfillment: { vi: 'Phí vận chuyển và hoàn tất đơn', en: 'Logistics and fulfillment fees', zh: '物流与履约费用', ja: '物流・出荷代行' },
+  marketplace_commission: { vi: 'Hoa hồng sàn thương mại', en: 'Marketplace commissions', zh: '平台交易佣金', ja: '取引手数料', ko: '거래 수수료' },
+  membership_subscription: { vi: 'Gói thành viên doanh nghiệp', en: 'Membership subscriptions', zh: '企业会员订阅', ja: '法人会員サブスク', ko: '기업 멤버십 구독' },
+  brand_storefront: { vi: 'Gian hàng thương hiệu cao cấp', en: 'Premium brand storefronts', zh: '品牌旗舰店', ja: '公式ブランド出店', ko: '프리미엄 브랜드 스토어' },
+  advertising_sponsorship: { vi: 'Quảng cáo và tài trợ', en: 'Advertising and sponsorship', zh: '广告与赞助', ja: '広告・スポンサー', ko: '광고 및 후원' },
+  office_brokerage: { vi: 'Môi giới cho thuê văn phòng', en: 'Office rental brokerage', zh: '办公租赁经纪', ja: 'オフィス賃貸仲介', ko: '사무실 임대 중개' },
+  trade_matching: { vi: 'Dịch vụ kết nối giao thương', en: 'Trade matching services', zh: '商贸撮合服务', ja: '商談マッチング', ko: '비즈니스 매칭 서비스' },
+  event_sponsorship: { vi: 'Sự kiện và tài trợ', en: 'Event participation and sponsorship', zh: '活动票务与赞助', ja: 'イベント・協賛', ko: '행사 참가 및 후원' },
+  digital_services: { vi: 'Dịch vụ doanh nghiệp số', en: 'Digital business services', zh: '数字化企业服务', ja: 'デジタル業務支援', ko: '디지털 기업 서비스' },
+  bi_subscription: { vi: 'Gói phân tích dữ liệu', en: 'Business intelligence subscriptions', zh: '商业智能订阅', ja: '分析ツール契約', ko: '경영 분석 구독' },
+  logistics_fulfillment: { vi: 'Phí vận chuyển và hoàn tất đơn', en: 'Logistics and fulfillment fees', zh: '物流与履约费用', ja: '物流・出荷代行', ko: '물류 및 이행 수수료' },
 };
 
 export interface SimulatedRevenueEntry {
@@ -149,10 +149,10 @@ export const FUND_LEDGER_IDS = [
 export type FundLedgerId = (typeof FUND_LEDGER_IDS)[number];
 
 export const FUND_LEDGER_LABELS: Record<FundLedgerId, Record<Locale, string>> = {
-  operating_reserve: { vi: 'Quỹ dự phòng vận hành', en: 'Operating reserve fund', zh: '运营准备金账本', ja: '運営準備基金台帳' },
-  recognition_rewards: { vi: 'Quỹ ghi nhận và khen thưởng', en: 'Business recognition and rewards fund', zh: '表彰与激励基金账本', ja: '表彰・報酬基金台帳' },
-  community_development: { vi: 'Quỹ phát triển cộng đồng', en: 'Community development fund', zh: '社区发展基金账本', ja: '地域開発基金台帳' },
-  social_impact_csr: { vi: 'Quỹ tác động xã hội', en: 'Social impact and CSR fund', zh: '社会影响与公益基金账本', ja: '社会貢献基金台帳' },
+  operating_reserve: { vi: 'Quỹ dự phòng vận hành', en: 'Operating reserve fund', zh: '运营准备金账本', ja: '運営準備基金台帳', ko: '운영 예비 기금' },
+  recognition_rewards: { vi: 'Quỹ ghi nhận và khen thưởng', en: 'Business recognition and rewards fund', zh: '表彰与激励基金账本', ja: '表彰・報酬基金台帳', ko: '인정 및 포상 기금' },
+  community_development: { vi: 'Quỹ phát triển cộng đồng', en: 'Community development fund', zh: '社区发展基金账本', ja: '地域開発基金台帳', ko: '커뮤니티 발전 기금' },
+  social_impact_csr: { vi: 'Quỹ tác động xã hội', en: 'Social impact and CSR fund', zh: '社会影响与公益基金账本', ja: '社会貢献基金台帳', ko: '사회 공헌 기금' },
 };
 
 export interface SimulatedFundLedgerEntry {

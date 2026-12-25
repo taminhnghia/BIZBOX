@@ -38,6 +38,7 @@ export interface LocalizedLabel {
   en: string;
   zh: string;
   ja: string;
+  ko?: string;
 }
 
 export interface IndustrySector {
