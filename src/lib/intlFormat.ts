@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V13.0 — International Formatting Utilities
+ * BIZBOX 360 V13.1 — International Formatting Utilities
  *
  * Strictly separates display language (locale), country, display currency, and time zone.
  * Never alters actual transaction currency (VND) when switching languages.

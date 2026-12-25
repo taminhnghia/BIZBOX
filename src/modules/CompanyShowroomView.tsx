@@ -128,7 +128,7 @@ export function CompanyShowroomView({ slug }: { slug: string }) {
             className="h-9 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
-            Yêu cầu báo giá (RFQ)
+            Yêu cầu báo giá
           </button>
           <button
             type="button"
@@ -759,20 +759,20 @@ export function CompanyStudioView() {
           </label>
           <button
             type="button"
-            onClick={() => toast(`Đã lưu cập nhật Showroom ${company.tradingName} trong localStorage DEMO.`, 'success')}
+            onClick={() => toast(`Đã lưu cập nhật phòng trưng bày ${company.tradingName} trong bộ nhớ cục bộ trải nghiệm.`, 'success')}
             className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md cursor-pointer"
           >
             Lưu thay đổi
           </button>
         </div>
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 text-xs">
-          <h2 className="text-base font-bold text-[#101828]">Phân quyền & Liên kết nhanh</h2>
-          <p className="text-[#475467]">Hỗ trợ tách biệt quyền: Chủ sở hữu DN, Quản trị nội dung, Kinh doanh/RFQ, và thành viên nhận giới thiệu (chỉ mô phỏng UX trong DEMO_MODE).</p>
+          <h2 className="text-base font-bold text-[#101828]">Phân quyền & liên kết nhanh</h2>
+          <p className="text-[#475467]">Hỗ trợ tách biệt quyền: chủ sở hữu doanh nghiệp, quản trị nội dung, kinh doanh báo giá và thành viên nhận giới thiệu (chỉ mô phỏng trải nghiệm giao diện).</p>
           <div className="grid grid-cols-2 gap-2 pt-2">
-            <button type="button" onClick={() => navigate('/trade')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Đăng cơ hội Trade</button>
-            <button type="button" onClick={() => navigate('/referrals')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản lý Referral</button>
-            <button type="button" onClick={() => navigate('/company-onboarding')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Onboarding 8 bước</button>
-            <button type="button" onClick={() => navigate('/crm')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">CRM riêng tư</button>
+            <button type="button" onClick={() => navigate('/trade')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Đăng cơ hội giao thương</button>
+            <button type="button" onClick={() => navigate('/referrals')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản lý giới thiệu</button>
+            <button type="button" onClick={() => navigate('/company-onboarding')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Đăng ký hồ sơ 8 bước</button>
+            <button type="button" onClick={() => navigate('/crm')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản trị khách hàng riêng</button>
           </div>
         </div>
       </div>

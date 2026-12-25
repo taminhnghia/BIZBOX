@@ -150,13 +150,13 @@ export function NearMeView() {
         <div className="space-y-1">
           <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
             <Navigation className="w-3.5 h-3.5" />
-            BIZBOX Near Me · Khám phá theo vị trí
+            BIZBOX Gần tôi · Khám phá theo vị trí
           </p>
           <h1 className="text-2xl font-bold text-[#101828]">
             Tìm văn phòng, dịch vụ & nhà cung cấp gần bạn
           </h1>
           <p className="text-xs sm:text-sm text-[#475467]">
-            Sử dụng bản đồ đường phố miễn phí OpenStreetMap (không yêu cầu API key). Mọi khoảng cách đều tính theo <strong>đường chim bay</strong> và tọa độ DEMO xấp xỉ theo khu vực.
+            Sử dụng bản đồ đường phố miễn phí OpenStreetMap (không yêu cầu khóa kết nối). Mọi khoảng cách đều tính theo <strong>đường chim bay</strong> và tọa độ mô phỏng xấp xỉ theo khu vực.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">

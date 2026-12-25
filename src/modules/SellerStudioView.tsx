@@ -176,7 +176,7 @@ export function SellerStudioView() {
       brandId: dynamicCatalog.brands[0].id,
       manufacturerId: dynamicCatalog.manufacturers[0].id,
       unit: 'Cái',
-      shortSpec: 'Sản phẩm tạo từ Seller Studio (DEMO — chờ Admin duyệt hiển thị sàn)',
+      shortSpec: 'Sản phẩm tạo từ không gian nhà cung cấp (mô phỏng — chờ quản trị duyệt hiển thị)',
       visualTone: '#155EEF',
       tags: ['seller-studio', newProdChannel],
       offers: [
@@ -313,7 +313,7 @@ export function SellerStudioView() {
     });
     setImportRows([]);
     setImportFileName('');
-    toast(`Đã tạo ${validRows.length} bản nháp chờ Admin duyệt tại Admin Control Tower.`, 'success');
+    toast(`Đã tạo ${validRows.length} bản nháp chờ duyệt tại Trung tâm quản trị.`, 'success');
     setTab('products');
   };
 
@@ -334,19 +334,19 @@ export function SellerStudioView() {
       {/* Studio header */}
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wider">BIZBOX Seller Studio · /seller</p>
+          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wider">Không gian nhà cung cấp</p>
           <h1 className="text-2xl font-bold text-[#101828]">Không gian Vận hành Nhà cung cấp & Thương hiệu</h1>
           <p className="text-xs text-[#475467]">
-            Tổ chức hiện tại: <strong>{activeOrg.name}</strong> · Mọi thay đổi sản phẩm/gian hàng đi qua quy trình kiểm duyệt mô phỏng (DEMO_MODE).
+            Tổ chức hiện tại: <strong>{activeOrg.name}</strong> · Mọi thay đổi sản phẩm và gian hàng đi qua quy trình kiểm duyệt mô phỏng.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'dashboard', label: 'Tổng quan KPI', icon: TrendingUp },
-            { id: 'onboarding', label: `Onboarding (${obProgress}%)`, icon: CheckCircle2 },
-            { id: 'products', label: 'Sản phẩm & Offer', icon: Package },
-            { id: 'import', label: 'Import CSV/XLSX', icon: FileSpreadsheet },
-            { id: 'storefront', label: 'Storefront Builder', icon: Store },
+            { id: 'dashboard', label: 'Tổng quan chỉ số', icon: TrendingUp },
+            { id: 'onboarding', label: `Thiết lập gian hàng (${obProgress}%)`, icon: CheckCircle2 },
+            { id: 'products', label: 'Sản phẩm & Chào bán', icon: Package },
+            { id: 'import', label: 'Nhập tệp bảng', icon: FileSpreadsheet },
+            { id: 'storefront', label: 'Thiết kế gian hàng', icon: Store },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -415,7 +415,7 @@ export function SellerStudioView() {
                 <strong className="font-mono tabular-nums text-[#067647]">{formatVND(Math.max(0, totalGmv - totalFees))}</strong>
               </p>
               <p className="text-[11px] text-[#667085]">
-                Không thực hiện chuyển tiền hoặc thu phí thật trong DEMO_MODE.
+                Không thực hiện chuyển tiền hoặc thu phí thật trong chế độ trải nghiệm.
               </p>
             </div>
           </div>
@@ -651,13 +651,13 @@ export function SellerStudioView() {
                   {PRODUCT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <select value={newProdChannel} onChange={(e) => setNewProdChannel(e.target.value as typeof newProdChannel)} className="h-9 px-2 border border-[#D0D5DD] rounded bg-white">
-                  <option value="trading">Trading Marketplace</option>
-                  <option value="mall">BIZBOX Mall</option>
-                  <option value="factory">Factory Direct</option>
-                  <option value="clearance">Clearance</option>
+                  <option value="trading">Sàn thương mại tổng hợp</option>
+                  <option value="mall">Gian hàng chính hãng</option>
+                  <option value="factory">Trực tiếp nhà máy</option>
+                  <option value="clearance">Thanh lý tuần hoàn</option>
                 </select>
                 <input type="number" value={newProdPrice} onChange={(e) => setNewProdPrice(Number(e.target.value))} placeholder="Giá (VND)" className="h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
-                <input type="number" min={1} value={newProdMoq} onChange={(e) => setNewProdMoq(Number(e.target.value))} placeholder="MOQ" className="h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
+                <input type="number" min={1} value={newProdMoq} onChange={(e) => setNewProdMoq(Number(e.target.value))} placeholder="Số lượng đặt tối thiểu" className="h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
                 <input type="number" min={0} value={newProdStock} onChange={(e) => setNewProdStock(Number(e.target.value))} placeholder="Tồn kho" className="h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
               </div>
               <button type="submit" className="h-9 px-4 bg-[#155EEF] text-white font-semibold rounded cursor-pointer">
@@ -666,12 +666,12 @@ export function SellerStudioView() {
             </form>
 
             <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 text-xs">
-              <h2 className="text-sm font-bold text-[#101828]">Gắn chào bán (Offer) vào Sản phẩm chuẩn có sẵn</h2>
-              <p className="text-[#667085]">Tránh tạo sản phẩm trùng lặp — cùng 1 mẫu sản phẩm chuẩn có thể có nhiều nhà bán cạnh tranh.</p>
+              <h2 className="text-sm font-bold text-[#101828]">Gắn chào bán vào sản phẩm chuẩn có sẵn</h2>
+              <p className="text-[#667085]">Tránh tạo sản phẩm trùng lặp — cùng một mẫu sản phẩm chuẩn có thể có nhiều nhà bán cạnh tranh.</p>
               <select value={attachProductId} onChange={(e) => setAttachProductId(e.target.value)} className="w-full h-9 px-2 border border-[#D0D5DD] rounded bg-white">
-                {dynamicCatalog.products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.offers.length} offer)</option>)}
+                {dynamicCatalog.products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.offers.length} chào bán)</option>)}
               </select>
-              <p className="text-[11px] text-[#667085]">Dùng mã SKU, kênh, giá, MOQ và tồn kho từ form bên trái để gắn Offer.</p>
+              <p className="text-[11px] text-[#667085]">Dùng mã SKU, kênh, giá, số lượng tối thiểu và tồn kho từ biểu mẫu bên trái để gắn chào bán.</p>
               <button type="button" onClick={handleAttachOffer} className="h-9 px-4 bg-[#101828] text-white font-semibold rounded cursor-pointer">
                 Gắn chào bán mới vào sản phẩm đã chọn
               </button>
@@ -841,7 +841,7 @@ export function SellerStudioView() {
       {tab === 'storefront' && (
         <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4 text-xs">
-            <h2 className="text-base font-bold text-[#101828]">Cấu hình Gian hàng (Storefront Builder)</h2>
+            <h2 className="text-base font-bold text-[#101828]">Cấu hình gian hàng</h2>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="space-y-1 block">
                 <span className="text-[#475467]">Tên gian hàng</span>
@@ -852,7 +852,7 @@ export function SellerStudioView() {
                 <input value={sf.slug} onChange={(e) => setSf({ ...sf, slug: slugify(e.target.value) })} className="w-full h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
               </label>
               <label className="space-y-1 block sm:col-span-2">
-                <span className="text-[#475467]">Tagline</span>
+                <span className="text-[#475467]">Khẩu hiệu</span>
                 <input value={sf.tagline} onChange={(e) => setSf({ ...sf, tagline: e.target.value })} className="w-full h-9 px-3 border border-[#D0D5DD] rounded" />
               </label>
               <label className="space-y-1 block sm:col-span-2">

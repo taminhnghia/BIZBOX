@@ -657,7 +657,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Only allow explicit demo-only simulation when a Seller-Studio-created offer doesn't exist in the static server registry
         if (res.status === 404 && err.code === 'OFFER_NOT_FOUND' && cart.some((c) => c.offerId.startsWith('off-local-'))) {
           localSyntheticMode = true;
-          toast('Chào bán vừa tạo tại Seller Studio chưa đồng bộ server tĩnh — đã xử lý bằng mô phỏng cục bộ (DEMO).', 'info');
+          toast('Chào bán vừa tạo tại không gian nhà cung cấp chưa đồng bộ máy chủ — đã xử lý bằng mô phỏng cục bộ.', 'info');
         } else {
           toast(err.error || 'Đơn hàng không hợp lệ theo kiểm tra máy chủ.', 'warning');
           return null;
@@ -665,7 +665,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       localSyntheticMode = true;
-      toast('Không kết nối được API máy chủ — đang mô phỏng đơn hàng cục bộ (DEMO).', 'info');
+      toast('Không kết nối được máy chủ — đang mô phỏng đơn hàng cục bộ.', 'info');
     }
 
     const parentOrder: ParentOrder = {
@@ -680,7 +680,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       approvalStatus: requiresApproval ? 'pending' : 'not_required',
       invoiceCompany: invoiceCompany || activeOrg.name,
       invoiceTaxCode: invoiceTaxCode || activeOrg.taxCode,
-      note: localSyntheticMode ? `${note} [DEMO LOCAL SIMULATION]`.trim() : note,
+      note: localSyntheticMode ? `${note} [Mô phỏng cục bộ]`.trim() : note,
       subOrders,
       demoOnly: true,
     };
@@ -692,7 +692,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       parentOrder.id,
       `Org ${activeOrg.id} · ${subOrders.length} đơn con · GMV ${totalGmvVnd.toLocaleString('vi-VN')}đ`
     );
-    toast(`Đã tạo đơn hàng mẫu ${parentOrder.id} (DEMO_MODE)`, 'success');
+    toast(`Đã tạo đơn hàng mẫu ${parentOrder.id}`, 'success');
     return parentOrder;
   };
 
@@ -844,7 +844,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFeatureFlags((prev) =>
       prev.map((f) => (f.key === key ? { ...f, enabled: !f.enabled } : f))
     );
-    logAudit('FEATURE_FLAG_TOGGLED', key, 'Cập nhật cờ tính năng trong Admin Control Tower DEMO');
+    logAudit('FEATURE_FLAG_TOGGLED', key, 'Cập nhật cờ tính năng trong trung tâm quản trị (mô phỏng)');
   };
 
   const savePartnerDraft = (draft: PartnerDraft) => {
@@ -993,7 +993,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const created: ProjectRoom = { ...room, id: `proj-${Date.now()}`, orgId: activeOrg.id };
     setAllProjectRooms((prev) => [created, ...prev]);
     logAudit('PROJECT_ROOM_CREATED', created.id, created.title);
-    toast(`Đã tạo Project Room "${created.title}"`, 'success');
+    toast(`Đã tạo không gian dự án "${created.title}"`, 'success');
   };
 
   const toggleProjectMilestone = (roomId: string, milestoneId: string) => {

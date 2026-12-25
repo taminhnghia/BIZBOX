@@ -184,7 +184,7 @@ export function ReadinessConsoleView() {
                 Cờ tính năng thương mại ({enabledFlagCount}/{flagEntries.length} đang bật)
               </h2>
               <span className="text-xs text-[#667085]">
-                Mặc định toàn bộ {flagEntries.length} cờ đều khóa tắt trong DEMO_MODE
+                Mặc định toàn bộ {flagEntries.length} cờ đều khóa tắt trong chế độ trải nghiệm
               </span>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">

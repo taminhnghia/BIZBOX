@@ -242,6 +242,37 @@ import {
 } from '../src/lib/i18nEngine.ts';
 import { TRANSLATIONS } from '../src/lib/i18n.ts';
 import {
+  I18N_ALLOWLIST,
+  formatTemplate,
+  pluralize,
+  tUnified,
+} from '../src/lib/i18nUnified.ts';
+import {
+  APPROVAL_STATUS_LABELS,
+  BOOKING_STATUS_LABELS,
+  CHANNEL_LABELS,
+  ENV_MODE_LABELS,
+  ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  RFQ_MODE_LABELS,
+  RFQ_STATUS_LABELS,
+  ROLE_GROUP_LABELS,
+  ROLE_LABELS,
+  VERIFICATION_STATUS_LABELS,
+  getChannelLabel,
+  getOrderStatusLabel,
+} from '../src/lib/statusLabels.ts';
+import {
+  CITY_HUB_LABELS,
+  INDUSTRY_GROUP_LABELS,
+  INDUSTRY_SECTOR_KO_LABELS,
+  PRODUCT_CATEGORY_LABELS,
+  ROAR_COFFEE_SLOT_I18N,
+  getLocalizedProductCategoryName,
+  getLocalizedSectorLabel,
+} from '../src/lib/demoDataI18n.ts';
+import { NAV_SHELL_COPY } from '../src/lib/navI18n.ts';
+import {
   convertWithVerifiedRate,
   formatCurrencyAmount,
   formatIntlDate,
@@ -2072,6 +2103,75 @@ test('V13.0 locale-prefix routing, SEO metadata, and 5-language deterministic AI
     assert.ok(ai.disclaimer.length > 10 && ai.summary.length > 10);
     assert.ok(ai.recommendations.length >= 2);
   }
+});
+
+// 14. BIZBOX 360 V13.1 Pure Language & Zero Leakage Checks
+test('V13.1 i18nUnified formats templates, pluralizes, preserves allowlist, and avoids silent EN fallback for VI', () => {
+  assert.equal(formatTemplate('Xin chào {name}, có {count} đơn.', { name: 'An', count: 3 }), 'Xin chào An, có 3 đơn.');
+  assert.equal(pluralize('en', 1, { one: '{count} order', other: '{count} orders' }), '1 order');
+  assert.equal(pluralize('en', 5, { one: '{count} order', other: '{count} orders' }), '5 orders');
+  assert.equal(tUnified('vi', 'navigation', 'home'), 'Trang chủ');
+  assert.equal(tUnified('ko', 'navigation', 'home'), '홈');
+  assert.ok(I18N_ALLOWLIST.length >= 30);
+});
+
+test('V13.1 statusLabels registries cover all 5 languages with zero empty strings', () => {
+  const registries = [
+    ORDER_STATUS_LABELS,
+    APPROVAL_STATUS_LABELS,
+    RFQ_STATUS_LABELS,
+    RFQ_MODE_LABELS,
+    CHANNEL_LABELS,
+    VERIFICATION_STATUS_LABELS,
+    ROLE_GROUP_LABELS,
+    ROLE_LABELS,
+    BOOKING_STATUS_LABELS,
+    PAYMENT_STATUS_LABELS,
+    ENV_MODE_LABELS,
+  ];
+  for (const reg of registries) {
+    assert.ok(Object.keys(reg).length > 0);
+    for (const [code, labels] of Object.entries(reg)) {
+      for (const loc of SUPPORTED_LOCALES) {
+        assert.ok(typeof labels[loc] === 'string' && labels[loc].trim().length > 0, `Empty label for ${code}.${loc}`);
+      }
+    }
+  }
+  assert.equal(getChannelLabel('mall', 'vi'), 'Gian hàng chính hãng');
+  assert.equal(getOrderStatusLabel('delivered', 'ko'), '배송 완료');
+  assert.ok(!ENV_MODE_LABELS.demo_mode.vi.includes('DEMO_MODE'));
+});
+
+test('V13.1 demoDataI18n provides 5-language categories, 40 Korean sectors, and pending ROAR Coffee copy', () => {
+  assert.equal(Object.keys(PRODUCT_CATEGORY_LABELS).length, PRODUCT_CATEGORIES_V4.length);
+  for (const cat of PRODUCT_CATEGORIES_V4) {
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(getLocalizedProductCategoryName(cat.slug, loc, cat.name).trim().length > 0);
+    }
+  }
+  assert.equal(Object.keys(INDUSTRY_SECTOR_KO_LABELS).length, INDUSTRY_SECTORS.length);
+  for (const sec of INDUSTRY_SECTORS) {
+    const ko = getLocalizedSectorLabel(sec, 'ko');
+    assert.ok(ko && ko.trim().length > 0 && ko !== sec.labels.vi, `Missing Korean label for ${sec.code}`);
+  }
+  assert.ok(Object.keys(INDUSTRY_GROUP_LABELS).length >= 6);
+  assert.ok(Object.keys(CITY_HUB_LABELS).length >= 8);
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.ok(ROAR_COFFEE_SLOT_I18N[loc].category.length > 5);
+    assert.ok(ROAR_COFFEE_SLOT_I18N[loc].description.length > 10);
+    assert.ok(ROAR_COFFEE_SLOT_I18N[loc].assetReadinessNote.length > 10);
+  }
+});
+
+test('V13.1 TRANSLATIONS and NAV_SHELL_COPY have zero DEMO_MODE/RFQ mixed-language leaks', () => {
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.ok(!TRANSLATIONS[loc].demoBanner.includes('DEMO_MODE'), `DEMO_MODE leaked in ${loc}.demoBanner`);
+    assert.ok(NAV_SHELL_COPY[loc].aria.primaryNav.length > 0);
+    assert.ok(Object.keys(NAV_SHELL_COPY[loc].labels).length === Object.keys(NAV_SHELL_COPY.vi.labels).length);
+  }
+  assert.ok(!TRANSLATIONS.ja.actions.submitRfq.includes('RFQ'));
+  assert.ok(getRouteMeta(parseRoute('/seller'), 'vi').title.includes('Không gian nhà cung cấp'));
+  assert.ok(!getRouteMeta(parseRoute('/help'), 'vi').description.includes('DEMO_MODE'));
 });
 
 async function runAsyncTests() {

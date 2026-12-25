@@ -104,12 +104,12 @@ export function DataAcquisitionView() {
           domainId: rec.domainId,
           action: 'approved',
           actor: reviewerActor,
-          note: 'Đã duyệt Maker-Checker hợp lệ (mô phỏng cục bộ trong DEMO_MODE).',
+          note: 'Đã duyệt kiểm tra hai cấp hợp lệ (mô phỏng cục bộ trong chế độ trải nghiệm).',
           timestamp: new Date().toISOString(),
         },
         ...prev,
       ]);
-      toast(`Đã duyệt ${rec.id} trong phiên DEMO.`, 'success');
+      toast(`Đã duyệt ${rec.id} trong phiên trải nghiệm.`, 'success');
     } else {
       setQueue((prev) =>
         prev.map((item) =>

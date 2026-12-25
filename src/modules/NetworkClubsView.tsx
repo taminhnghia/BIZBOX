@@ -316,7 +316,7 @@ export function NetworkClubsView({ initialTab = 'cards' }: { initialTab?: Networ
           <div className="p-4 bg-[#FFF4E5] border border-[#FDB022] rounded-lg text-xs text-[#7A2E0E] flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
-              <strong>Chính sách tuân thủ (Không MLM / DEMO_MODE):</strong> BIZBOX chỉ hỗ trợ hoa hồng giới thiệu <strong>một cấp trực tiếp</strong> gắn với giao dịch thực. Không trả thưởng tuyển tuyến dưới. Không thực hiện thanh toán/giải ngân tiền thật trong DEMO_MODE; mọi kích hoạt thương mại cần thẩm định pháp lý riêng.
+              <strong>Chính sách tuân thủ (không đa cấp / chế độ trải nghiệm):</strong> BIZBOX chỉ hỗ trợ hoa hồng giới thiệu <strong>một cấp trực tiếp</strong> gắn với giao dịch thực. Không trả thưởng tuyển tuyến dưới. Không thực hiện thanh toán hay giải ngân tiền thật trong chế độ trải nghiệm; mọi kích hoạt thương mại cần thẩm định pháp lý riêng.
             </p>
           </div>
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * BIZBOX 360 V13.0 — Multi-Locale / Viewport E2E Verification Script
+ * BIZBOX 360 V13.1 — Multi-Locale / Viewport E2E Verification Script
  * Usage:
- *   BASE_URL=http://localhost:3000 node scripts/e2e-check.mjs
+ *   BASE_URL=http://localhost:3000 npm run i18n:e2e
  *
- * Uses Playwright only when installed in the environment. Otherwise exits
- * cleanly with an honest skipped status (exit 0) or reports HTTP-level checks.
+ * Runs Playwright Chromium verification only when installed.
+ * Otherwise executes HTTP-level checks and clearly reports Playwright as SKIPPED.
  */
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
@@ -22,15 +22,15 @@ async function runHttpLocaleCheck() {
     for (const p of [`/${loc}/`, `/${loc}/vn-korea`, `/${loc}/global-directory`]) {
       const res = await fetch(`${BASE_URL}${p}`);
       const body = await res.text();
-      if (res.status === 200 && body.includes('BIZBOX') && body.includes('Noto+Sans+KR') && body.includes('ko-KR')) {
+      if (res.status === 200 && body.includes('BIZBOX') && body.includes('Noto+Sans+KR') && body.includes('ko-KR') && body.includes('og-thumbnail.jpg')) {
         ok += 1;
       } else {
         fail += 1;
-        console.error(`FAIL HTTP E2E: ${p} -> status=${res.status}`);
+        console.error(`FAIL HTTP check: ${p} -> status=${res.status}`);
       }
     }
   }
-  console.log(`HTTP locale route checks: ${ok} passed, ${fail} failed.`);
+  console.log(`HTTP locale route checks (NOT browser E2E): ${ok} passed, ${fail} failed.`);
   return fail;
 }
 
@@ -40,8 +40,8 @@ async function run() {
     const pw = await import('playwright');
     chromium = pw.chromium;
   } catch {
-    console.log('SKIP: Playwright browser binary is not installed in this container.');
-    console.log('Running HTTP-level multi-locale verification fallback instead...');
+    console.log('SKIP: Playwright/Chromium is NOT installed in this container — browser E2E was NOT executed.');
+    console.log('Running HTTP-level multi-locale verification fallback only...');
     const httpFail = await runHttpLocaleCheck();
     process.exit(httpFail > 0 ? 1 : 0);
   }

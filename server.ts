@@ -140,7 +140,7 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
     extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
@@ -153,7 +153,7 @@ app.get('/api/v1/readiness', (_req: Request, res: Response) => {
   const pricing = auditCatalogPricingParity();
   const persistence = getDurablePersistenceBundle(envCheck.mode);
   res.json({
-    version: '13.0.0',
+    version: '13.1.0',
     mode: envCheck.mode,
     envValid: envCheck.valid,
     allowDemoFallback: envCheck.allowDemoFallback,
@@ -175,7 +175,7 @@ app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
 app.get('/api/v1/i18n/parity', (_req: Request, res: Response) => {
   const report = validateTranslationParity();
   res.json({
-    version: '13.0.0',
+    version: '13.1.0',
     defaultLocale: 'vi',
     supportedLocales: SUPPORTED_LOCALES.map((code) => ({
       code,
@@ -209,7 +209,7 @@ app.get('/api/v1/international/vn-korea', (req: Request, res: Response) => {
     verificationStatus,
   });
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     isDemo: true,
     exchangeRatesFabricated: false,
@@ -343,7 +343,7 @@ app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
   }
   const state = buildInitialDemoCommerceState('org-demo-default');
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     isDemo: true,
     note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
@@ -368,7 +368,7 @@ app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
     validation: validateRealWorldRecord(rec),
   }));
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
     snapshot,
@@ -396,7 +396,7 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
   });
   const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     nonMlmEnforced: true,
     trustScoresFabricated: false,
@@ -425,7 +425,7 @@ app.get('/api/v1/office/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     isDemo: true,
     paymentEnabled: false,
@@ -458,7 +458,7 @@ app.get('/api/v1/trust/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     isDemo: true,
     calculationVersion: TRUST_V2_CALC_VERSION,
@@ -485,7 +485,7 @@ app.get('/api/v1/events/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     isDemo: true,
     medicalRecordsAllowed: false,
@@ -515,7 +515,7 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
     ? computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION)
     : null;
   res.json({
-    version: '13.0.0-demo',
+    version: '13.1.0-demo',
     mode,
     isDemo: true,
     simulatedOnly: true,

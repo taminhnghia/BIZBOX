@@ -28,6 +28,9 @@ import { slugify } from '../lib/router';
 import { V122_TEXT } from '../lib/v122I18n';
 import { I18N_MESSAGES } from '../lib/i18nEngine';
 import { BRAND_ASSETS } from '../lib/brandAssets';
+import { NAV_SHELL_COPY } from '../lib/navI18n';
+import { getRoleGroupLabel, getRoleLabel } from '../lib/statusLabels';
+import { getLocalizedCityHubLabel, getLocalizedProductCategoryName } from '../lib/demoDataI18n';
 import type { NavSection } from '../data/types';
 
 export function AppHeader() {
@@ -103,6 +106,8 @@ export function AppHeader() {
   ];
 
   const v122 = V122_TEXT[locale];
+  const nc = NAV_SHELL_COPY[locale] ?? NAV_SHELL_COPY.vi;
+  const localizedActiveRoleLabel = getRoleLabel(activeRole, locale) || activeRoleLabel;
 
   const compactPillars: Record<
     typeof locale,
@@ -177,19 +182,19 @@ export function AppHeader() {
       label: navShort.discover,
       path: '/directory',
       items: [
-        { label: 'Danh bạ Doanh nghiệp Số', path: '/directory' },
-        { label: 'Industry Atlas (40 ngành / 320 phân ngành)', path: '/industries' },
-        { label: 'Business Data Universe (MD01–MD40)', path: '/universe' },
-        { label: 'Brand Encyclopedia (Thương hiệu)', path: '/brands' },
-        { label: 'Danh bạ Doanh nhân (Consent)', path: '/entrepreneurs' },
-        { label: 'Factory & Manufacturing Atlas', path: '/factories' },
-        { label: 'Distribution & Trade Atlas', path: '/distribution-atlas' },
-        { label: 'Vietnam Business Geography', path: '/geography' },
-        { label: 'Business Atlas & Knowledge Graph', path: '/atlas' },
-        { label: 'Near Me (Bản đồ OpenStreetMap)', path: '/near-me' },
-        { label: 'Tìm kiếm hợp nhất V3', path: '/search' },
-        { label: 'Đăng ký / Nhận quyền DN (8 bước)', path: '/company-onboarding' },
-        { label: 'Company Studio', path: '/company-studio' },
+        { label: nc.labels.directory, path: '/directory' },
+        { label: nc.labels.industries, path: '/industries' },
+        { label: nc.labels.universe, path: '/universe' },
+        { label: nc.labels.brands, path: '/brands' },
+        { label: nc.labels.entrepreneurs, path: '/entrepreneurs' },
+        { label: nc.labels.factories, path: '/factories' },
+        { label: nc.labels.distributionAtlas, path: '/distribution-atlas' },
+        { label: nc.labels.geography, path: '/geography' },
+        { label: nc.labels.atlas, path: '/atlas' },
+        { label: nc.labels.nearMe, path: '/near-me' },
+        { label: nc.labels.search, path: '/search' },
+        { label: nc.labels.companyOnboarding, path: '/company-onboarding' },
+        { label: nc.labels.companyStudio, path: '/company-studio' },
       ],
     },
     {
@@ -214,14 +219,14 @@ export function AppHeader() {
       path: '/trade',
       items: [
         { label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
-        { label: 'Trade Center (17)', path: '/trade' },
+        { label: nc.labels.trade, path: '/trade' },
         { label: t.nav.rfq, path: '/rfq' },
-        { label: 'Demand', path: '/demand' },
-        { label: 'Supply', path: '/supply' },
-        { label: 'Referrals', path: '/referrals' },
-        { label: 'Exhibitions', path: '/exhibitions' },
-        { label: 'Solutions', path: '/solutions-marketplace' },
-        { label: 'Matching', path: '/matching' },
+        { label: nc.labels.demand, path: '/demand' },
+        { label: nc.labels.supply, path: '/supply' },
+        { label: nc.labels.referrals, path: '/referrals' },
+        { label: nc.labels.exhibitions, path: '/exhibitions' },
+        { label: nc.labels.solutionsMarketplace, path: '/solutions-marketplace' },
+        { label: nc.labels.matching, path: '/matching' },
       ],
     },
     {
@@ -231,14 +236,14 @@ export function AppHeader() {
       items: [
         { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
         { label: v122.pillars.trust, path: '/trust-v2' },
-        { label: 'Network', path: '/network' },
-        { label: 'Clubs', path: '/clubs' },
-        { label: 'Contact Spheres', path: '/contact-spheres' },
-        { label: 'Product Spheres', path: '/product-spheres' },
-        { label: 'Power Teams', path: '/power-teams' },
-        { label: 'Meetings', path: '/meetings' },
-        { label: 'Trust Center', path: '/trust' },
-        { label: 'Interlink', path: '/interlink' },
+        { label: nc.labels.network, path: '/network' },
+        { label: nc.labels.clubs, path: '/clubs' },
+        { label: nc.labels.contactSpheres, path: '/contact-spheres' },
+        { label: nc.labels.productSpheres, path: '/product-spheres' },
+        { label: nc.labels.powerTeams, path: '/power-teams' },
+        { label: nc.labels.meetings, path: '/meetings' },
+        { label: nc.labels.trust, path: '/trust' },
+        { label: nc.labels.interlink, path: '/interlink' },
       ],
     },
     {
@@ -248,17 +253,17 @@ export function AppHeader() {
       alignRight: true,
       items: [
         { label: t.nav.communityEvents || v122.pillars.community, path: '/community-events' },
-        { label: 'Events Hub', path: '/events' },
-        { label: 'Calendar', path: '/events/calendar' },
-        { label: 'Map', path: '/events/map' },
-        { label: 'Organizer Studio', path: '/event-studio' },
-        { label: 'Mega Day 2027', path: '/mega-day' },
-        { label: 'Community Impact', path: '/community' },
-        { label: 'Campaigns', path: '/campaigns' },
-        { label: 'Volunteer', path: '/volunteer' },
-        { label: 'Contributions', path: '/contributions' },
-        { label: 'Impact Passport', path: '/impact-passport' },
-        { label: 'Awards', path: '/awards' },
+        { label: nc.labels.events, path: '/events' },
+        { label: nc.labels.eventsCalendar, path: '/events/calendar' },
+        { label: nc.labels.eventsMap, path: '/events/map' },
+        { label: nc.labels.eventStudio, path: '/event-studio' },
+        { label: nc.labels.megaDay, path: '/mega-day' },
+        { label: nc.labels.community, path: '/community' },
+        { label: nc.labels.campaigns, path: '/campaigns' },
+        { label: nc.labels.volunteer, path: '/volunteer' },
+        { label: nc.labels.contributions, path: '/contributions' },
+        { label: nc.labels.impactPassport, path: '/impact-passport' },
+        { label: nc.labels.awards, path: '/awards' },
       ],
     },
     {
@@ -268,24 +273,24 @@ export function AppHeader() {
       alignRight: true,
       items: [
         { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
-        { label: 'Command Center', path: '/command-center' },
-        { label: 'Inbox', path: '/inbox' },
-        { label: 'Approvals', path: '/approvals' },
+        { label: nc.labels.commandCenter, path: '/command-center' },
+        { label: nc.labels.inbox, path: '/inbox' },
+        { label: nc.labels.approvals, path: '/approvals' },
         { label: t.nav.business, path: '/business' },
-        { label: 'Buyer Studio', path: '/buyer' },
-        { label: 'Seller Studio', path: '/seller' },
-        { label: 'CRM', path: '/crm' },
-        { label: 'Rewards Center', path: '/rewards' },
-        { label: 'Fund Center', path: '/fund' },
-        { label: 'Integrations', path: '/integrations' },
-        { label: 'Entitlements', path: '/entitlements' },
-        { label: 'Insights', path: '/insights' },
-        { label: 'Templates', path: '/templates' },
-        { label: t.nav.dataAcquisition || 'Data Acquisition', path: '/data-acquisition' },
-        { label: 'Admin Data Studio', path: '/admin/data' },
-        { label: t.nav.superId || 'Super ID', path: '/super-id' },
-        { label: t.nav.readiness || 'Readiness', path: '/readiness' },
-        { label: 'Governance', path: '/governance' },
+        { label: nc.labels.buyer, path: '/buyer' },
+        { label: nc.labels.seller, path: '/seller' },
+        { label: nc.labels.crm, path: '/crm' },
+        { label: nc.labels.rewards, path: '/rewards' },
+        { label: nc.labels.fund, path: '/fund' },
+        { label: nc.labels.integrations, path: '/integrations' },
+        { label: nc.labels.entitlements, path: '/entitlements' },
+        { label: nc.labels.insights, path: '/insights' },
+        { label: nc.labels.templates, path: '/templates' },
+        { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
+        { label: nc.labels.adminData, path: '/admin/data' },
+        { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
+        { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
+        { label: nc.labels.governance, path: '/governance' },
         { label: t.nav.admin, path: '/admin' },
       ],
     },
@@ -329,7 +334,7 @@ export function AppHeader() {
     };
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!SpeechRec) {
-      toast('Trình duyệt này chưa hỗ trợ tìm kiếm giọng nói. Bạn có thể gõ từ khóa trực tiếp.', 'warning');
+      toast(nc.voice.unsupported, 'warning');
       return;
     }
     try {
@@ -351,12 +356,12 @@ export function AppHeader() {
         if (transcript) {
           setGlobalSearch(transcript);
           addSearchHistory(transcript);
-          toast(`Đã nhận giọng nói: "${transcript}"`, 'success');
+          toast(nc.voice.captured(transcript), 'success');
           navigate('/search');
         }
       };
       rec.onerror = () => {
-        toast('Không thu được giọng nói. Vui lòng kiểm tra quyền micro.', 'warning');
+        toast(nc.voice.noAudio, 'warning');
       };
       rec.onend = () => {
         setListening(false);
@@ -364,32 +369,32 @@ export function AppHeader() {
       rec.start();
     } catch {
       setListening(false);
-      toast('Không thể khởi động micro trên thiết bị này.', 'warning');
+      toast(nc.voice.micFailed, 'warning');
     }
   };
 
   const handleImagePicked = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast('Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP).', 'warning');
+      toast(nc.imageSearch.invalidType, 'warning');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast('Tệp ảnh vượt quá giới hạn 5 MB.', 'warning');
+      toast(nc.imageSearch.tooLarge, 'warning');
       return;
     }
     if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
     const url = URL.createObjectURL(file);
     setImagePreviewUrl(url);
 
-    // Heuristic local keyword match from filename (honest DEMO search, never fake AI vision)
+    // Heuristic local keyword match from filename (honest local demo search, never fake AI vision)
     const rawTokens = file.name
       .replace(/\.[a-z0-9]+$/i, '')
       .split(/[-_\s.]+/)
       .map((s) => s.trim().toLowerCase())
       .filter((s) => s.length >= 2);
 
-    setImageMetaInfo(`${file.name} · ${(file.size / 1024).toFixed(0)} KB · Gợi ý cục bộ theo tên tệp (DEMO)`);
+    setImageMetaInfo(nc.imageSearch.metaLine(file.name, (file.size / 1024).toFixed(0)));
 
     const matched: { title: string; subtitle: string; path: string }[] = [];
     for (const token of rawTokens) {
@@ -403,9 +408,12 @@ export function AppHeader() {
       if (matched.length >= 6) break;
     }
     if (matched.length === 0) {
-      // Suggest top catalog categories cleanly
       catalog.products.slice(0, 4).forEach((p) => {
-        matched.push({ title: p.name, subtitle: `${p.category} · Gợi ý danh mục tương tự`, path: `/product/${p.slug}` });
+        matched.push({
+          title: p.name,
+          subtitle: nc.imageSearch.fallbackSubtitle(getLocalizedProductCategoryName(p.category, locale, p.category)),
+          path: `/product/${p.slug}`,
+        });
       });
     }
     setImageMatches(matched);
@@ -413,14 +421,14 @@ export function AppHeader() {
 
   return (
     <>
-      {/* Slim DEMO_MODE disclosure banner */}
+      {/* Slim disclosure banner */}
       <div className="bg-[#101828] text-white text-xs py-1.5 px-4">
         <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4">
           <p className="truncate">{t.demoBanner}</p>
           <div className="hidden sm:flex items-center gap-3 shrink-0">
             <span className="text-white/70">{displayCurrency} · {timeZone}</span>
             <select
-              aria-label="Language"
+              aria-label={nc.aria.language}
               value={locale}
               onChange={(e) => setLocale(e.target.value as typeof locale)}
               className="bg-transparent border border-white/25 rounded px-2 py-0.5 text-xs text-white focus:outline-none cursor-pointer"
@@ -443,7 +451,7 @@ export function AppHeader() {
             type="button"
             onClick={() => go('/')}
             className="text-xl font-bold tracking-tight text-[#101828] whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
-            aria-label="BIZBOX Home"
+            aria-label={nc.aria.brandHome}
           >
             <img
               src={BRAND_ASSETS.logoMark}
@@ -463,18 +471,18 @@ export function AppHeader() {
           <div className="hidden xl:flex items-center gap-1 text-xs text-[#475467] shrink-0">
             <MapPin className="w-3.5 h-3.5 text-[#155EEF]" />
             <select
-              aria-label="Chọn khu vực"
+              aria-label={nc.aria.selectRegion}
               value={selectedCityId}
               onChange={(e) => {
                 setSelectedCityId(e.target.value);
                 const hub = CITY_HUBS.find((c) => c.id === e.target.value);
-                if (hub) toast(`Đã đặt khu vực ưu tiên: ${hub.label}`, 'info');
+                if (hub) toast(nc.regionSetToast(getLocalizedCityHubLabel(hub.id, locale, hub.label)), 'info');
               }}
               className="bg-transparent font-medium text-[#101828] focus:outline-none cursor-pointer"
             >
               {CITY_HUBS.map((hub) => (
                 <option key={hub.id} value={hub.id}>
-                  {hub.shortLabel}
+                  {getLocalizedCityHubLabel(hub.id, locale, hub.shortLabel)}
                 </option>
               ))}
             </select>
@@ -497,8 +505,8 @@ export function AppHeader() {
                 <button
                   type="button"
                   onClick={handleVoiceSearch}
-                  title="Tìm kiếm bằng giọng nói"
-                  aria-label="Tìm kiếm bằng giọng nói"
+                  title={nc.tooltips.voiceSearch}
+                  aria-label={nc.aria.voiceSearch}
                   className={`w-7 h-7 rounded flex items-center justify-center cursor-pointer transition-colors ${
                     listening ? 'bg-[#FF7500] text-white' : 'text-[#475467] hover:bg-[#E4E7EC]'
                   }`}
@@ -508,8 +516,8 @@ export function AppHeader() {
                 <button
                   type="button"
                   onClick={() => setImageSearchOpen(true)}
-                  title="Tìm theo hình ảnh (DEMO cục bộ)"
-                  aria-label="Tìm theo hình ảnh"
+                  title={nc.tooltips.imageSearch}
+                  aria-label={nc.aria.imageSearch}
                   className="w-7 h-7 rounded flex items-center justify-center text-[#475467] hover:bg-[#E4E7EC] cursor-pointer transition-colors"
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -528,9 +536,9 @@ export function AppHeader() {
                 {globalSearch.trim() ? (
                   searchHits.length === 0 ? (
                     <div className="px-4 py-3 text-xs text-[#667085]">
-                      Không tìm thấy kết quả trực tiếp cho "{globalSearch}". Nhấn Enter để lọc trong sàn hoặc{' '}
+                      {nc.searchDropdown.noMatchPrefix} &ldquo;{globalSearch}&rdquo; —{' '}
                       <button type="button" onClick={() => go('/one-request')} className="text-[#155EEF] font-medium underline cursor-pointer">
-                        gửi One Request
+                        {nc.searchDropdown.noMatchLink}
                       </button>.
                     </div>
                   ) : (
@@ -557,7 +565,7 @@ export function AppHeader() {
                   )
                 ) : (
                   <div className="p-3 space-y-1.5">
-                    <p className="text-[11px] font-medium text-[#667085] px-1">Tìm kiếm gần đây</p>
+                    <p className="text-[11px] font-medium text-[#667085] px-1">{nc.searchDropdown.recentHeading}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {searchHistory.map((h) => (
                         <button
@@ -594,8 +602,8 @@ export function AppHeader() {
               type="button"
               onClick={() => go('/favorites')}
               className="hidden sm:inline-flex items-center justify-center w-9 h-9 text-[#475467] hover:text-[#101828] hover:bg-[#F5F7FA] rounded-md transition-colors relative cursor-pointer"
-              title="Đã lưu & Xem gần đây"
-              aria-label="Favorites"
+              title={nc.tooltips.favorites}
+              aria-label={nc.aria.favorites}
             >
               <Heart className="w-4 h-4" />
               {favorites.length > 0 && (
@@ -611,7 +619,7 @@ export function AppHeader() {
                   setAccountOpen(false);
                 }}
                 className="inline-flex items-center justify-center w-9 h-9 text-[#475467] hover:text-[#101828] hover:bg-[#F5F7FA] rounded-md transition-colors relative cursor-pointer"
-                aria-label="Notifications"
+                aria-label={nc.aria.notifications}
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
@@ -623,13 +631,13 @@ export function AppHeader() {
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E7EC]">
-                    <span className="text-sm font-semibold text-[#101828]">Thông báo</span>
+                    <span className="text-sm font-semibold text-[#101828]">{nc.notifications.title}</span>
                     <button
                       type="button"
                       onClick={markAllNotificationsRead}
                       className="text-xs text-[#155EEF] hover:underline cursor-pointer"
                     >
-                      Đánh dấu đã đọc
+                      {nc.notifications.markRead}
                     </button>
                   </div>
                   <div className="divide-y divide-[#E4E7EC] max-h-72 overflow-y-auto">
@@ -648,7 +656,7 @@ export function AppHeader() {
               type="button"
               onClick={() => setCartOpen(true)}
               className="inline-flex items-center gap-1.5 h-9 px-3 bg-[#101828] text-white text-xs font-medium rounded-md hover:bg-[#1D2939] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              aria-label="Open Cart"
+              aria-label={nc.aria.openCart}
             >
               <ShoppingCart className="w-4 h-4" />
               <span className="hidden sm:inline">{t.actions.cart}</span>
@@ -663,7 +671,7 @@ export function AppHeader() {
                   setNotifOpen(false);
                 }}
                 className="inline-flex items-center gap-1.5 h-9 px-2.5 border border-[#D0D5DD] rounded-md text-xs font-medium text-[#101828] hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                aria-label="Organization and Role Switcher"
+                aria-label={nc.aria.orgSwitcher}
               >
                 <img
                   src={BRAND_ASSETS.avatar}
@@ -673,7 +681,7 @@ export function AppHeader() {
                   referrerPolicy="no-referrer"
                   className="w-6 h-6 rounded-full object-cover shrink-0 border border-[#E4E7EC]"
                 />
-                <span className="hidden lg:inline max-w-[116px] truncate">{activeRoleLabel}</span>
+                <span className="hidden lg:inline max-w-[116px] truncate">{localizedActiveRoleLabel}</span>
               </button>
               {accountOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50 p-4 space-y-4">
@@ -688,12 +696,12 @@ export function AppHeader() {
                     />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#101828] truncate">{activeOrg.name}</p>
-                      <p className="text-[11px] text-[#667085] truncate">{activeRoleLabel}</p>
+                      <p className="text-[11px] text-[#667085] truncate">{localizedActiveRoleLabel}</p>
                     </div>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#101828] mb-1.5">
-                      Tổ chức / Doanh nghiệp (Multi-tenant)
+                      {nc.account.orgLabel}
                     </label>
                     <select
                       value={activeOrg.id}
@@ -709,7 +717,7 @@ export function AppHeader() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#101828] mb-1.5">
-                      {t.actions.switchRole} (25 vai trò · DEMO)
+                      {nc.account.roleLabel(USER_ROLES.length)}
                     </label>
                     <select
                       value={activeRole}
@@ -718,16 +726,14 @@ export function AppHeader() {
                     >
                       {USER_ROLES.map((r) => (
                         <option key={r.id} value={r.id}>
-                          [{r.group}] {r.label}
+                          [{getRoleGroupLabel(r.group, locale)}] {getRoleLabel(r.id, locale)}
                         </option>
                       ))}
                     </select>
-                    <p className="text-[11px] text-[#667085] mt-1">
-                      Không cấp quyền thật trên server — chỉ phục vụ mô phỏng UX trong DEMO_MODE.
-                    </p>
+                    <p className="text-[11px] text-[#667085] mt-1">{nc.account.roleNote}</p>
                   </div>
                   <div className="pt-2 border-t border-[#E4E7EC] space-y-2">
-                    <p className="text-[11px] font-semibold text-[#667085]">Chuyển Workspace (1 nền tảng)</p>
+                    <p className="text-[11px] font-semibold text-[#667085]">{nc.account.switchWorkspace}</p>
                     <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                       {[
                         { label: v122.pillars.space, path: '/office-space' },
@@ -736,17 +742,17 @@ export function AppHeader() {
                         { label: v122.pillars.bi, path: '/revenue-fund' },
                         { label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
                         { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
-                        { label: t.nav.dataAcquisition || 'Data Acquisition', path: '/data-acquisition' },
-                        { label: t.nav.superId || 'Super ID', path: '/super-id' },
-                        { label: t.nav.readiness || 'Readiness', path: '/readiness' },
-                        { label: 'Buyer Studio', path: '/buyer' },
-                        { label: 'Seller Studio', path: '/seller' },
-                        { label: 'Brand Center', path: '/brands' },
-                        { label: 'Building Hub', path: '/building' },
-                        { label: 'Project Room', path: '/project-room' },
-                        { label: 'Affiliate', path: '/affiliate' },
-                        { label: 'Ads Center', path: '/ads' },
-                        { label: 'Admin Tower', path: '/admin' },
+                        { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
+                        { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
+                        { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
+                        { label: nc.labels.buyer, path: '/buyer' },
+                        { label: nc.labels.seller, path: '/seller' },
+                        { label: nc.labels.brands, path: '/brands' },
+                        { label: nc.labels.building, path: '/building' },
+                        { label: nc.labels.projectRoom, path: '/project-room' },
+                        { label: nc.labels.affiliate, path: '/affiliate' },
+                        { label: nc.labels.ads, path: '/ads' },
+                        { label: nc.labels.adminTower, path: '/admin' },
                       ].map((ws) => (
                         <button
                           key={ws.path}
@@ -771,7 +777,7 @@ export function AppHeader() {
                       }}
                       className="h-8 text-xs font-medium border border-[#D0D5DD] rounded hover:bg-[#F5F7FA] cursor-pointer"
                     >
-                      {I18N_MESSAGES[locale].procurement.orders}
+                      {nc.account.orders}
                     </button>
                     <button
                       type="button"
@@ -781,7 +787,7 @@ export function AppHeader() {
                       }}
                       className="h-8 text-xs font-medium bg-[#155EEF] text-white rounded hover:bg-[#104BC4] cursor-pointer"
                     >
-                      {I18N_MESSAGES[locale].authentication.account}
+                      {nc.account.account}
                     </button>
                   </div>
                 </div>
@@ -792,7 +798,7 @@ export function AppHeader() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               className="lg:hidden inline-flex items-center justify-center w-9 h-9 text-[#101828] hover:bg-[#F5F7FA] rounded-md cursor-pointer"
-              aria-label="Toggle Menu"
+              aria-label={nc.aria.toggleMenu}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -801,7 +807,7 @@ export function AppHeader() {
 
         {/* Desktop navigation strip — clean, single-row, non-overflowing */}
         <nav
-          aria-label="Primary modules"
+          aria-label={nc.aria.primaryNav}
           className="hidden lg:block border-t border-[#E4E7EC] bg-white relative"
           onMouseLeave={() => setOpenPillar(null)}
         >
@@ -884,45 +890,21 @@ export function AppHeader() {
                 onClick={() => go('/vn-korea')}
                 className="text-xs font-semibold text-[#FF7500] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {locale === 'vi'
-                  ? 'VN – Hàn Quốc'
-                  : locale === 'zh'
-                  ? '越韩对接'
-                  : locale === 'ja'
-                  ? '越韓連携'
-                  : locale === 'ko'
-                  ? '한·베 연결'
-                  : 'VN–Korea'}
+                {nc.topShortcuts.vnKorea}
               </button>
               <button
                 type="button"
                 onClick={() => go('/one-request')}
                 className="text-xs font-semibold text-[#155EEF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {locale === 'vi'
-                  ? 'Gửi 1 yêu cầu'
-                  : locale === 'zh'
-                  ? '一键需求'
-                  : locale === 'ja'
-                  ? '一括依頼'
-                  : locale === 'ko'
-                  ? '통합 요청'
-                  : 'One Request'}
+                {nc.topShortcuts.oneRequest}
               </button>
               <button
                 type="button"
                 onClick={() => go('/near-me')}
                 className="text-xs font-medium text-[#475467] hover:text-[#101828] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {locale === 'vi'
-                  ? 'Gần bạn'
-                  : locale === 'zh'
-                  ? '附近发现'
-                  : locale === 'ja'
-                  ? '周辺検索'
-                  : locale === 'ko'
-                  ? '주변 검색'
-                  : 'Near Me'}
+                {nc.topShortcuts.nearMe}
               </button>
             </div>
           </div>
@@ -931,7 +913,7 @@ export function AppHeader() {
             <div className="absolute left-0 right-0 bg-white border-b border-[#E4E7EC] shadow-lg z-40">
               <div className="max-w-[1360px] mx-auto px-6 py-6 grid grid-cols-12 gap-6">
                 <div className="col-span-9">
-                  <p className="text-xs font-bold text-[#101828] mb-3">30 danh mục sản phẩm doanh nghiệp</p>
+                  <p className="text-xs font-bold text-[#101828] mb-3">{nc.megaMenu.categoriesHeading}</p>
                   <div className="grid grid-cols-3 lg:grid-cols-5 gap-2">
                     {PRODUCT_CATEGORIES_V4.map((cat) => (
                       <button
@@ -940,7 +922,7 @@ export function AppHeader() {
                         onClick={() => go(`/category/${slugify(cat.nameEn)}`)}
                         className="text-left text-xs text-[#475467] hover:text-[#155EEF] py-1 cursor-pointer truncate"
                       >
-                        {cat.name}
+                        {getLocalizedProductCategoryName(cat.slug, locale, cat.name)}
                       </button>
                     ))}
                   </div>
@@ -956,33 +938,33 @@ export function AppHeader() {
                       className="w-full h-24 object-cover block"
                     />
                   </div>
-                  <p className="font-bold text-[#101828]">BIZBOX 360</p>
+                  <p className="font-bold text-[#101828]">{nc.megaMenu.ecosystemHeading}</p>
                   {[
                     { label: t.nav.officeSpace || v122.pillars.space, path: '/office-space' },
                     { label: t.nav.trustV2 || v122.pillars.trust, path: '/trust-v2' },
                     { label: t.nav.communityEvents || v122.pillars.community, path: '/community-events' },
                     { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
                     { label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
-                    { label: t.nav.dataAcquisition || 'Data Acquisition', path: '/data-acquisition' },
+                    { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
                     { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
-                    { label: t.nav.superId || 'Super ID', path: '/super-id' },
-                    { label: t.nav.readiness || 'Readiness', path: '/readiness' },
-                    { label: 'Matching Hub & Landed Cost (V11)', path: '/matching' },
-                    { label: 'Quản trị, RBAC & NEXO (V11)', path: '/governance' },
-                    { label: 'Industry Atlas (40 ngành)', path: '/industries' },
-                    { label: 'Data Universe (MD01–MD40)', path: '/universe' },
-                    { label: 'Brand Encyclopedia', path: '/brands' },
-                    { label: 'Vietnam Business Geography', path: '/geography' },
-                    { label: 'Business Data Insights', path: '/insights' },
-                    { label: 'Thư viện Mẫu (V10.1)', path: '/templates' },
-                    { label: 'Admin Data Studio', path: '/admin/data' },
-                    { label: 'Command Center (9 vai trò)', path: '/command-center' },
-                    { label: 'Business Inbox & Phê duyệt', path: '/inbox' },
-                    { label: 'Tìm kiếm hợp nhất V3', path: '/search' },
-                    { label: 'Trust Center (BTI/ETI/CTI/SII)', path: '/trust' },
-                    { label: 'Events Hub & Mega Day', path: '/events' },
-                    { label: 'Community Impact Hub', path: '/community' },
-                    { label: 'Admin Control Tower', path: '/admin' },
+                    { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
+                    { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
+                    { label: nc.labels.matching, path: '/matching' },
+                    { label: nc.labels.governance, path: '/governance' },
+                    { label: nc.labels.industries, path: '/industries' },
+                    { label: nc.labels.universe, path: '/universe' },
+                    { label: nc.labels.brands, path: '/brands' },
+                    { label: nc.labels.geography, path: '/geography' },
+                    { label: nc.labels.insights, path: '/insights' },
+                    { label: nc.labels.templates, path: '/templates' },
+                    { label: nc.labels.adminData, path: '/admin/data' },
+                    { label: nc.labels.commandCenter, path: '/command-center' },
+                    { label: nc.labels.inbox, path: '/inbox' },
+                    { label: nc.labels.search, path: '/search' },
+                    { label: nc.labels.trust, path: '/trust' },
+                    { label: nc.labels.events, path: '/events' },
+                    { label: nc.labels.community, path: '/community' },
+                    { label: nc.labels.adminTower, path: '/admin' },
                   ].map((l) => (
                     <button
                       key={l.path}
@@ -1013,7 +995,7 @@ export function AppHeader() {
               <button
                 type="button"
                 onClick={handleVoiceSearch}
-                aria-label="Tìm giọng nói"
+                aria-label={nc.aria.voiceSearch}
                 className={`w-10 h-10 rounded-md border border-[#D0D5DD] inline-flex items-center justify-center shrink-0 ${
                   listening ? 'bg-[#FF7500] text-white border-[#FF7500]' : 'bg-white text-[#475467]'
                 }`}
@@ -1029,51 +1011,47 @@ export function AppHeader() {
             </form>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { id: 'home' as NavSection, label: 'Command Center', path: '/command-center' },
-                { id: 'home' as NavSection, label: 'Inbox & Duyệt', path: '/inbox' },
-                { id: 'home' as NavSection, label: 'Tìm kiếm V3', path: '/search' },
-                { id: 'home' as NavSection, label: 'Integrations (9)', path: '/integrations' },
-                { id: 'home' as NavSection, label: 'Entitlements', path: '/entitlements' },
-                { id: 'home' as NavSection, label: 'Trust Center', path: '/trust' },
-                { id: 'home' as NavSection, label: 'Rewards Center', path: '/rewards' },
-                { id: 'home' as NavSection, label: 'Fund Center (F01–08)', path: '/fund' },
-                { id: 'home' as NavSection, label: 'Events Hub', path: '/events' },
-                { id: 'home' as NavSection, label: 'Mega Day 2027', path: '/mega-day' },
-                { id: 'home' as NavSection, label: 'Community Impact', path: '/community' },
-                { id: 'home' as NavSection, label: 'Interlink Explorer', path: '/interlink' },
-                { id: 'home' as NavSection, label: 'Danh bạ DN', path: '/directory' },
-                { id: 'home' as NavSection, label: 'Business Atlas', path: '/atlas' },
-                { id: 'home' as NavSection, label: 'Trade Center', path: '/trade' },
-                { id: 'home' as NavSection, label: 'Referral Engine', path: '/referrals' },
-                { id: 'home' as NavSection, label: 'Network & Cards', path: '/network' },
-                { id: 'home' as NavSection, label: 'Contact Spheres', path: '/contact-spheres' },
-                { id: 'home' as NavSection, label: 'Power Teams', path: '/power-teams' },
-                { id: 'home' as NavSection, label: 'CLB Doanh nhân', path: '/clubs' },
+                { id: 'home' as NavSection, label: nc.labels.commandCenter, path: '/command-center' },
+                { id: 'home' as NavSection, label: nc.labels.inbox, path: '/inbox' },
+                { id: 'home' as NavSection, label: nc.labels.search, path: '/search' },
+                { id: 'home' as NavSection, label: nc.labels.integrations, path: '/integrations' },
+                { id: 'home' as NavSection, label: nc.labels.entitlements, path: '/entitlements' },
+                { id: 'home' as NavSection, label: nc.labels.trust, path: '/trust' },
+                { id: 'home' as NavSection, label: nc.labels.rewards, path: '/rewards' },
+                { id: 'home' as NavSection, label: nc.labels.fund, path: '/fund' },
+                { id: 'home' as NavSection, label: nc.labels.events, path: '/events' },
+                { id: 'home' as NavSection, label: nc.labels.megaDay, path: '/mega-day' },
+                { id: 'home' as NavSection, label: nc.labels.community, path: '/community' },
+                { id: 'home' as NavSection, label: nc.labels.interlink, path: '/interlink' },
+                { id: 'home' as NavSection, label: nc.labels.directory, path: '/directory' },
+                { id: 'home' as NavSection, label: nc.labels.atlas, path: '/atlas' },
+                { id: 'home' as NavSection, label: nc.labels.trade, path: '/trade' },
+                { id: 'home' as NavSection, label: nc.labels.referrals, path: '/referrals' },
+                { id: 'home' as NavSection, label: nc.labels.network, path: '/network' },
+                { id: 'home' as NavSection, label: nc.labels.contactSpheres, path: '/contact-spheres' },
+                { id: 'home' as NavSection, label: nc.labels.powerTeams, path: '/power-teams' },
+                { id: 'home' as NavSection, label: nc.labels.clubs, path: '/clubs' },
                 ...primaryDesktopNav,
                 ...secondaryDesktopLinks.map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })),
-                { id: 'home' as NavSection, label: 'Industry Atlas (40)', path: '/industries' },
-                { id: 'home' as NavSection, label: 'Data Universe (40)', path: '/universe' },
-                { id: 'home' as NavSection, label: 'Brand Encyclopedia', path: '/brands' },
-                { id: 'home' as NavSection, label: 'Doanh nhân', path: '/entrepreneurs' },
-                { id: 'home' as NavSection, label: 'Factory Atlas', path: '/factories' },
-                { id: 'home' as NavSection, label: 'Distribution Atlas', path: '/distribution-atlas' },
-                { id: 'home' as NavSection, label: 'Geography VN', path: '/geography' },
-                { id: 'home' as NavSection, label: 'Templates V10.1', path: '/templates' },
-                { id: 'home' as NavSection, label: 'Data Insights', path: '/insights' },
-                { id: 'home' as NavSection, label: t.nav.officeSpace || v122.pillars.space, path: '/office-space' },
-                { id: 'home' as NavSection, label: t.nav.trustV2 || v122.pillars.trust, path: '/trust-v2' },
-                { id: 'home' as NavSection, label: t.nav.communityEvents || v122.pillars.community, path: '/community-events' },
-                { id: 'home' as NavSection, label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
+                { id: 'home' as NavSection, label: nc.labels.industries, path: '/industries' },
+                { id: 'home' as NavSection, label: nc.labels.universe, path: '/universe' },
+                { id: 'home' as NavSection, label: nc.labels.brands, path: '/brands' },
+                { id: 'home' as NavSection, label: nc.labels.entrepreneurs, path: '/entrepreneurs' },
+                { id: 'home' as NavSection, label: nc.labels.factories, path: '/factories' },
+                { id: 'home' as NavSection, label: nc.labels.distributionAtlas, path: '/distribution-atlas' },
+                { id: 'home' as NavSection, label: nc.labels.geography, path: '/geography' },
+                { id: 'home' as NavSection, label: nc.labels.templates, path: '/templates' },
+                { id: 'home' as NavSection, label: nc.labels.insights, path: '/insights' },
                 { id: 'home' as NavSection, label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
-                { id: 'home' as NavSection, label: t.nav.dataAcquisition || 'Data Acquisition', path: '/data-acquisition' },
+                { id: 'home' as NavSection, label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
                 { id: 'home' as NavSection, label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
-                { id: 'home' as NavSection, label: 'Admin Data Studio', path: '/admin/data' },
-                { id: 'home' as NavSection, label: t.nav.superId || 'Super ID', path: '/super-id' },
-                { id: 'home' as NavSection, label: t.nav.readiness || 'Readiness', path: '/readiness' },
-                { id: 'home' as NavSection, label: 'Matching Hub V11', path: '/matching' },
-                { id: 'home' as NavSection, label: 'Governance V11', path: '/governance' },
-                { id: 'home' as NavSection, label: 'Admin', path: '/admin' },
-                { id: 'home' as NavSection, label: 'Tài khoản', path: '/account' },
+                { id: 'home' as NavSection, label: nc.labels.adminData, path: '/admin/data' },
+                { id: 'home' as NavSection, label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
+                { id: 'home' as NavSection, label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
+                { id: 'home' as NavSection, label: nc.labels.matching, path: '/matching' },
+                { id: 'home' as NavSection, label: nc.labels.governance, path: '/governance' },
+                { id: 'home' as NavSection, label: t.nav.admin, path: '/admin' },
+                { id: 'home' as NavSection, label: nc.labels.account, path: '/account' },
               ].map((item) => (
                 <button
                   key={item.path}
@@ -1096,16 +1074,14 @@ export function AppHeader() {
           <div className="relative z-10 w-full max-w-lg bg-white border border-[#E4E7EC] rounded-lg shadow-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-[#E4E7EC] flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#101828]">Tìm kiếm theo hình ảnh (DEMO cục bộ)</h2>
-                <p className="text-[11px] text-[#667085] mt-0.5">
-                  Ảnh được xử lý trực tiếp trên trình duyệt theo tên tệp để gợi ý sản phẩm — không tải lên máy chủ và không dùng AI nhận diện thương mại.
-                </p>
+                <h2 className="text-sm font-bold text-[#101828]">{nc.imageSearch.title}</h2>
+                <p className="text-[11px] text-[#667085] mt-0.5">{nc.imageSearch.subtitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setImageSearchOpen(false)}
                 className="text-[#667085] hover:text-[#101828] cursor-pointer"
-                aria-label="Đóng"
+                aria-label={nc.aria.close}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1124,19 +1100,19 @@ export function AppHeader() {
                 className="w-full py-6 border-2 border-dashed border-[#D0D5DD] hover:border-[#155EEF] rounded-lg bg-[#F5F7FA] flex flex-col items-center justify-center gap-2 text-xs text-[#475467] cursor-pointer transition-colors"
               >
                 <Upload className="w-5 h-5 text-[#155EEF]" />
-                <span className="font-semibold text-[#101828]">Chọn tệp ảnh từ thiết bị (tối đa 5 MB)</span>
-                <span>Ví dụ: ghe-cong-thai-hoc.jpg, giay-a4.png</span>
+                <span className="font-semibold text-[#101828]">{nc.imageSearch.pickBtn}</span>
+                <span>{nc.imageSearch.exampleHint}</span>
               </button>
 
               {imagePreviewUrl && (
                 <div className="flex items-center gap-3 p-3 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
                   <img
                     src={imagePreviewUrl}
-                    alt="Ảnh đã chọn để gợi ý tìm kiếm"
+                    alt={nc.imageSearch.previewAlt}
                     className="w-16 h-16 rounded object-cover border border-[#E4E7EC] shrink-0"
                   />
                   <div className="min-w-0 text-xs">
-                    <p className="font-semibold text-[#101828] truncate">Đã đọc thông tin tệp</p>
+                    <p className="font-semibold text-[#101828] truncate">{nc.imageSearch.loadedLabel}</p>
                     <p className="text-[11px] text-[#667085] mt-0.5 break-words">{imageMetaInfo}</p>
                   </div>
                 </div>
@@ -1144,7 +1120,7 @@ export function AppHeader() {
 
               {imageMatches.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-[#101828]">Gợi ý phù hợp trong danh mục:</p>
+                  <p className="text-xs font-semibold text-[#101828]">{nc.imageSearch.suggestionsHeading}</p>
                   <div className="divide-y divide-[#E4E7EC] border border-[#E4E7EC] rounded-md max-h-52 overflow-y-auto">
                     {imageMatches.map((m) => (
                       <button
@@ -1169,7 +1145,8 @@ export function AppHeader() {
 }
 
 export function MobileBottomNav() {
-  const { t, activeNav, navigate } = useApp();
+  const { t, locale, activeNav, navigate } = useApp();
+  const nc = NAV_SHELL_COPY[locale] ?? NAV_SHELL_COPY.vi;
 
   const items: { id: string; label: string; icon: typeof Home; path: string; active: boolean }[] = [
     { id: 'home', label: t.mobileNav.home, icon: Home, path: '/', active: activeNav === 'home' },
@@ -1181,7 +1158,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      aria-label="Mobile navigation"
+      aria-label={nc.aria.mobileNav}
       className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-white border-t border-[#E4E7EC] grid grid-cols-5"
     >
       {items.map((item) => {
@@ -1205,16 +1182,17 @@ export function MobileBottomNav() {
 }
 
 export function ModuleQuickIconStrip({ onSelect }: { onSelect: (nav: NavSection) => void }) {
-  const { t, navigate } = useApp();
+  const { t, locale, navigate } = useApp();
+  const nc = NAV_SHELL_COPY[locale] ?? NAV_SHELL_COPY.vi;
   const quick: { id: NavSection; label: string; desc: string; path: string }[] = [
-    { id: 'mall', label: t.nav.mall, desc: 'Thương hiệu ủy quyền', path: '/mall' },
-    { id: 'factory', label: t.nav.factory, desc: 'Giá xưởng & OEM/ODM', path: '/factory' },
-    { id: 'services', label: t.nav.services, desc: '21 nhóm dịch vụ VP', path: '/services' },
-    { id: 'space', label: t.nav.space, desc: 'Văn phòng & kho vận', path: '/space' },
-    { id: 'rental', label: t.nav.rental, desc: 'Thuê máy in & laptop', path: '/rental' },
-    { id: 'setup', label: t.nav.setup, desc: 'Setup VP trọn gói', path: '/setup' },
-    { id: 'rfq', label: t.nav.rfq, desc: 'Mời thầu & báo giá', path: '/rfq' },
-    { id: 'clearance', label: t.nav.clearance, desc: 'Thanh lý tuần hoàn', path: '/clearance' },
+    { id: 'mall', label: t.nav.mall, desc: nc.quickDesc.mall, path: '/mall' },
+    { id: 'factory', label: t.nav.factory, desc: nc.quickDesc.factory, path: '/factory' },
+    { id: 'services', label: t.nav.services, desc: nc.quickDesc.services, path: '/services' },
+    { id: 'space', label: t.nav.space, desc: nc.quickDesc.space, path: '/space' },
+    { id: 'rental', label: t.nav.rental, desc: nc.quickDesc.rental, path: '/rental' },
+    { id: 'setup', label: t.nav.setup, desc: nc.quickDesc.setup, path: '/setup' },
+    { id: 'rfq', label: t.nav.rfq, desc: nc.quickDesc.rfq, path: '/rfq' },
+    { id: 'clearance', label: t.nav.clearance, desc: nc.quickDesc.clearance, path: '/clearance' },
   ];
 
   return (

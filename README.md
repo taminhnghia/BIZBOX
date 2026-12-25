@@ -1,42 +1,39 @@
-# BIZBOX 360 V13.0 — International Business Ecosystem
+# BIZBOX 360 V13.1 — International Business Operating Ecosystem
 
-One unified B2B marketplace, business directory, Vietnam–Korea Business Connect hub, office & equipment space engine, trust verification layer, and procurement workspace — built incrementally from V1 through **V13.0.0**.
+**Version:** `13.1.0` (`13.1.0-demo` runtime)  
+**Default language:** Vietnamese (`vi` / `vi-VN`)  
+**Supported languages:** `vi` (Tiếng Việt) · `en` (English) · `zh` (简体中文) · `ja` (日本語) · `ko` (한국어)  
+**Deployment target:** https://bizbox-nine.vercel.app/
 
-## Languages Supported (Pure Native Standard)
-- 🇻🇳 **Tiếng Việt** (`vi` / `vi-VN`) — Default
-- 🇬🇧 **English** (`en` / `en-US`)
-- 🇨🇳 **简体中文** (`zh` / `zh-CN`)
-- 🇯🇵 **日本語** (`ja` / `ja-JP`)
-- 🇰🇷 **한국어** (`ko` / `ko-KR`)
+BIZBOX 360 is a multi-pillar B2B operating marketplace and international networking demonstration platform covering Marketplace, Business Atlas, Business Network, Trade Center, Office & Space, Business Trust, Community Impact, Business Intelligence, and Vietnam–Korea Business Connect.
 
-Locale-prefixed routes (`/vi/`, `/en/`, `/zh/`, `/ja/`, `/ko/`) and unprefixed routes are both supported. Display currency (`VND`, `USD`, `CNY`, `JPY`, `KRW`), country, and timezone are strictly separated from transaction currency (`VND`). No fabricated exchange rates are used.
+> **Demo Disclosure:** This build runs in **Chế độ trải nghiệm (Demo Mode)** with all 13 commercial production feature flags locked to `false`. No real payments, escrow, payouts, or fabricated exchange rates are active. `ROAR Coffee Roastery` remains strictly `PENDING_VERIFICATION` / `awaiting_approved_assets`.
 
-## Key V13.0 Features
-- **Centralized i18n Engine** (`src/lib/i18nEngine.ts`): 23 namespaces × 187 keys × 5 languages (100% parity, verified via `GET /api/v1/i18n/parity`).
-- **Vietnam–Korea Business Connect & Global Business Directory** (`/vn-korea`, `/global-directory`): Extensible corridor architecture (`VN-KR` active demo; `VN-JP`, `VN-CN`, `VN-US` extensible), Hangul/CJK filters, bilingual inquiry preview with consent & confirmation gate, and `GET /api/v1/international/vn-korea`.
-- **Multilingual Unicode Search** (`src/lib/search.ts`): NFC-preserving Hangul/CJK search, Vietnamese accent folding, and 12 cross-language synonym groups.
-- **Multilingual Business Assistant** (`/ai`): Supports `translate_inquiry`, `summarize_report`, RFQ drafting, list extraction, and office cost checks across 5 languages with deterministic fallback in `DEMO_MODE`.
-- **International SEO**: Dynamic `<html lang>`, `og:locale`, `canonical`, 5-language `hreflang`, `WebApplication` JSON-LD, `public/sitemap.xml`, `public/robots.txt`, and safe `noindex` defaults on private/demo routes.
-- **Security & Honesty Safeguards**: Zero-credential `DEMO_MODE`, fail-closed APIs outside `DEMO_MODE`, all 13 commercial feature flags `false`, `ROAR Coffee Roastery` preserved as `PENDING_VERIFICATION` / `insufficient_evidence`, `xlsx@0.18.5` removed, and 0 `bun audit` vulnerabilities.
+## Key V13.1 Capabilities
+- **Pure-Language Core Architecture:** Unified localization facade (`src/lib/i18nUnified.ts`), typed 5-language status & role label registries (`src/lib/statusLabels.ts`), ID-keyed multilingual demo data layer (`src/lib/demoDataI18n.ts` including all 40 Korean `ko` industry sectors), and fully localized navigation shell/drawers/error boundary (`src/lib/navI18n.ts`).
+- **Complete Brand Identity Assets:** Bento-B logo mark, circular avatar, multi-size `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, PWA icons (`192`/`512`), and branded `1200×630` OpenGraph thumbnail (`public/brand/og-thumbnail.jpg`).
+- **Automated Localization CI & Scanners:** `scripts/i18n-audit.mjs`, `scripts/i18n-parity.mjs`, `scripts/i18n-leakage.mjs`, `scripts/e2e-check.mjs`, and `.github/workflows/i18n-ci.yml`.
 
-## Quick Verification Commands
+## Scripts & Quality Gates
 ```bash
-npm run lint    # tsc --noEmit (0 errors)
-npm test        # 82 unit & regression tests
-npm run build   # Vite production bundle
-npm run smoke   # 127 API & SPA route smoke checks against port 3000
-npm run e2e     # Playwright multi-locale/viewport check (HTTP fallback if browser absent)
-bun audit       # Dependency security audit (0 vulnerabilities)
+npm run dev           # Start Vite + Express dev server (port 3000)
+npm run typecheck     # TypeScript strict check (tsc --noEmit)
+npm run build         # Production Vite bundle
+npm test              # Deterministic unit tests (86 passing)
+npm run smoke         # API, route, SEO & brand asset smoke checks (133 passing)
+npm run i18n:audit    # Repository-wide i18n & route inventory (147 routes)
+npm run i18n:parity   # Strict 5-language parity gate
+npm run i18n:leakage  # Core pure-language leakage gate (0 core violations)
+npm run i18n:e2e      # Playwright E2E (or honest HTTP fallback if Chromium absent)
 ```
 
-## Documentation Index
-- `V13_0_RELEASE_NOTES.md`
-- `V13_0_TEST_REPORT.md`
-- `INTERNATIONALIZATION_ARCHITECTURE.md`
-- `LANGUAGE_COVERAGE_REPORT.md`
-- `KOREAN_LOCALIZATION_GUIDE.md`
+## V13.1 Documentation Deliverables
+- `V13_1_RELEASE_NOTES.md`
+- `V13_1_TEST_REPORT.md`
+- `PURE_LANGUAGE_AUDIT_REPORT.md`
+- `LANGUAGE_LEAKAGE_REPORT.md`
+- `LOCALIZATION_COVERAGE_MATRIX.md`
 - `BUSINESS_TERMINOLOGY_GLOSSARY.md`
-- `INTERNATIONAL_SEO_GUIDE.md`
-- `PRODUCTION_READINESS_CHECKLIST.md`
-- `VERCEL_DEPLOYMENT_GUIDE.md`
-- `supabase/migrations/20261224_v13_0_international_ecosystem.sql`
+- `MULTILINGUAL_DEMO_DATA_GUIDE.md`
+- `PLAYWRIGHT_LOCALIZATION_REPORT.md`
+- `V13_1_DEPLOYMENT_CHECKLIST.md`

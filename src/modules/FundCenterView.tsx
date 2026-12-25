@@ -70,19 +70,19 @@ export function FundCenterView({ initialTab = 'budgets' }: { initialTab?: FundTa
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-2">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 Fund Control Center · V9.0</p>
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">Quản trị Ngân sách Nội bộ & Quỹ F01–F08 (Mô phỏng)</h1>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 Trung tâm điều hành quỹ · V13.1</p>
+        <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">Quản trị ngân sách nội bộ & quỹ F01–F08 (mô phỏng)</h1>
         <p className="text-sm text-[#475467]">
-          Tỷ lệ phân bổ <strong>3%, 3%, 2%, 3%, 2%, 1%, 1%, 1%</strong> là giả định hoạch định (planning assumptions). Không trích từ tiền hàng người bán, thuế GTGT hoặc nguồn ủy thác. Không cho vay/huy động vốn trong DEMO_MODE.
+          Tỷ lệ phân bổ <strong>3%, 3%, 2%, 3%, 2%, 1%, 1%, 1%</strong> là giả định hoạch định. Không trích từ tiền hàng người bán, thuế GTGT hoặc nguồn ủy thác. Không cho vay/huy động vốn trong chế độ trải nghiệm.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-1 p-1 bg-white border border-[#E4E7EC] rounded-lg w-fit">
         {[
-          { id: 'budgets', label: '8 Quỹ (F01–F08)' },
+          { id: 'budgets', label: '8 quỹ (F01–F08)' },
           { id: 'allocations', label: 'Phân bổ doanh thu' },
-          { id: 'proposals', label: `Đề xuất & Maker-Checker (${fundProposals.length})` },
-          { id: 'support', label: 'Hỗ trợ DN' },
+          { id: 'proposals', label: `Đề xuất & kiểm tra hai cấp (${fundProposals.length})` },
+          { id: 'support', label: 'Hỗ trợ doanh nghiệp' },
           { id: 'reports', label: 'Báo cáo minh bạch' },
         ].map((item) => (
           <button

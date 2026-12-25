@@ -39,16 +39,16 @@ export function RfqProcurementView() {
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#101828]">RFQ & Quản trị Thu mua (Advanced Procurement)</h1>
+          <h1 className="text-2xl font-bold text-[#101828]">Yêu cầu báo giá & quản trị thu mua nâng cao</h1>
           <p className="text-sm text-[#475467] mt-1">
-            Chế độ báo giá mở, mời thầu kín, khảo sát thực tế; bảo vệ thông tin liên hệ bên mua và so sánh báo giá đa tiêu chí (TCO, MOQ, bảo hành, công nợ).
+            Chế độ báo giá mở, mời thầu kín, khảo sát thực tế; bảo vệ thông tin liên hệ bên mua và so sánh báo giá đa tiêu chí (tổng chi phí sở hữu, số lượng tối thiểu, bảo hành, công nợ).
           </p>
         </div>
         <div className="flex gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
           {[
-            { id: 'marketplace', label: 'Sàn nhu cầu & So sánh' },
-            { id: 'create', label: 'Tạo RFQ mới' },
-            { id: 'procurement', label: 'Quy trình PR/PO & Ngân sách' },
+            { id: 'marketplace', label: 'Sàn nhu cầu & so sánh' },
+            { id: 'create', label: 'Tạo yêu cầu báo giá' },
+            { id: 'procurement', label: 'Đề nghị mua, đơn hàng & ngân sách' },
           ].map((t) => (
             <button
               key={t.id}
@@ -153,11 +153,11 @@ export function RfqProcurementView() {
         <form onSubmit={handleSubmitRfq} className="bg-white border border-[#E4E7EC] rounded-lg p-6 max-w-2xl space-y-4">
           <h2 className="text-base font-bold text-[#101828] flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#155EEF]" />
-            Đăng yêu cầu báo giá (RFQ)
+            Đăng yêu cầu báo giá
           </h2>
           <div className="space-y-3 text-xs">
             <div>
-              <label className="block font-medium text-[#101828] mb-1">Tiêu đề RFQ *</label>
+              <label className="block font-medium text-[#101828] mb-1">Tiêu đề yêu cầu báo giá *</label>
               <input
                 type="text"
                 required

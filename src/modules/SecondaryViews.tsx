@@ -13,14 +13,14 @@ export function SupplyView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
-        <h1 className="text-2xl font-bold text-[#101828]">Cung ứng định kỳ, Mua chung & Smart Reorder</h1>
+        <h1 className="text-2xl font-bold text-[#101828]">Cung ứng định kỳ, mua chung & đặt lại thông minh</h1>
         <p className="text-sm text-[#475467] mt-1">
-          Lập lịch giao vật tư tiêu hao tự động, tham gia mua chung theo tòa nhà (xuất hóa đơn VAT riêng từng DN) và đề xuất đặt lại có phê duyệt.
+          Lập lịch giao vật tư tiêu hao tự động, tham gia mua chung theo tòa nhà (xuất hóa đơn VAT riêng từng doanh nghiệp) và đề xuất đặt lại có phê duyệt.
         </p>
       </div>
 
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
-        <h2 className="text-base font-bold text-[#101828]">Đề xuất đặt lại (Smart Reorder — Cần phê duyệt trước khi tạo đơn)</h2>
+        <h2 className="text-base font-bold text-[#101828]">Đề xuất đặt lại thông minh (cần phê duyệt trước khi tạo đơn)</h2>
         <div className="grid md:grid-cols-3 gap-4">
           {reorderCandidates.map((p) => {
             const offer = p.offers[0];
@@ -115,7 +115,7 @@ export function PricingView() {
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#101828]">Bảng giá & Chính sách Phí (DEMO)</h1>
-          <p className="text-sm text-[#475467] mt-1">Gói thuê bao trả phí không tự động cấp tích xác thực chính hãng trên BIZBOX Mall.</p>
+          <p className="text-sm text-[#475467] mt-1">Gói thuê bao trả phí không tự động cấp huy hiệu xác thực chính hãng trên gian hàng chính hãng.</p>
         </div>
         <div className="flex gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
           {[{ id: 'business', label: 'Doanh nghiệp' }, { id: 'supplier', label: 'Nhà cung cấp' }, { id: 'ai', label: 'Gói AI' }].map((t) => (
@@ -404,10 +404,10 @@ export function LegalPageView() {
     <div className="max-w-[900px] mx-auto px-4 lg:px-6 py-8 space-y-5 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 text-xs text-[#475467] leading-relaxed">
         <h1 className="text-2xl font-bold text-[#101828] flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[#155EEF]" /> Điều khoản, Bảo mật & Tuyên bố DEMO_MODE
+          <ShieldCheck className="w-5 h-5 text-[#155EEF]" /> Điều khoản, Bảo mật & Tuyên bố chế độ trải nghiệm
         </h1>
-        <p>1. Toàn bộ sản phẩm, nhà cung cấp, đơn hàng, báo giá và kế hoạch tài chính 2027–2031 trong bản trình diễn này là dữ liệu mô phỏng (synthetic demo data).</p>
-        <p>2. BIZBOX không thực hiện thu tiền thật, ký quỹ, lưu giữ ví hộ hoặc phát hành hóa đơn thuế thực trong DEMO_MODE.</p>
+        <p>1. Toàn bộ sản phẩm, nhà cung cấp, đơn hàng, báo giá và kế hoạch tài chính 2027–2031 trong bản trình diễn này là dữ liệu mô phỏng tổng hợp.</p>
+        <p>2. BIZBOX không thực hiện thu tiền thật, ký quỹ, lưu giữ ví hộ hoặc phát hành hóa đơn thuế thực trong chế độ trải nghiệm.</p>
         <p>3. Bản demo mặc định gắn thẻ <code>noindex, nofollow</code> và <code>robots.txt Disallow: /</code> để tránh công cụ tìm kiếm lập chỉ mục dữ liệu giả lập như giao dịch thương mại thật.</p>
         <p>4. Không nhập thông tin cá nhân nhạy cảm, mật khẩu thực hoặc dữ liệu tài chính thực tế vào bộ nhớ trình duyệt (localStorage).</p>
       </div>

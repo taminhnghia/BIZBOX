@@ -32,6 +32,7 @@ import { slugify } from '../lib/router';
 import { SafeImage } from '../components/SafeImage';
 import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies';
 import { V122_TEXT } from '../lib/v122I18n';
+import { getLocalizedProductCategoryName, getLocalizedSectorLabel } from '../lib/demoDataI18n';
 import { DEMO_ROUTED_PRODUCTS, DEMO_ROUTED_SERVICES } from '../data/demoMarketplaceExpansion';
 
 interface HeroSlide {
@@ -50,7 +51,7 @@ interface HeroSlide {
 const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'slide-office',
-    eyebrow: 'BIZBOX · One Platform. Every Business Need.',
+    eyebrow: 'BIZBOX · Một nền tảng cho mọi nhu cầu doanh nghiệp',
     title: 'Một nền tảng cho mọi nhu cầu vận hành & mua sắm doanh nghiệp',
     subtitle:
       'Kết nối thương hiệu chính hãng, nhà máy sản xuất trực tiếp, dịch vụ văn phòng, mặt bằng và thuê thiết bị trên một giao diện gọn rõ.',
@@ -58,33 +59,33 @@ const HERO_SLIDES: HeroSlide[] = [
     imageAlt: 'Không gian văn phòng doanh nghiệp hiện đại nhiều ánh sáng (ảnh minh họa)',
     primaryLabel: 'Khám phá mua sắm',
     primaryPath: '/shopping',
-    secondaryLabel: 'Thử One Request',
+    secondaryLabel: 'Thử Một yêu cầu',
     secondaryPath: '/one-request',
   },
   {
     id: 'slide-space',
-    eyebrow: 'BIZBOX Space & Near Me · OpenStreetMap miễn phí',
+    eyebrow: 'Không gian làm việc & Bản đồ quanh bạn · OpenStreetMap miễn phí',
     title: 'Tìm văn phòng, phòng họp & nhà cung cấp quanh khu vực làm việc',
     subtitle:
       'So sánh tổng chi phí thuê thực tế, tách riêng tiền đặt cọc hoàn lại và lọc địa điểm theo bán kính trên bản đồ đường phố.',
     image: LOCAL_ASSET_PATHS.coworkingSpace,
     imageAlt: 'Không gian văn phòng dịch vụ và phòng họp kính (ảnh minh họa)',
-    primaryLabel: 'Mở bản đồ Near Me',
+    primaryLabel: 'Mở bản đồ quanh bạn',
     primaryPath: '/near-me',
     secondaryLabel: 'Xem mặt bằng',
     secondaryPath: '/office-space',
   },
   {
     id: 'slide-factory',
-    eyebrow: 'Factory Direct & Smart Procurement',
-    title: 'Mua sỉ trực tiếp từ nhà máy, minh bạch giá bậc & báo giá RFQ',
+    eyebrow: 'Trực tiếp nhà máy & Thu mua thông minh',
+    title: 'Mua sỉ trực tiếp từ nhà máy, minh bạch giá bậc & yêu cầu báo giá',
     subtitle:
       'Đặt mẫu thử, so sánh nhiều nhà bán trên cùng sản phẩm chuẩn, tối ưu chi phí thực tế và gom hóa đơn doanh nghiệp rõ ràng.',
     image: LOCAL_ASSET_PATHS.officeDesks,
-    imageAlt: 'Hệ bàn làm việc module sản xuất từ nhà máy (ảnh minh họa)',
-    primaryLabel: 'Vào Factory Direct',
+    imageAlt: 'Hệ bàn làm việc lắp ghép sản xuất từ nhà máy (ảnh minh họa)',
+    primaryLabel: 'Vào Trực tiếp nhà máy',
     primaryPath: '/factory',
-    secondaryLabel: 'Gửi báo giá RFQ',
+    secondaryLabel: 'Gửi yêu cầu báo giá',
     secondaryPath: '/rfq',
   },
 ];
@@ -970,9 +971,9 @@ export function HomeView() {
                   {[
                     { id: 'all', label: 'Tất cả (30)' },
                     { id: 'office_core', label: 'Văn phòng' },
-                    { id: 'it_infra', label: 'IT' },
+                    { id: 'it_infra', label: 'Công nghệ' },
                     { id: 'facility_ops', label: 'Vận hành' },
-                    { id: 'pantry_life', label: 'Pantry' },
+                    { id: 'pantry_life', label: 'Khu bếp' },
                     { id: 'factory_industrial', label: 'Xưởng & Kho' },
                   ].map((tab) => (
                     <button
@@ -1008,7 +1009,7 @@ export function HomeView() {
                     className="text-left px-3 py-2.5 bg-white border border-[#E4E7EC] rounded-md hover:border-[#155EEF] transition-colors cursor-pointer group"
                   >
                     <p className="text-xs font-bold text-[#101828] group-hover:text-[#155EEF] truncate">
-                      {cat.name}
+                      {getLocalizedProductCategoryName(cat.slug, locale, cat.name)}
                     </p>
                     <p className="text-[11px] text-[#667085] mt-0.5 line-clamp-1">
                       {cat.subcategories.slice(0, 2).join(' · ')}
@@ -1031,19 +1032,19 @@ export function HomeView() {
                   >
                     <p className="text-[10px] font-mono font-semibold text-[#155EEF]">{sec.code}</p>
                     <p className="text-xs font-bold text-[#101828] group-hover:text-[#155EEF] mt-0.5 line-clamp-2 leading-snug">
-                      {sec.labels[locale] || sec.labels.en || sec.labels.vi}
+                      {getLocalizedSectorLabel(sec, locale)}
                     </p>
                   </button>
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {[
-                  { label: 'Industry Atlas', path: '/industries' },
+                  { label: 'Bản đồ 40 ngành', path: '/industries' },
                   { label: '40 miền dữ liệu', path: '/universe' },
                   { label: 'Thương hiệu', path: '/brands' },
-                  { label: 'Địa lý & KCN', path: '/geography' },
+                  { label: 'Địa lý & Khu công nghiệp', path: '/geography' },
                   { label: 'Nhà máy', path: '/factories' },
-                  { label: 'Insights', path: '/insights' },
+                  { label: 'Phân tích dữ liệu', path: '/insights' },
                 ].map((lnk) => (
                   <button
                     key={lnk.path}

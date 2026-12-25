@@ -1,7 +1,7 @@
 {
   "name": "bizbox-platform",
   "private": true,
-  "version": "13.0.0",
+  "version": "13.1.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -13,7 +13,11 @@
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke-test.mjs",
     "test": "tsx scripts/run-tests.ts",
-    "e2e": "node scripts/e2e-check.mjs"
+    "e2e": "node scripts/e2e-check.mjs",
+    "i18n:audit": "node scripts/i18n-audit.mjs",
+    "i18n:parity": "tsx scripts/i18n-parity.mjs",
+    "i18n:leakage": "node scripts/i18n-leakage.mjs",
+    "i18n:e2e": "node scripts/e2e-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

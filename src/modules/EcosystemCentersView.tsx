@@ -32,10 +32,10 @@ export function BrandCenterView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1.5">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase">Phase 15.1 · Brand Center</p>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase">Trung tâm thương hiệu</p>
         <h1 className="text-2xl font-bold text-[#101828]">Trung tâm Quản trị Thương hiệu & Hồ sơ Ủy quyền</h1>
         <p className="text-sm text-[#475467]">
-          Tích xác thực Mall luôn tách biệt hoàn toàn với gói thuê bao trả phí và ngân sách quảng cáo.
+          Huy hiệu xác thực gian hàng chính hãng luôn tách biệt hoàn toàn với gói thuê bao trả phí và ngân sách quảng cáo.
         </p>
       </div>
 
@@ -78,9 +78,9 @@ export function DistributionMarketplaceView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase">Phase 15.5 · Distribution Marketplace</p>
-        <h1 className="text-2xl font-bold text-[#101828]">Sàn Cơ hội Đại lý, Nhà phân phối & Đối tác OEM/ODM</h1>
-        <p className="text-sm text-[#475467]">Kết nối trực tiếp thương hiệu và nhà máy với đơn vị phân phối khu vực (dữ liệu DEMO).</p>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase">Sàn phân phối</p>
+        <h1 className="text-2xl font-bold text-[#101828]">Sàn Cơ hội Đại lý, Nhà phân phối & Đối tác gia công</h1>
+        <p className="text-sm text-[#475467]">Kết nối trực tiếp thương hiệu và nhà máy với đơn vị phân phối khu vực (dữ liệu trải nghiệm).</p>
       </div>
 
       <div className="grid md:grid-cols-3 gap-5">
@@ -114,7 +114,7 @@ export function BuildingMarketplaceView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase">Phase 17.4 · Building Marketplace</p>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase">Sàn dịch vụ tòa nhà</p>
         <h1 className="text-2xl font-bold text-[#101828]">Không gian Tòa nhà & Cộng đồng Khách thuê</h1>
         <p className="text-sm text-[#475467]">
           Tổ chức hiện tại: <strong>{activeOrg.name}</strong> · Dữ liệu giao dịch từng khách thuê được cô lập riêng biệt.
@@ -211,8 +211,8 @@ export function ProjectRoomView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase">Phase 17.2 · Multi-service Project Room</p>
-        <h1 className="text-2xl font-bold text-[#101828]">Phòng Dự án Đa nhà thầu (Setup / Cải tạo / Di dời VP)</h1>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase">Không gian dự án đa nhà thầu</p>
+        <h1 className="text-2xl font-bold text-[#101828]">Phòng Dự án Đa nhà thầu (Lắp đặt / Cải tạo / Di dời văn phòng)</h1>
         <p className="text-sm text-[#475467]">Tổ chức: <strong>{activeOrg.name}</strong> · Theo dõi ngân sách, cột mốc, nhà cung cấp và yêu cầu thay đổi.</p>
       </div>
 
@@ -220,7 +220,7 @@ export function ProjectRoomView() {
         <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Tên dự án mới (VD: Di dời chi nhánh Quận 3)" className="flex-1 min-w-[240px] h-9 px-3 border border-[#D0D5DD] rounded" />
         <input type="number" value={newBudget} onChange={(e) => setNewBudget(Number(e.target.value))} className="w-48 h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
         <button type="submit" className="h-9 px-4 bg-[#155EEF] text-white font-semibold rounded cursor-pointer">
-          Tạo Project Room
+          Tạo không gian dự án
         </button>
       </form>
 
@@ -304,10 +304,10 @@ export function DemandExchangeView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1.5">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase">Phase 18.1 · Demand Exchange</p>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase">Sàn nhu cầu doanh nghiệp</p>
         <h1 className="text-2xl font-bold text-[#101828]">Sàn Nhu cầu Doanh nghiệp (Bảo vệ thông tin liên hệ)</h1>
         <p className="text-sm text-[#475467]">
-          Chỉ hiển thị yêu cầu đã đăng trong DEMO_MODE — thông tin liên hệ người mua được ẩn cho đến khi được chấp thuận.
+          Chỉ hiển thị yêu cầu đã đăng trong chế độ trải nghiệm — thông tin liên hệ người mua được ẩn cho đến khi được chấp thuận.
         </p>
       </div>
 
@@ -354,13 +354,13 @@ export function FoundingPartnerView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-[#101828] text-white rounded-lg p-8 space-y-3">
-        <p className="text-xs font-semibold text-[#FF7500] uppercase">Founding Partner Program (DEMO — Không bịa số lượng đối tác)</p>
+        <p className="text-xs font-semibold text-[#FF7500] uppercase">Chương trình Đối tác sáng lập (Trải nghiệm — Không bịa số lượng đối tác)</p>
         <h1 className="text-3xl font-bold">Đồng hành xây dựng hạ tầng thương mại doanh nghiệp Việt Nam</h1>
         <p className="text-sm text-white/80 max-w-2xl">
-          Quyền lợi chương trình được cấu hình linh hoạt cho giai đoạn thương mại hóa sắp tới. Không tự động cấp tích xác thực trả phí.
+          Quyền lợi chương trình được cấu hình linh hoạt cho giai đoạn thương mại hóa sắp tới. Không tự động cấp huy hiệu xác thực trả phí.
         </p>
         <button type="button" onClick={() => navigate('/seller')} className="h-10 px-5 bg-[#155EEF] text-white text-xs font-semibold rounded cursor-pointer">
-          Bắt đầu Onboarding 9 bước tại Seller Studio
+          Bắt đầu quy trình 9 bước tại Không gian nhà cung cấp
         </button>
       </div>
       <div className="grid md:grid-cols-3 gap-5 text-xs">
@@ -411,7 +411,7 @@ export function SegmentSolutionsView({ segment }: { segment: string }) {
         </div>
         <div className="flex gap-3 pt-3">
           <button type="button" onClick={() => navigate('/buyer')} className="h-10 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded cursor-pointer">
-            Mở Buyer Studio
+            Mở Không gian thu mua
           </button>
           <button type="button" onClick={() => navigate('/tools')} className="h-10 px-4 border border-[#D0D5DD] text-[#101828] text-xs font-semibold rounded cursor-pointer">
             Dùng công cụ miễn phí
@@ -445,9 +445,9 @@ export function AffiliateCenterView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase">Phase 18.5 · Affiliate & Referral Center</p>
-        <h1 className="text-2xl font-bold text-[#101828]">Trung tâm Tiếp thị liên kết & Môi giới (DEMO — Không chi trả thật)</h1>
-        <p className="text-sm text-[#475467]">Tổ chức: <strong>{activeOrg.name}</strong> · Cờ `LIVE_BROKER_PAYOUTS` luôn tắt mặc định.</p>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase">Tiếp thị liên kết & Giới thiệu</p>
+        <h1 className="text-2xl font-bold text-[#101828]">Trung tâm Tiếp thị liên kết & Môi giới (Trải nghiệm — Không chi trả thật)</h1>
+        <p className="text-sm text-[#475467]">Tổ chức: <strong>{activeOrg.name}</strong> · Chức năng chi trả hoa hồng môi giới thật hiện luôn tắt mặc định.</p>
       </div>
 
       <form onSubmit={handleAdd} className="bg-white border border-[#E4E7EC] rounded-lg p-5 flex flex-wrap gap-3 text-xs">
@@ -516,18 +516,18 @@ export function AdvertisingCenterView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase flex items-center gap-1"><Megaphone className="w-3.5 h-3.5" /> Phase 19.5 · Advertising Center (REV06)</p>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase flex items-center gap-1"><Megaphone className="w-3.5 h-3.5" /> Trung tâm quảng cáo & tài trợ</p>
         <h1 className="text-2xl font-bold text-[#101828]">Trung tâm Chiến dịch Tài trợ & Hiển thị</h1>
         <p className="text-sm text-[#475467]">
-          Vị trí quảng cáo luôn gắn nhãn <strong>Sponsored</strong> rõ ràng và KHÔNG bao giờ ảnh hưởng tích xác thực thương hiệu.
+          Vị trí quảng cáo luôn gắn nhãn <strong>Tài trợ</strong> rõ ràng và KHÔNG bao giờ ảnh hưởng huy hiệu xác thực thương hiệu.
         </p>
       </div>
 
       <form onSubmit={handleCreate} className="bg-white border border-[#E4E7EC] rounded-lg p-5 flex flex-wrap gap-3 text-xs">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tên chiến dịch tài trợ (DEMO)" className="flex-1 min-w-[240px] h-9 px-3 border border-[#D0D5DD] rounded" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tên chiến dịch tài trợ (mô phỏng)" className="flex-1 min-w-[240px] h-9 px-3 border border-[#D0D5DD] rounded" />
         <input type="number" value={budget} onChange={(e) => setBudget(Number(e.target.value))} className="w-40 h-9 px-3 border border-[#D0D5DD] rounded font-mono" />
         <button type="submit" className="h-9 px-4 bg-[#155EEF] text-white font-semibold rounded cursor-pointer">
-          Tạo chiến dịch DEMO
+          Tạo chiến dịch mẫu
         </button>
       </form>
 
@@ -535,16 +535,16 @@ export function AdvertisingCenterView() {
         {adCampaigns.map((c) => (
           <div key={c.id} className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-2 text-xs">
             <div className="flex justify-between items-center">
-              <span className="px-2 py-0.5 bg-[#FFF4E5] border border-[#FDB022] text-[#7A2E0E] rounded text-[10px] font-bold">SPONSORED</span>
+              <span className="px-2 py-0.5 bg-[#FFF4E5] border border-[#FDB022] text-[#7A2E0E] rounded text-[10px] font-bold">TÀI TRỢ</span>
               <span className="font-semibold text-[#155EEF]">{c.status}</span>
             </div>
             <h2 className="text-sm font-bold text-[#101828]">{c.title}</h2>
             <p className="font-mono text-[#475467]">
               Ngân sách: {formatVND(c.budgetVnd)} · Đã chi (mô phỏng): {formatVND(c.spendVnd)}
             </p>
-            <p className="text-[#667085]">Hiển thị: {c.impressions.toLocaleString('vi-VN')} · Clicks: {c.clicks} · Leads: {c.leads}</p>
+            <p className="text-[#667085]">Hiển thị: {c.impressions.toLocaleString('vi-VN')} · Lượt nhấp: {c.clicks} · Khách hàng tiềm năng: {c.leads}</p>
             <button type="button" onClick={() => toggleAdCampaignStatus(c.id)} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium cursor-pointer">
-              {c.status === 'active' ? 'Tạm dừng' : 'Kích hoạt lại (DEMO)'}
+              {c.status === 'active' ? 'Tạm dừng' : 'Kích hoạt lại (mô phỏng)'}
             </button>
           </div>
         ))}
@@ -559,10 +559,10 @@ export function DemoTourView() {
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-1.5">
-        <p className="text-xs font-semibold text-[#155EEF] uppercase flex items-center gap-1.5"><Compass className="w-4 h-4" /> Phase 20.7 · Interactive Demo Tour</p>
-        <h1 className="text-2xl font-bold text-[#101828]">8 Kịch bản Trình diễn Nghiệp vụ End-to-End (A–H)</h1>
+        <p className="text-xs font-semibold text-[#155EEF] uppercase flex items-center gap-1.5"><Compass className="w-4 h-4" /> Hành trình trải nghiệm tương tác</p>
+        <h1 className="text-2xl font-bold text-[#101828]">8 kịch bản trình diễn nghiệp vụ đầu cuối (A–H)</h1>
         <p className="text-sm text-[#475467]">
-          Bấm vào từng kịch bản để tự động chuyển đúng vai trò DEMO và mở phân hệ tương ứng. Toàn bộ dữ liệu là mô phỏng tổng hợp.
+          Bấm vào từng kịch bản để tự động chuyển đúng vai trò trải nghiệm và mở phân hệ tương ứng. Toàn bộ dữ liệu là mô phỏng tổng hợp.
         </p>
       </div>
 

@@ -37,17 +37,17 @@ export function PartnerView() {
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#101828]">Partner Center — Tuyển dụng & Vận hành Đối tác</h1>
+          <h1 className="text-2xl font-bold text-[#101828]">Trung tâm đối tác — tuyển dụng & vận hành đối tác</h1>
           <p className="text-sm text-[#475467] mt-1">
-            Quy trình đăng ký nhà cung cấp đa bước có lưu nháp, nhập danh mục có kiểm duyệt bắt buộc, và bảng điều khiển Môi giới / Affiliate.
+            Quy trình đăng ký nhà cung cấp đa bước có lưu nháp, nhập danh mục có kiểm duyệt bắt buộc, và bảng điều khiển môi giới / tiếp thị liên kết.
           </p>
         </div>
         <div className="flex flex-wrap gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
           {[
-            { id: 'onboarding', label: 'Đăng ký NCC' },
-            { id: 'import', label: 'Import Catalog' },
-            { id: 'dashboard', label: 'Partner Dashboard' },
-            { id: 'affiliate', label: 'Môi giới & Affiliate' },
+            { id: 'onboarding', label: 'Đăng ký nhà cung cấp' },
+            { id: 'import', label: 'Nhập danh mục' },
+            { id: 'dashboard', label: 'Tổng quan đối tác' },
+            { id: 'affiliate', label: 'Môi giới & liên kết' },
           ].map((t) => (
             <button
               key={t.id}
@@ -261,10 +261,10 @@ export function PartnerView() {
         <div className="space-y-5">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: 'Đơn hàng mẫu (Session)', value: String(orders.length), note: 'DEMO_MODE' },
-              { label: 'RFQ đang mở', value: String(rfqs.filter((r) => r.status === 'open').length), note: 'Chờ báo giá' },
-              { label: 'Phí hoa hồng mặc định', value: '3.5%', note: 'Kênh Official Mall (precedence)' },
-              { label: 'Gói nhà cung cấp', value: 'Supplier Pro', note: '799.000đ/tháng (mô phỏng)' },
+              { label: 'Đơn hàng mẫu (phiên hiện tại)', value: String(orders.length), note: 'Chế độ trải nghiệm' },
+              { label: 'Yêu cầu báo giá đang mở', value: String(rfqs.filter((r) => r.status === 'open').length), note: 'Chờ báo giá' },
+              { label: 'Phí hoa hồng mặc định', value: '3.5%', note: 'Kênh gian hàng chính hãng' },
+              { label: 'Gói nhà cung cấp', value: 'Nhà cung cấp chuyên nghiệp', note: '799.000đ/tháng (mô phỏng)' },
             ].map((k) => (
               <div key={k.label} className="bg-white border border-[#E4E7EC] rounded-lg p-5">
                 <p className="text-xs text-[#667085]">{k.label}</p>
@@ -284,7 +284,7 @@ export function PartnerView() {
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Users className="w-5 h-5 text-[#155EEF]" />
-            <h2 className="text-base font-bold text-[#101828]">Bảng điều khiển Môi giới BĐS & Affiliate (DEMO)</h2>
+            <h2 className="text-base font-bold text-[#101828]">Bảng điều khiển môi giới bất động sản & tiếp thị liên kết (mô phỏng)</h2>
           </div>
           <div className="grid sm:grid-cols-3 gap-4 text-xs">
             <div className="p-4 bg-[#F5F7FA] border border-[#E4E7EC] rounded">
@@ -304,7 +304,7 @@ export function PartnerView() {
             </div>
             <div className="p-4 bg-[#F5F7FA] border border-[#E4E7EC] rounded">
               <p className="text-[#667085]">Trạng thái giải ngân</p>
-              <p className="font-semibold text-[#101828] mt-1">Khóa trong DEMO_MODE (Không giữ tiền hộ)</p>
+              <p className="font-semibold text-[#101828] mt-1">Khóa trong chế độ trải nghiệm (không giữ tiền hộ)</p>
             </div>
           </div>
         </div>

@@ -40,12 +40,12 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V13.0 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V13.1 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 13.0.0-demo', health.json?.version === '13.0.0-demo', `got ${health.json?.version}`);
+  check('Health reports version 13.1.0-demo', health.json?.version === '13.1.0-demo', `got ${health.json?.version}`);
   check('Health reports 5 supportedLocales (vi/en/zh/ja/ko)', Array.isArray(health.json?.supportedLocales) && health.json.supportedLocales.length === 5, `got ${JSON.stringify(health.json?.supportedLocales)}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
@@ -201,7 +201,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '13.0.0-demo' &&
+      commerceRes.json?.version === '13.1.0-demo' &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -413,6 +413,11 @@ async function run() {
   const robotsRes = await fetch(`${BASE_URL}/robots.txt`);
   const robotsText = await robotsRes.text();
   check('GET /robots.txt returns 200 allowing 5 locale prefixes and disallowing /admin', robotsRes.status === 200 && robotsText.includes('/ko/') && robotsText.includes('Disallow: /admin'), `status=${robotsRes.status}`);
+
+  for (const assetPath of ['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/brand/bizbox-logo-mark.png', '/brand/bizbox-avatar-256.png', '/brand/og-thumbnail.jpg']) {
+    const aRes = await fetch(`${BASE_URL}${assetPath}`);
+    check(`GET ${assetPath} returns 200`, aRes.status === 200, `status=${aRes.status}`);
+  }
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
   process.exit(failed > 0 ? 1 : 0);

@@ -169,7 +169,7 @@ export function SuperIdOnboardingView() {
     setMemberships((prev) => [newMem, ...prev]);
     toast(
       inv.role === 'org_admin'
-        ? 'Đã nhận lời mời — quyền org_admin đang chờ người duyệt độc lập (Maker-Checker).'
+        ? 'Đã nhận lời mời — quyền quản trị tổ chức đang chờ người duyệt độc lập (kiểm tra hai cấp).'
         : 'Đã chấp nhận lời mời và kích hoạt thành viên.',
       'success'
     );
@@ -192,7 +192,7 @@ export function SuperIdOnboardingView() {
         return { ...c, granted: !c.granted, updatedAt: new Date().toISOString() };
       })
     );
-    toast('Đã cập nhật trạng thái đồng thuận (DEMO).', 'info');
+    toast('Đã cập nhật trạng thái đồng thuận (chế độ trải nghiệm).', 'info');
   };
 
   const handleExportAccountData = async () => {
@@ -242,7 +242,7 @@ export function SuperIdOnboardingView() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           confirmation: deleteConfirmText.trim(),
-          reason: 'Người dùng gửi yêu cầu tự phục vụ từ Super ID Console (DEMO).',
+          reason: 'Người dùng gửi yêu cầu tự phục vụ từ trang quản lý định danh (chế độ trải nghiệm).',
         }),
       });
       const data = await resp.json();
@@ -269,13 +269,13 @@ export function SuperIdOnboardingView() {
       <header className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF]">
-            BIZBOX 360 V12.0 · Business Super ID & Unified Onboarding
+            BIZBOX 360 V13.1 · Định danh doanh nghiệp & đăng ký hợp nhất
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
             Một định danh doanh nghiệp thống nhất cho 11 vai trò tham gia
           </h1>
           <p className="text-sm text-[#475467]">
-            Quản lý hồ sơ đăng ký đa ngôn ngữ (vi/en/zh/ja), lời mời dùng một lần, phê duyệt Maker-Checker cho quyền quản trị và quyền xuất/xóa dữ liệu tự phục vụ.
+            Quản lý hồ sơ đăng ký đa ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn), lời mời dùng một lần, phê duyệt hai cấp cho quyền quản trị và quyền xuất/xóa dữ liệu tự phục vụ.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -284,14 +284,14 @@ export function SuperIdOnboardingView() {
             onClick={() => navigate('/readiness')}
             className="h-9 px-3.5 border border-[#D0D5DD] rounded-md text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
           >
-            Xem Readiness Console
+            Xem bảng mức độ sẵn sàng
           </button>
           <button
             type="button"
             onClick={() => navigate('/governance')}
             className="h-9 px-3.5 bg-[#101828] text-white rounded-md text-xs font-semibold hover:bg-[#1D2939] cursor-pointer"
           >
-            Quản trị & RBAC
+            Quản trị & phân quyền
           </button>
         </div>
       </header>
@@ -300,9 +300,9 @@ export function SuperIdOnboardingView() {
       <div className="flex flex-wrap gap-1.5 p-1 bg-white border border-[#E4E7EC] rounded-lg">
         {[
           { id: 'onboarding' as SuperIdTab, label: '1. Đăng ký 11 loại tài khoản', icon: UserPlus },
-          { id: 'memberships' as SuperIdTab, label: '2. Tổ chức & Thành viên (Maker-Checker)', icon: Building2 },
-          { id: 'permissions' as SuperIdTab, label: '3. Ranh giới Quyền DEMO vs Thật', icon: Lock },
-          { id: 'privacy' as SuperIdTab, label: '4. Đồng thuận, Xuất & Xóa dữ liệu', icon: ShieldCheck },
+          { id: 'memberships' as SuperIdTab, label: '2. Tổ chức & thành viên (kiểm tra hai cấp)', icon: Building2 },
+          { id: 'permissions' as SuperIdTab, label: '3. Ranh giới quyền trải nghiệm & thực tế', icon: Lock },
+          { id: 'privacy' as SuperIdTab, label: '4. Đồng thuận, xuất & xóa dữ liệu', icon: ShieldCheck },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;

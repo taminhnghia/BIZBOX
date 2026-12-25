@@ -195,7 +195,7 @@ export function B2BCommerceView() {
       warrantyMonths: 24,
       sampleAvailable: true,
       sampleFeeVnd: qUnitPrice,
-      notes: 'Báo giá thử nghiệm trong DEMO_MODE (không phải cam kết thương mại).',
+      notes: 'Báo giá thử nghiệm trong chế độ trải nghiệm (không phải cam kết thương mại).',
       isDemo: true,
     });
     setQuotations(updatedList);
@@ -241,10 +241,10 @@ export function B2BCommerceView() {
       <header className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF]">
-            BIZBOX 360 V12.1 · Unified B2B Commerce Engine (Phase 196–200)
+            BIZBOX 360 V13.1 · Hệ thống giao thương doanh nghiệp hợp nhất
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
-            Quy trình mua bán B2B khép kín 12 bước (DEMO_MODE)
+            Quy trình mua bán doanh nghiệp khép kín 12 bước (chế độ trải nghiệm)
           </h1>
           <p className="text-sm text-[#475467]">
             Lưu trữ mô phỏng theo tổ chức (<span className="font-mono">{activeOrg.id}</span>). Không phát sinh thanh toán thật, hóa đơn thật hoặc giao dịch thương mại thực tế.
@@ -320,11 +320,11 @@ export function B2BCommerceView() {
       {/* Workspace Tabs */}
       <div className="flex flex-wrap gap-1.5 p-1 bg-white border border-[#E4E7EC] rounded-lg">
         {[
-          { id: 'buyer' as CommerceWorkspaceTab, label: 'Buyer Workspace', icon: ShoppingBag },
-          { id: 'supplier' as CommerceWorkspaceTab, label: 'Supplier Workspace', icon: Building2 },
-          { id: 'one_request' as CommerceWorkspaceTab, label: 'One Request Matching', icon: Sparkles },
-          { id: 'compare' as CommerceWorkspaceTab, label: 'So sánh Landed Cost', icon: Scale },
-          { id: 'disputes' as CommerceWorkspaceTab, label: 'Hợp đồng, Đổi trả & Nhật ký', icon: FileText },
+          { id: 'buyer' as CommerceWorkspaceTab, label: 'Không gian thu mua', icon: ShoppingBag },
+          { id: 'supplier' as CommerceWorkspaceTab, label: 'Không gian nhà cung cấp', icon: Building2 },
+          { id: 'one_request' as CommerceWorkspaceTab, label: 'Ghép nối một yêu cầu', icon: Sparkles },
+          { id: 'compare' as CommerceWorkspaceTab, label: 'So sánh tổng chi phí về tay', icon: Scale },
+          { id: 'disputes' as CommerceWorkspaceTab, label: 'Hợp đồng, đổi trả & nhật ký', icon: FileText },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -352,7 +352,7 @@ export function B2BCommerceView() {
             onSubmit={handleCreateRfq}
             className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3"
           >
-            <h2 className="text-base font-bold text-[#101828]">Tạo yêu cầu báo giá (RFQ)</h2>
+            <h2 className="text-base font-bold text-[#101828]">Tạo yêu cầu báo giá</h2>
             <input
               type="text"
               value={newTitle}
@@ -519,7 +519,7 @@ export function B2BCommerceView() {
       {tab === 'one_request' && (
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-5">
           <div className="space-y-2">
-            <h2 className="text-lg font-bold text-[#101828]">One Request — Nhập 1 nhu cầu, nhận gợi ý có giải thích</h2>
+            <h2 className="text-lg font-bold text-[#101828]">Một yêu cầu — nhập một nhu cầu, nhận gợi ý có giải thích</h2>
             <textarea
               rows={3}
               value={oneReqInput}

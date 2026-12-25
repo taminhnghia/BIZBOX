@@ -51,17 +51,17 @@ export interface WorkflowDefinition {
 export const WORKFLOW_DEFINITIONS: Record<WorkflowType, WorkflowDefinition> = {
   company_onboarding: { type: 'company_onboarding', label: 'Đăng ký / Nhận quyền DN', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['platform_admin', 'reviewer'] },
   supplier_approval: { type: 'supplier_approval', label: 'Phê duyệt Nhà cung cấp', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['platform_admin', 'reviewer'] },
-  rfq: { type: 'rfq', label: 'Yêu cầu báo giá (RFQ)', requiresEvidenceOnApprove: false, allowReopenFrom: ['cancelled', 'rejected'], authorizedApproverRoles: ['buyer', 'procurement_manager', 'business_owner'] },
-  purchase_approval: { type: 'purchase_approval', label: 'Phê duyệt Đơn mua (PO)', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['finance', 'business_owner', 'procurement_manager'] },
-  referral: { type: 'referral', label: 'Giới thiệu (1 cấp, không MLM)', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['receiver', 'platform_admin'] },
+  rfq: { type: 'rfq', label: 'Yêu cầu báo giá', requiresEvidenceOnApprove: false, allowReopenFrom: ['cancelled', 'rejected'], authorizedApproverRoles: ['buyer', 'procurement_manager', 'business_owner'] },
+  purchase_approval: { type: 'purchase_approval', label: 'Phê duyệt đơn đặt hàng', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['finance', 'business_owner', 'procurement_manager'] },
+  referral: { type: 'referral', label: 'Giới thiệu đối tác một cấp', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['receiver', 'platform_admin'] },
   service_booking: { type: 'service_booking', label: 'Đặt dịch vụ vận hành', requiresEvidenceOnApprove: false, allowReopenFrom: ['cancelled'], authorizedApproverRoles: ['service_provider', 'buyer', 'business_owner'] },
   office_rental: { type: 'office_rental', label: 'Khảo sát & Thuê văn phòng', requiresEvidenceOnApprove: false, allowReopenFrom: ['cancelled'], authorizedApproverRoles: ['landlord', 'broker', 'business_owner'] },
-  project_execution: { type: 'project_execution', label: 'Triển khai Project Room', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['project_lead', 'business_owner'] },
-  event_registration: { type: 'event_registration', label: 'Đăng ký Sự kiện', requiresEvidenceOnApprove: false, allowReopenFrom: ['cancelled'], authorizedApproverRoles: ['organizer', 'platform_admin', 'member'] },
-  sponsorship: { type: 'sponsorship', label: 'Tài trợ Sự kiện (Sponsored)', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['organizer', 'finance', 'platform_admin'] },
-  contribution: { type: 'contribution', label: 'Đóng góp CON01–CON15', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['community_manager', 'verifier', 'platform_admin'] },
-  trust_appeal: { type: 'trust_appeal', label: 'Khiếu nại Trust Index', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['trust_committee', 'platform_admin'] },
-  fund_proposal: { type: 'fund_proposal', label: 'Đề xuất Quỹ (Maker-Checker)', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['checker', 'finance', 'platform_admin'] },
+  project_execution: { type: 'project_execution', label: 'Triển khai không gian dự án', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['project_lead', 'business_owner'] },
+  event_registration: { type: 'event_registration', label: 'Đăng ký sự kiện', requiresEvidenceOnApprove: false, allowReopenFrom: ['cancelled'], authorizedApproverRoles: ['organizer', 'platform_admin', 'member'] },
+  sponsorship: { type: 'sponsorship', label: 'Tài trợ sự kiện', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['organizer', 'finance', 'platform_admin'] },
+  contribution: { type: 'contribution', label: 'Đóng góp cộng đồng CON01–CON15', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['community_manager', 'verifier', 'platform_admin'] },
+  trust_appeal: { type: 'trust_appeal', label: 'Khiếu nại chỉ số tín nhiệm', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['trust_committee', 'platform_admin'] },
+  fund_proposal: { type: 'fund_proposal', label: 'Đề xuất quỹ hai cấp', requiresEvidenceOnApprove: true, allowReopenFrom: ['rejected'], authorizedApproverRoles: ['checker', 'finance', 'platform_admin'] },
 };
 
 const VALID_TRANSITIONS: Record<WorkflowState, WorkflowState[]> = {

@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V13.0 — Centralized Internationalization Engine
+ * BIZBOX 360 V13.1 — Centralized Internationalization Engine
  *
  * Five first-class native languages:
  * - vi (vi-VN) — Vietnamese (default)
@@ -345,8 +345,8 @@ export const I18N_MESSAGES: Record<Locale, I18nNamespaces> = {
     },
     navigation: {
       home: 'Trang chủ',
-      dashboard: 'Bảng tổng quan',
-      marketplace: 'Sàn giao thương',
+      dashboard: 'Tổng quan',
+      marketplace: 'Sàn thương mại',
       directory: 'Danh bạ doanh nghiệp',
       matching: 'Kết nối giao thương',
       vnKorea: 'Kết nối Việt Nam – Hàn Quốc',

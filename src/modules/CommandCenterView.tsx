@@ -60,10 +60,10 @@ export function CommandCenterView() {
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V10.0 · Business Command Center</p>
+          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 · Trung tâm điều hành doanh nghiệp</p>
           <h1 className="text-2xl font-bold text-[#101828] mt-1">Bảng điều khiển hợp nhất — {activeOrg.name}</h1>
           <p className="text-sm text-[#475467] mt-1">
-            Số liệu được tính trực tiếp từ trạng thái DEMO cục bộ. Không bịa chỉ số vận hành trực tuyến.
+            Số liệu được tính trực tiếp từ trạng thái trải nghiệm cục bộ. Không bịa chỉ số vận hành trực tuyến.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -84,7 +84,7 @@ export function CommandCenterView() {
             onClick={() => navigate('/inbox')}
             className="h-9 px-3.5 bg-[#155EEF] text-white font-semibold rounded-md cursor-pointer"
           >
-            Mở Business Inbox ({pendingApprovals})
+            Mở Hộp thư doanh nghiệp ({pendingApprovals})
           </button>
         </div>
       </div>
@@ -94,10 +94,18 @@ export function CommandCenterView() {
         <span className="font-semibold text-[#101828] inline-flex items-center gap-1.5">
           <SlidersHorizontal className="w-3.5 h-3.5 text-[#155EEF]" /> Tùy chỉnh khối hiển thị:
         </span>
-        {(Object.keys(widgets) as (keyof typeof widgets)[]).map((k) => (
+        {(
+          [
+            ['pipeline', 'Cơ hội & Danh mục'],
+            ['procurement', 'Thu mua'],
+            ['network', 'Mạng lưới'],
+            ['events', 'Sự kiện'],
+            ['community', 'Cộng đồng'],
+          ] as [keyof typeof widgets, string][]
+        ).map(([k, lbl]) => (
           <label key={k} className="inline-flex items-center gap-1.5 cursor-pointer text-[#475467]">
             <input type="checkbox" checked={widgets[k]} onChange={() => toggleWidget(k)} className="accent-[#155EEF]" />
-            <span className="capitalize">{k}</span>
+            <span>{lbl}</span>
           </label>
         ))}
       </div>
@@ -132,15 +140,15 @@ export function CommandCenterView() {
         {widgets.pipeline && (
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">
             <h2 className="text-sm font-bold text-[#101828] flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-[#155EEF]" /> Business Pipeline & Danh mục ({ROLE_LABELS[roleView]})
+              <Building2 className="w-4 h-4 text-[#155EEF]" /> Cơ hội kinh doanh & Danh mục ({ROLE_LABELS[roleView]})
             </h2>
             <p className="text-[#475467]">
-              Sản phẩm đang quản lý: <strong>{dynamicCatalog.products.length}</strong> · Cơ hội Trade Center: <strong>{opportunities.length}</strong> · Referrals (1 cấp): <strong>{referrals.length}</strong>.
+              Sản phẩm đang quản lý: <strong>{dynamicCatalog.products.length}</strong> · Cơ hội giao thương: <strong>{opportunities.length}</strong> · Giới thiệu một cấp: <strong>{referrals.length}</strong>.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => navigate('/seller')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Seller Studio</button>
-              <button type="button" onClick={() => navigate('/trade')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Trade Center</button>
-              <button type="button" onClick={() => navigate('/entitlements')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Gói & Entitlements</button>
+              <button type="button" onClick={() => navigate('/seller')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Không gian nhà cung cấp</button>
+              <button type="button" onClick={() => navigate('/trade')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Trung tâm giao thương</button>
+              <button type="button" onClick={() => navigate('/entitlements')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Gói & Quyền lợi</button>
             </div>
           </div>
         )}
@@ -149,26 +157,26 @@ export function CommandCenterView() {
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">
             <h2 className="text-sm font-bold text-[#101828]">Thu mua & Đơn hàng</h2>
             <p className="text-[#475467]">
-              Tổng số RFQ: <strong>{rfqs.length}</strong> · Đơn hàng mẫu của tổ chức: <strong>{orders.length}</strong>.
+              Tổng số yêu cầu báo giá: <strong>{rfqs.length}</strong> · Đơn hàng mẫu của tổ chức: <strong>{orders.length}</strong>.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => navigate('/buyer')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Buyer Studio</button>
-              <button type="button" onClick={() => navigate('/one-request')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">One Request</button>
-              <button type="button" onClick={() => navigate('/search')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Universal Search V3</button>
+              <button type="button" onClick={() => navigate('/buyer')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Không gian thu mua</button>
+              <button type="button" onClick={() => navigate('/one-request')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Một yêu cầu</button>
+              <button type="button" onClick={() => navigate('/search')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Tìm kiếm toàn hệ thống</button>
             </div>
           </div>
         )}
 
         {widgets.network && (
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#101828]">Mạng lưới, CLB & Cuộc họp</h2>
+            <h2 className="text-sm font-bold text-[#101828]">Mạng lưới, Câu lạc bộ & Cuộc họp</h2>
             <p className="text-[#475467]">
-              CLB Doanh nhân: <strong>{clubs.length}</strong> · Cuộc họp đã lên lịch: <strong>{meetings.length}</strong> · Referrals: <strong>{referrals.length}</strong>.
+              Câu lạc bộ doanh nhân: <strong>{clubs.length}</strong> · Cuộc họp đã lên lịch: <strong>{meetings.length}</strong> · Giới thiệu: <strong>{referrals.length}</strong>.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => navigate('/clubs')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">CLB Doanh nhân</button>
-              <button type="button" onClick={() => navigate('/trust')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Trust Center</button>
-              <button type="button" onClick={() => navigate('/integrations')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Integration Gateway</button>
+              <button type="button" onClick={() => navigate('/clubs')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Câu lạc bộ doanh nhân</button>
+              <button type="button" onClick={() => navigate('/trust')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Trung tâm tín nhiệm</button>
+              <button type="button" onClick={() => navigate('/integrations')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Cổng tích hợp</button>
             </div>
           </div>
         )}
@@ -183,9 +191,9 @@ export function CommandCenterView() {
               Sự kiện hợp nhất: <strong>{events.length}</strong> · Chiến dịch cộng đồng: <strong>{campaigns.length}</strong> · Đóng góp CON01–15: <strong>{contributions.length}</strong>.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => navigate('/events')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Events Hub</button>
-              <button type="button" onClick={() => navigate('/community')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Community Impact</button>
-              <button type="button" onClick={() => navigate('/admin')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Admin Control Tower</button>
+              <button type="button" onClick={() => navigate('/events')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Sự kiện</button>
+              <button type="button" onClick={() => navigate('/community')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Tác động cộng đồng</button>
+              <button type="button" onClick={() => navigate('/admin')} className="h-8 px-3 border border-[#D0D5DD] rounded font-medium hover:border-[#155EEF] cursor-pointer">Trung tâm quản trị</button>
             </div>
           </div>
         )}

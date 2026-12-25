@@ -252,7 +252,7 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
                   <button
                     type="button"
                     onClick={() => {
-                      toast(`Đã tạo gói RFQ phối hợp gửi đến các thành viên ${selectedPt.nameVi} (báo giá tách riêng từng DN).`, 'success');
+                      toast(`Đã tạo gói yêu cầu báo giá phối hợp gửi đến các thành viên ${selectedPt.nameVi} (báo giá tách riêng từng doanh nghiệp).`, 'success');
                       navigate('/rfq');
                     }}
                     className="h-9 px-4 bg-[#155EEF] text-white font-semibold rounded cursor-pointer"
@@ -264,7 +264,7 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
                     onClick={() => navigate('/project-room')}
                     className="h-9 px-4 bg-white border border-[#D0D5DD] text-[#101828] font-medium rounded cursor-pointer"
                   >
-                    Mở Project Room
+                    Mở không gian dự án
                   </button>
                 </div>
               </div>

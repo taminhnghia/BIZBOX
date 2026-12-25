@@ -28,7 +28,7 @@ export function OneRequestView() {
       return;
     }
     addRfq({
-      title: `One Request: ${selectedItems.map((i) => i.categoryLabel).join(' + ')}`,
+      title: `Một yêu cầu: ${selectedItems.map((i) => i.categoryLabel).join(' + ')}`,
       type: 'project',
       mode: 'open',
       buyerOrg: activeOrg.name,
@@ -39,7 +39,7 @@ export function OneRequestView() {
     });
     const code = `REQ-${Date.now().toString().slice(-5)}`;
     setSubmittedCode(code);
-    toast('Đã tạo RFQ đa hạng mục từ BIZBOX One Request (DEMO)', 'success');
+    toast('Đã tạo yêu cầu báo giá đa hạng mục từ Một yêu cầu (chế độ trải nghiệm)', 'success');
   };
 
   return (
@@ -47,13 +47,13 @@ export function OneRequestView() {
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-2">
         <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          BIZBOX One Request · Một yêu cầu, nhiều giải pháp
+          BIZBOX Một yêu cầu · Một đầu vào, nhiều giải pháp
         </p>
         <h1 className="text-2xl font-bold text-[#101828]">
           Mô tả nhu cầu bằng ngôn ngữ tự nhiên — tự động tách hạng mục
         </h1>
         <p className="text-sm text-[#475467] max-w-3xl">
-          Bộ phân tách từ khóa nội bộ (chạy ngay trong trình duyệt, không cần API key trả phí) giúp tách một nhu cầu tổng hợp thành các yêu cầu con về văn phòng, nội thất, sản phẩm, dịch vụ và thuê thiết bị để bạn xác nhận trước khi gửi RFQ.
+          Bộ phân tách từ khóa nội bộ (chạy ngay trong trình duyệt, không cần khóa kết nối trả phí) giúp tách một nhu cầu tổng hợp thành các yêu cầu con về văn phòng, nội thất, sản phẩm, dịch vụ và thuê thiết bị để bạn xác nhận trước khi gửi yêu cầu báo giá.
         </p>
       </div>
 

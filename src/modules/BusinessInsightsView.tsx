@@ -50,10 +50,10 @@ export function BusinessInsightsView({ initialTab = 'overview' }: { initialTab?:
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
         {[
           { label: 'Ngành kinh tế', val: insights.totals.industries },
-          { label: 'DN (DEMO)', val: insights.totals.companiesDemo },
+          { label: 'Doanh nghiệp (mẫu)', val: insights.totals.companiesDemo },
           { label: 'Thương hiệu', val: insights.totals.brands },
-          { label: 'Vai trò Power Team còn trống', val: insights.powerTeamRoleCoverage.openGapRoles },
-          { label: 'Tài sản Media có nguồn', val: insights.totals.mediaRecords },
+          { label: 'Vai trò đội nhóm còn trống', val: insights.powerTeamRoleCoverage.openGapRoles },
+          { label: 'Tư liệu hình ảnh có nguồn', val: insights.totals.mediaRecords },
         ].map((k) => (
           <div key={k.label} className="bg-white border border-[#E4E7EC] rounded-lg p-5">
             <p className="text-[#667085]">{k.label}</p>

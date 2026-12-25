@@ -200,7 +200,7 @@ export function CatalogView({ mode, categorySlug }: CatalogViewProps) {
       {filteredProducts.length === 0 ? (
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-12 text-center space-y-3">
           <p className="text-sm font-semibold text-[#101828]">Không tìm thấy sản phẩm phù hợp</p>
-          <p className="text-xs text-[#667085]">Hãy thử xóa bộ lọc hoặc gửi yêu cầu báo giá (RFQ) để tìm nhà cung cấp.</p>
+          <p className="text-xs text-[#667085]">Hãy thử xóa bộ lọc hoặc gửi yêu cầu báo giá để tìm nhà cung cấp.</p>
           <button
             type="button"
             onClick={() => {

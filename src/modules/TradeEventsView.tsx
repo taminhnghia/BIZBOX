@@ -21,11 +21,11 @@ const OPPORTUNITY_TYPE_LABELS: Record<TradeOpportunityType, string> = {
   export: 'Xuất khẩu',
   partnership: 'Hợp tác chiến lược',
   private_tender: 'Mời thầu kín',
-  rfq: 'Yêu cầu báo giá (RFQ)',
+  rfq: 'Yêu cầu báo giá',
   project_cooperation: 'Hợp tác dự án',
   recurring_supply: 'Cung ứng định kỳ',
-  logistics_cooperation: 'Hợp tác Logistics',
-  stock_clearance: 'Thanh lý tồn kho B2B',
+  logistics_cooperation: 'Hợp tác hậu cần & vận chuyển',
+  stock_clearance: 'Thanh lý tồn kho doanh nghiệp',
 };
 
 const LIFECYCLE_STAGES: TradeLifecycleStatus[] = [

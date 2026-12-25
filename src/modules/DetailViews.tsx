@@ -277,7 +277,7 @@ export function BrandStorefrontView({ brandSlug }: { brandSlug: string }) {
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs text-[#155EEF] font-medium">BIZBOX Mall · Gian hàng thương hiệu</p>
+            <p className="text-xs text-[#155EEF] font-medium">Gian hàng chính hãng · Thương hiệu</p>
             <h1 className="text-2xl font-bold text-[#101828] mt-0.5">{brand.name}</h1>
             <p className="text-xs text-[#475467] mt-1">
               Xuất xứ: {brand.country} ·{' '}
@@ -286,7 +286,7 @@ export function BrandStorefrontView({ brandSlug }: { brandSlug: string }) {
           </div>
           <button
             type="button"
-            onClick={() => toast('Đã gửi yêu cầu liên hệ phân phối chính hãng (DEMO)', 'info')}
+            onClick={() => toast('Đã gửi yêu cầu liên hệ phân phối chính hãng (mô phỏng)', 'info')}
             className="h-9 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md cursor-pointer"
           >
             Đăng ký làm đại lý phân phối
@@ -340,7 +340,7 @@ export function FactorySupplierStorefrontView({ supplierSlug }: { supplierSlug: 
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#155EEF] flex items-center gap-1">
-            <Factory className="w-3.5 h-3.5" /> Factory Direct · Hồ sơ nhà sản xuất
+            <Factory className="w-3.5 h-3.5" /> Trực tiếp nhà máy · Hồ sơ nhà sản xuất
           </p>
           <h1 className="text-2xl font-bold text-[#101828]">{mfr.name}</h1>
           <p className="text-xs text-[#475467]">

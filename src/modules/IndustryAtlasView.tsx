@@ -4,17 +4,18 @@ import { useApp } from '../context/AppContext';
 import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies';
 import { getIndustryMetrics } from '../lib/businessUniverseEngine';
 import { normalizeVietnamese } from '../lib/search';
+import { getLocalizedIndustryGroupLabel, getLocalizedSectorLabel } from '../lib/demoDataI18n';
 
 export type IndustrySubTab = 'overview' | 'companies' | 'products' | 'services' | 'brands' | 'supply-chain';
 
-const GROUP_LABELS: Record<string, string> = {
-  all: 'Tất cả (40)',
-  agriculture_food: 'Nông nghiệp & F&B',
-  industrial_mfg: 'Công nghiệp & SX',
-  office_tech: 'Văn phòng & CNTT',
-  services_pro: 'Dịch vụ chuyên môn',
-  commerce_life: 'Thương mại & Đời sống',
-};
+const INDUSTRY_GROUP_KEYS = [
+  'all',
+  'agriculture_food',
+  'industrial_mfg',
+  'office_tech',
+  'services_pro',
+  'commerce_life',
+] as const;
 
 export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: string; initialTab?: IndustrySubTab }) {
   const { navigate, locale } = useApp();
@@ -27,7 +28,8 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
     return INDUSTRY_SECTORS.filter((ind) => {
       if (group !== 'all' && ind.group !== group) return false;
       if (!q) return true;
-      return normalizeVietnamese(`${ind.code} ${ind.labels.vi} ${ind.labels.en} ${ind.labels.zh} ${ind.labels.ja} ${ind.subcategories.join(' ')}`).includes(q);
+      const koLabel = getLocalizedSectorLabel(ind, 'ko');
+      return normalizeVietnamese(`${ind.code} ${ind.labels.vi} ${ind.labels.en} ${ind.labels.zh} ${ind.labels.ja} ${koLabel} ${ind.subcategories.join(' ')}`).includes(q);
     });
   }, [query, group]);
 
@@ -65,7 +67,7 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
               />
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
-              {Object.entries(GROUP_LABELS).map(([k, lbl]) => (
+              {INDUSTRY_GROUP_KEYS.map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -74,7 +76,7 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
                     group === k ? 'bg-[#101828] text-white border-[#101828]' : 'bg-white text-[#475467] border-[#E4E7EC] hover:border-[#155EEF]'
                   }`}
                 >
-                  {lbl}
+                  {k === 'all' ? `${getLocalizedIndustryGroupLabel(k, locale)} (40)` : getLocalizedIndustryGroupLabel(k, locale)}
                 </button>
               ))}
             </div>
@@ -94,8 +96,7 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
                   <span className="font-mono font-semibold text-[#155EEF]">{ind.code}</span>
                   <span className="text-[#667085]">{ind.subcategories.length} phân ngành</span>
                 </div>
-                <h2 className="text-sm font-bold text-[#101828]">{ind.labels[locale] || ind.labels.vi}</h2>
-                <p className="text-[11px] text-[#667085]">{ind.labels.en} · {ind.labels.zh} · {ind.labels.ja}</p>
+                <h2 className="text-sm font-bold text-[#101828]">{getLocalizedSectorLabel(ind, locale)}</h2>
                 <p className="text-xs text-[#475467] line-clamp-2">{ind.subcategories.slice(0, 4).join(' · ')}</p>
               </div>
               <span className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1">
@@ -137,8 +138,8 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-mono font-semibold text-[#155EEF]">{sector.code} · {sector.classification}</p>
-            <h1 className="text-2xl font-bold text-[#101828]">{sector.labels.vi} — {sector.labels.en}</h1>
-            <p className="text-xs text-[#667085]">{sector.labels.zh} · {sector.labels.ja} · {sector.vsicReferenceNote}</p>
+            <h1 className="text-2xl font-bold text-[#101828]">{getLocalizedSectorLabel(sector, locale)}</h1>
+            <p className="text-xs text-[#667085]">{sector.vsicReferenceNote}</p>
           </div>
           <button type="button" onClick={() => navigate('/industries')} className="h-9 px-3 border border-[#D0D5DD] rounded-md text-xs font-semibold text-[#101828] cursor-pointer">
             ← Tất cả 40 ngành

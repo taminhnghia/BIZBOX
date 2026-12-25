@@ -93,10 +93,10 @@ export function CommunityImpactView({ initialTab = 'overview' }: { initialTab?: 
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
-          <p className="text-xs font-semibold text-[#067647] uppercase tracking-wide">BIZBOX Community Impact · Business · People · Community</p>
-          <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">Tác động Cộng đồng, Tình nguyện, Đóng góp & Impact Passport</h1>
+          <p className="text-xs font-semibold text-[#067647] uppercase tracking-wide">BIZBOX Tác động cộng đồng · Doanh nghiệp · Con người · Xã hội</p>
+          <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">Tác động cộng đồng, tình nguyện, đóng góp & hộ chiếu tác động</h1>
           <p className="text-sm text-[#475467]">
-            Gồm 30 mẫu chiến dịch (IMP01–IMP30), 15 loại đóng góp (CON01–CON15) và báo cáo CSR tự nguyện. Hoạt động gây quỹ bên ngoài hiện <strong>đã khóa</strong> trong DEMO_MODE.
+            Gồm 30 mẫu chiến dịch (IMP01–IMP30), 15 loại đóng góp (CON01–CON15) và báo cáo trách nhiệm xã hội tự nguyện. Hoạt động gây quỹ bên ngoài hiện <strong>đã khóa</strong> trong chế độ trải nghiệm.
           </p>
         </div>
         <button

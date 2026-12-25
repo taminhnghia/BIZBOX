@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V13.0 — Global Business Directory & Vietnam–Korea Business Connect Engine
+ * BIZBOX 360 V13.1 — Global Business Directory & Vietnam–Korea Business Connect Engine
  *
  * Extensible bilateral corridor architecture inside the unified BIZBOX platform.
  * All sample profiles are explicitly labeled isDemo: true with honest verification statuses.

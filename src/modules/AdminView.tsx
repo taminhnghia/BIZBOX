@@ -128,19 +128,19 @@ export function AdminView() {
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#FF7500]">Super Admin · Môi trường cấu hình DEMO_MODE</p>
-          <h1 className="text-2xl font-bold text-[#101828] mt-0.5">Trung tâm Quản trị & Hoạch định Tài chính</h1>
+          <p className="text-xs font-medium text-[#FF7500]">Quản trị cấp cao · Môi trường cấu hình trải nghiệm</p>
+          <h1 className="text-2xl font-bold text-[#101828] mt-0.5">Trung tâm quản trị & hoạch định tài chính</h1>
         </div>
         <div className="flex flex-wrap gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
           {[
             { id: 'financial', label: 'Tài chính 2027–2031' },
             { id: 'policies', label: 'Biểu phí REV01–08' },
-            { id: 'verify', label: 'Thẩm định NCC' },
+            { id: 'verify', label: 'Thẩm định nhà cung cấp' },
             { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
             { id: 'v7_governance', label: 'Quản trị V10.0' },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
-            { id: 'flags', label: `Feature Flags (${featureFlags.length})` },
-            { id: 'audit', label: 'Audit Logs' },
+            { id: 'flags', label: `Cờ tính năng (${featureFlags.length})` },
+            { id: 'audit', label: 'Nhật ký kiểm toán' },
           ].map((t) => (
             <button
               key={t.id}
@@ -159,20 +159,20 @@ export function AdminView() {
       {tab === 'moderation' && (
         <div className="space-y-5">
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-2 text-xs">
-            <h2 className="text-sm font-bold text-[#101828]">Hồ sơ Onboarding nhà bán mới nhất</h2>
+            <h2 className="text-sm font-bold text-[#101828]">Hồ sơ đăng ký nhà bán mới nhất</h2>
             <p className="text-[#475467]">
               Công ty: <strong>{sellerOnboarding.companyName || 'Chưa có hồ sơ mới'}</strong> · Trạng thái: <strong className="text-[#155EEF]">{sellerOnboarding.status}</strong> · Hoạt động: {sellerOnboarding.activities.join(', ')}
             </p>
             <p className="text-[#667085]">Chiến dịch quảng cáo đang theo dõi: {adCampaigns.length} (tách biệt hoàn toàn khỏi tích xác thực).</p>
           </div>
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 overflow-x-auto">
-            <h2 className="text-sm font-bold text-[#101828] mb-3">Hàng đợi kiểm duyệt sản phẩm (Seller Studio → Marketplace)</h2>
+            <h2 className="text-sm font-bold text-[#101828] mb-3">Hàng đợi kiểm duyệt sản phẩm (Không gian nhà cung cấp → Sàn giao thương)</h2>
             <table className="w-full text-xs text-left min-w-[680px]">
               <thead className="border-b border-[#E4E7EC] text-[#667085]">
                 <tr>
                   <th className="py-2 pr-3">Sản phẩm</th>
                   <th className="py-2 px-3">Danh mục</th>
-                  <th className="py-2 px-3">Offers</th>
+                  <th className="py-2 px-3">Chào bán</th>
                   <th className="py-2 px-3">Trạng thái</th>
                   <th className="py-2 pl-3 text-right">Kiểm duyệt</th>
                 </tr>
@@ -341,14 +341,14 @@ export function AdminView() {
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#101828]">Kiểm duyệt & Xác minh Hồ sơ Doanh nghiệp (V7.0)</h2>
-                <p className="text-xs text-[#667085]">Gói trả phí hoàn toàn độc lập với huy hiệu xác minh. Mọi thao tác chỉ lưu cục bộ DEMO_MODE.</p>
+                <h2 className="text-sm font-bold text-[#101828]">Kiểm duyệt & xác minh hồ sơ doanh nghiệp (V7.0)</h2>
+                <p className="text-xs text-[#667085]">Gói trả phí hoàn toàn độc lập với huy hiệu xác minh. Mọi thao tác chỉ lưu cục bộ trong chế độ trải nghiệm.</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   resetEcosystemDemo();
-                  toast('Đã khôi phục dữ liệu hệ sinh thái V7.0 về mặc định DEMO.', 'info');
+                  toast('Đã khôi phục dữ liệu hệ sinh thái V7.0 về mặc định trải nghiệm.', 'info');
                 }}
                 className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
               >
