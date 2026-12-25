@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   Bell,
-  Building2,
   Camera,
   ChevronDown,
   Compass,
@@ -28,6 +27,7 @@ import { runUniversalSearch } from '../lib/search';
 import { slugify } from '../lib/router';
 import { V122_TEXT } from '../lib/v122I18n';
 import { I18N_MESSAGES } from '../lib/i18nEngine';
+import { BRAND_ASSETS } from '../lib/brandAssets';
 import type { NavSection } from '../data/types';
 
 export function AppHeader() {
@@ -438,15 +438,25 @@ export function AppHeader() {
       {/* Main sticky marketplace header */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E4E7EC]">
         <div className="max-w-[1360px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3 lg:gap-5">
-          {/* Wordmark */}
+          {/* Brand Logo + Wordmark */}
           <button
             type="button"
             onClick={() => go('/')}
-            className="text-xl font-bold tracking-tight text-[#101828] whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-0.5"
+            className="text-xl font-bold tracking-tight text-[#101828] whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
             aria-label="BIZBOX Home"
           >
-            <span>BIZ</span>
-            <span className="text-[#155EEF]">BOX</span>
+            <img
+              src={BRAND_ASSETS.logoMark}
+              alt="BIZBOX"
+              width={32}
+              height={32}
+              referrerPolicy="no-referrer"
+              className="w-8 h-8 rounded-md object-contain bg-white border border-[#E4E7EC] shrink-0"
+            />
+            <span className="flex items-center gap-0">
+              <span>BIZ</span>
+              <span className="text-[#155EEF]">BOX</span>
+            </span>
           </button>
 
           {/* Location selector (desktop) */}
@@ -655,11 +665,32 @@ export function AppHeader() {
                 className="inline-flex items-center gap-1.5 h-9 px-2.5 border border-[#D0D5DD] rounded-md text-xs font-medium text-[#101828] hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 aria-label="Organization and Role Switcher"
               >
-                <Building2 className="w-3.5 h-3.5 text-[#155EEF]" />
+                <img
+                  src={BRAND_ASSETS.avatar}
+                  alt={activeOrg.name}
+                  width={24}
+                  height={24}
+                  referrerPolicy="no-referrer"
+                  className="w-6 h-6 rounded-full object-cover shrink-0 border border-[#E4E7EC]"
+                />
                 <span className="hidden lg:inline max-w-[116px] truncate">{activeRoleLabel}</span>
               </button>
               {accountOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50 p-4 space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#E4E7EC]">
+                    <img
+                      src={BRAND_ASSETS.avatar}
+                      alt={activeOrg.name}
+                      width={40}
+                      height={40}
+                      referrerPolicy="no-referrer"
+                      className="w-10 h-10 rounded-full object-cover shrink-0 border border-[#E4E7EC]"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#101828] truncate">{activeOrg.name}</p>
+                      <p className="text-[11px] text-[#667085] truncate">{activeRoleLabel}</p>
+                    </div>
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#101828] mb-1.5">
                       Tổ chức / Doanh nghiệp (Multi-tenant)
@@ -915,7 +946,17 @@ export function AppHeader() {
                   </div>
                 </div>
                 <div className="col-span-3 border-l border-[#E4E7EC] pl-6 space-y-2 text-xs">
-                  <p className="font-bold text-[#101828]">BIZBOX 360 V12.2</p>
+                  <div className="overflow-hidden rounded-md border border-[#E4E7EC] mb-2">
+                    <img
+                      src={BRAND_ASSETS.thumbnail}
+                      alt="BIZBOX 360"
+                      width={320}
+                      height={168}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-24 object-cover block"
+                    />
+                  </div>
+                  <p className="font-bold text-[#101828]">BIZBOX 360</p>
                   {[
                     { label: t.nav.officeSpace || v122.pillars.space, path: '/office-space' },
                     { label: t.nav.trustV2 || v122.pillars.trust, path: '/trust-v2' },

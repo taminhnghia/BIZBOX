@@ -1,5 +1,6 @@
 import { useApp } from '../context/AppContext';
 import { I18N_MESSAGES } from '../lib/i18nEngine';
+import { BRAND_ASSETS } from '../lib/brandAssets';
 import type { Locale } from '../data/types';
 
 const FOOTER_COPY: Record<
@@ -222,10 +223,20 @@ export function SiteFooter() {
           <button
             type="button"
             onClick={() => go('/')}
-            className="text-xl font-bold tracking-tight cursor-pointer"
+            className="text-xl font-bold tracking-tight cursor-pointer inline-flex items-center gap-2.5"
           >
-            <span>BIZ</span>
-            <span className="text-[#FF7500]">BOX</span>
+            <img
+              src={BRAND_ASSETS.icon192}
+              alt="BIZBOX"
+              width={32}
+              height={32}
+              referrerPolicy="no-referrer"
+              className="w-8 h-8 rounded-lg object-cover shrink-0"
+            />
+            <span>
+              <span>BIZ</span>
+              <span className="text-[#FF7500]">BOX</span>
+            </span>
           </button>
           <p className="text-xs text-white/75 leading-relaxed">{c.tagline}</p>
           <p className="text-[11px] text-white/55">

@@ -709,6 +709,9 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
+    app.get('/favicon.ico', (_req: Request, res: Response) => {
+      res.type('image/x-icon').sendFile(path.resolve(process.cwd(), 'public/favicon.ico'));
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
