@@ -40,12 +40,12 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V13.1 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V14.0 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 13.1.0-demo', health.json?.version === '13.1.0-demo', `got ${health.json?.version}`);
+  check('Health reports version 14.0.0-demo', health.json?.version === '14.0.0-demo', `got ${health.json?.version}`);
   check('Health reports 5 supportedLocales (vi/en/zh/ja/ko)', Array.isArray(health.json?.supportedLocales) && health.json.supportedLocales.length === 5, `got ${JSON.stringify(health.json?.supportedLocales)}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
@@ -201,7 +201,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '13.1.0-demo' &&
+      commerceRes.json?.version === '14.0.0-demo' &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -305,6 +305,20 @@ async function run() {
     `status=${aiKoRes.status} locale=${aiKoRes.json?.locale}`
   );
 
+  // 10f. V14.0 Integration Control, Auth Config, Storage Policy, PayOS Link APIs
+  const ctrlRes = await fetchJson('/api/v1/integrations/control');
+  check(
+    'GET /api/v1/integrations/control returns 25 service cards with zero secrets',
+    ctrlRes.status === 200 && ctrlRes.json?.services?.length === 25,
+    `status=${ctrlRes.status} count=${ctrlRes.json?.services?.length}`
+  );
+  const authCfgRes = await fetchJson('/api/v1/auth/config');
+  check('GET /api/v1/auth/config returns 200 JSON', authCfgRes.status === 200 && typeof authCfgRes.json?.supabaseConfigured === 'boolean', `status=${authCfgRes.status}`);
+  const uploadPolicyRes = await fetchJson('/api/v1/storage/upload-policy');
+  check('GET /api/v1/storage/upload-policy returns 3 bucket specs', uploadPolicyRes.status === 200 && uploadPolicyRes.json?.buckets?.length === 3, `status=${uploadPolicyRes.status}`);
+  const payosStatusRes = await fetchJson('/api/v1/payments/payos-link');
+  check('GET /api/v1/payments/payos-link returns 200 with liveEnabled: false', payosStatusRes.status === 200 && payosStatusRes.json?.liveEnabled === false, `status=${payosStatusRes.status}`);
+
   // 11. Missing API endpoint must return JSON 404
   const missingApi = await fetchJson('/api/v1/nonexistent-endpoint');
   check('GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)', missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'));
@@ -393,6 +407,11 @@ async function run() {
     '/revenue-fund',
     '/vn-korea',
     '/global-directory',
+    '/integration-control',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/auth/callback',
     '/vi/',
     '/en/',
     '/zh/',

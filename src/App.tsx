@@ -246,6 +246,12 @@ const RevenueFundV2View = lazy(() =>
 const InternationalConnectView = lazy(() =>
   import('./modules/InternationalConnectView').then((m) => ({ default: m.InternationalConnectView }))
 );
+const IntegrationControlCenterView = lazy(() =>
+  import('./modules/IntegrationControlCenterView').then((m) => ({ default: m.IntegrationControlCenterView }))
+);
+const AuthPortalView = lazy(() =>
+  import('./modules/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -261,8 +267,18 @@ function RouteSkeleton() {
 }
 
 function ToastStack() {
-  const { toasts, dismissToast } = useApp();
+  const { toasts, dismissToast, locale } = useApp();
   if (toasts.length === 0) return null;
+  const dismissLabel =
+    locale === 'en'
+      ? 'Dismiss notification'
+      : locale === 'zh'
+      ? '关闭通知'
+      : locale === 'ja'
+      ? '通知を閉じる'
+      : locale === 'ko'
+      ? '알림 닫기'
+      : 'Đóng thông báo';
 
   return (
     <div className="fixed bottom-18 lg:bottom-5 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)]">
@@ -283,7 +299,7 @@ function ToastStack() {
             type="button"
             onClick={() => dismissToast(t.id)}
             className="opacity-70 hover:opacity-100 cursor-pointer shrink-0"
-            aria-label="Dismiss notification"
+            aria-label={dismissLabel}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -584,6 +600,16 @@ function WorkspaceShell() {
         return <InternationalConnectView initialTab="vn_korea" />;
       case 'global_directory':
         return <InternationalConnectView initialTab="directory" />;
+      case 'integration_control':
+        return <IntegrationControlCenterView />;
+      case 'login':
+        return <AuthPortalView initialMode="login" />;
+      case 'register':
+        return <AuthPortalView initialMode="register" />;
+      case 'forgot_password':
+        return <AuthPortalView initialMode="forgot" />;
+      case 'auth_callback':
+        return <AuthPortalView initialMode="callback" />;
       case 'not_found':
       default:
         return <NotFoundView />;

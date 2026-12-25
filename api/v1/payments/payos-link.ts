@@ -1,0 +1,57 @@
+import type { IncomingMessage, ServerResponse } from 'http';
+import { createPayosPaymentLink, getPayosConfig } from '../../_shared/payosAdapter.js';
+import { applySecurityHeaders, authorizeAction, resolveRequestSession } from '../../_shared/security.js';
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+export default async function handler(req: IncomingMessage & { body?: Record<string, unknown> }, res: ServerResponse) {
+  applySecurityHeaders(res);
+  if (req.method === 'GET') {
+    const cfg = getPayosConfig();
+    res.statusCode = 200;
+    res.end(
+      JSON.stringify({
+        configured: cfg.configured,
+        liveEnabled: cfg.liveEnabled,
+        webhookPath: cfg.webhookPath,
+      })
+    );
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.statusCode = 405;
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    return;
+  }
+  const session = resolveRequestSession(req);
+  const authz = authorizeAction(session, 'order:create');
+  if (!authz.allowed && session?.mode !== 'DEMO_MODE') {
+    res.statusCode = authz.status;
+    res.end(JSON.stringify({ error: authz.reason }));
+    return;
+  }
+  let body: Record<string, unknown> = {};
+  try {
+    body = req.body && typeof req.body === 'object' ? req.body : JSON.parse(await readBody(req));
+  } catch {
+    res.statusCode = 400;
+    res.end(JSON.stringify({ error: 'Invalid JSON body.' }));
+    return;
+  }
+  const result = await createPayosPaymentLink({
+    orderCode: Number(body.orderCode),
+    amountVnd: Number(body.amountVnd),
+    description: String(body.description || 'BIZBOX'),
+    buyerName: typeof body.buyerName === 'string' ? body.buyerName : undefined,
+    buyerEmail: typeof body.buyerEmail === 'string' ? body.buyerEmail : undefined,
+  });
+  res.statusCode = result.status;
+  res.end(JSON.stringify(result));
+}

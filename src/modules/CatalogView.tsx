@@ -7,6 +7,7 @@ import { formatVND } from '../lib/tokens';
 import { resolveUnitPrice } from '../lib/pricing';
 import { slugify } from '../lib/router';
 import { SafeImage } from '../components/SafeImage';
+import { V14ExpandedCatalogSection } from '../components/V14ExpandedCatalogSection';
 
 interface CatalogViewProps {
   mode: 'mall' | 'factory' | 'shopping' | 'clearance';
@@ -518,6 +519,18 @@ export function CatalogView({ mode, categorySlug }: CatalogViewProps) {
           </div>
         </div>
       )}
+      <V14ExpandedCatalogSection
+        mode="products"
+        defaultChannel={
+          mode === 'mall'
+            ? 'mall'
+            : mode === 'factory'
+            ? 'factory_direct'
+            : mode === 'clearance'
+            ? 'clearance'
+            : undefined
+        }
+      />
     </div>
   );
 }

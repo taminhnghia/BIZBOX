@@ -83,13 +83,13 @@ export function ReadinessConsoleView() {
       <header className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF]">
-            BIZBOX 360 V12.0 · Production Readiness & Parity Console
+            BIZBOX 360 V14.0 · Bảng kiểm tra sẵn sàng vận hành và đối soát
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
             Kiểm tra môi trường, độ bền dữ liệu và đối soát giá gốc
           </h1>
           <p className="text-sm text-[#475467]">
-            Hiển thị kết quả trực tiếp từ máy chủ API (không lộ khóa bí mật), trạng thái 13 cờ tính năng thương mại và đối soát giá giữa giao diện với nguồn tính giá máy chủ.
+            Hiển thị kết quả trực tiếp từ máy chủ giao diện lập trình (không lộ khóa bí mật), trạng thái 13 cờ tính năng thương mại và đối soát giá giữa giao diện với nguồn tính giá máy chủ.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -103,10 +103,17 @@ export function ReadinessConsoleView() {
           </button>
           <button
             type="button"
+            onClick={() => navigate('/integration-control')}
+            className="h-9 px-3.5 border border-[#155EEF] text-[#155EEF] rounded-md text-xs font-semibold hover:bg-[#EFF8FF] cursor-pointer"
+          >
+            Kiểm soát tích hợp
+          </button>
+          <button
+            type="button"
             onClick={() => navigate('/super-id')}
             className="h-9 px-3.5 bg-[#155EEF] text-white rounded-md text-xs font-semibold hover:bg-[#104BC4] cursor-pointer"
           >
-            Mở Super ID
+            Định danh hợp nhất
           </button>
         </div>
       </header>
@@ -172,7 +179,7 @@ export function ReadinessConsoleView() {
                   : `${readiness.pricingParity.driftCount} điểm lệch`}
               </p>
               <p className="text-[11px] text-[#475467]">
-                Seed: {readiness.pricingParity.totalSeedOffers} · Server: {readiness.pricingParity.totalServerOffers}
+                Dữ liệu gốc: {readiness.pricingParity.totalSeedOffers} · Máy chủ: {readiness.pricingParity.totalServerOffers}
               </p>
             </div>
           </section>
@@ -224,7 +231,7 @@ export function ReadinessConsoleView() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-bold text-[#101828]">
-                    Báo cáo đối soát giá (Canonical Pricing Parity)
+                    Báo cáo đối soát giá gốc máy chủ
                   </h2>
                   <p className="text-xs text-[#667085]">
                     Bộ tính giá: <span className="font-mono">{parity.engineVersion}</span> · Nguồn: <span className="font-mono">{parity.sourceOfTruth}</span>
@@ -244,10 +251,10 @@ export function ReadinessConsoleView() {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#F5F7FA] text-[#475467] border-b border-[#E4E7EC]">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">Offer ID</th>
+                        <th className="px-3 py-2 font-semibold">Mã chào giá</th>
                         <th className="px-3 py-2 font-semibold">Loại sai lệch</th>
-                        <th className="px-3 py-2 font-semibold">Giá Seed</th>
-                        <th className="px-3 py-2 font-semibold">Giá Server</th>
+                        <th className="px-3 py-2 font-semibold">Giá dữ liệu gốc</th>
+                        <th className="px-3 py-2 font-semibold">Giá máy chủ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E4E7EC]">

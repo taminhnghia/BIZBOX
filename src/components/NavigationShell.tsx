@@ -283,6 +283,19 @@ export function AppHeader() {
         { label: nc.labels.rewards, path: '/rewards' },
         { label: nc.labels.fund, path: '/fund' },
         { label: nc.labels.integrations, path: '/integrations' },
+        {
+          label:
+            locale === 'en'
+              ? 'Integration Control'
+              : locale === 'zh'
+              ? '集成控制中心'
+              : locale === 'ja'
+              ? '連携制御センター'
+              : locale === 'ko'
+              ? '연동 제어 센터'
+              : 'Kiểm soát tích hợp',
+          path: '/integration-control',
+        },
         { label: nc.labels.entitlements, path: '/entitlements' },
         { label: nc.labels.insights, path: '/insights' },
         { label: nc.labels.templates, path: '/templates' },
@@ -768,7 +781,17 @@ export function AppHeader() {
                       ))}
                     </div>
                   </div>
-                  <div className="pt-2 border-t border-[#E4E7EC] grid grid-cols-2 gap-2">
+                  <div className="pt-2 border-t border-[#E4E7EC] grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        go('/login');
+                        setAccountOpen(false);
+                      }}
+                      className="h-8 text-xs font-medium border border-[#D0D5DD] rounded hover:bg-[#F5F7FA] cursor-pointer"
+                    >
+                      {locale === 'en' ? 'Sign in' : locale === 'zh' ? '登录' : locale === 'ja' ? 'ログイン' : locale === 'ko' ? '로그인' : 'Đăng nhập'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -949,6 +972,19 @@ export function AppHeader() {
                     { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
                     { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
                     { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
+                    {
+                      label:
+                        locale === 'en'
+                          ? 'Integration Control'
+                          : locale === 'zh'
+                          ? '集成控制中心'
+                          : locale === 'ja'
+                          ? '連携制御センター'
+                          : locale === 'ko'
+                          ? '연동 제어 센터'
+                          : 'Kiểm soát tích hợp',
+                      path: '/integration-control',
+                    },
                     { label: nc.labels.matching, path: '/matching' },
                     { label: nc.labels.governance, path: '/governance' },
                     { label: nc.labels.industries, path: '/industries' },
@@ -1048,6 +1084,25 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: nc.labels.adminData, path: '/admin/data' },
                 { id: 'home' as NavSection, label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
                 { id: 'home' as NavSection, label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
+                {
+                  id: 'home' as NavSection,
+                  label:
+                    locale === 'en'
+                      ? 'Integration Control'
+                      : locale === 'zh'
+                      ? '集成控制中心'
+                      : locale === 'ja'
+                      ? '連携制御センター'
+                      : locale === 'ko'
+                      ? '연동 제어 센터'
+                      : 'Kiểm soát tích hợp',
+                  path: '/integration-control',
+                },
+                {
+                  id: 'home' as NavSection,
+                  label: locale === 'en' ? 'Sign in' : locale === 'zh' ? '登录' : locale === 'ja' ? 'ログイン' : locale === 'ko' ? '로그인' : 'Đăng nhập',
+                  path: '/login',
+                },
                 { id: 'home' as NavSection, label: nc.labels.matching, path: '/matching' },
                 { id: 'home' as NavSection, label: nc.labels.governance, path: '/governance' },
                 { id: 'home' as NavSection, label: t.nav.admin, path: '/admin' },

@@ -156,6 +156,11 @@ export type RouteName =
   | 'revenue_fund'
   | 'vn_korea'
   | 'global_directory'
+  | 'integration_control'
+  | 'login'
+  | 'register'
+  | 'forgot_password'
+  | 'auth_callback'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -288,6 +293,10 @@ export function parseRoute(pathname: string): ParsedRoute {
       'vn-korea': 'vn_korea',
       'global-directory': 'global_directory',
       international: 'vn_korea',
+      'integration-control': 'integration_control',
+      login: 'login',
+      register: 'register',
+      'forgot-password': 'forgot_password',
     };
     if (simple[first]) return { name: simple[first], pathname: clean, urlLocale };
     return { name: 'not_found', pathname: clean, urlLocale };
@@ -342,6 +351,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       if (slug === 'products') return { name: 'insights_products', pathname: clean };
       if (slug === 'supply-chains') return { name: 'insights_supply_chains', pathname: clean };
     }
+    if (first === 'auth' && slug === 'callback') return { name: 'auth_callback', pathname: clean, urlLocale };
   }
 
   if (parts.length === 3 && second && parts[2]) {
@@ -372,14 +382,113 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
-  const base = 'BIZBOX 360 V13.1';
+  const base = 'BIZBOX 360 V14.0';
   const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
   const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
+  const v14Labels: Record<Locale, {
+    integrationControl: string;
+    integrationControlDesc: string;
+    login: string;
+    loginDesc: string;
+    register: string;
+    registerDesc: string;
+    forgotPassword: string;
+    forgotPasswordDesc: string;
+    authCallback: string;
+    authCallbackDesc: string;
+  }> = {
+    vi: {
+      integrationControl: 'Trung tâm kiểm soát tích hợp',
+      integrationControlDesc: 'Theo dõi trạng thái 16 dịch vụ nền tảng và 9 kết nối hệ sinh thái NEXO mà không lộ khóa bí mật.',
+      login: 'Đăng nhập tài khoản',
+      loginDesc: 'Cổng đăng nhập bảo mật tách biệt khỏi chế độ chuyển vai trò trải nghiệm.',
+      register: 'Đăng ký doanh nghiệp',
+      registerDesc: 'Tạo tài khoản và hồ sơ doanh nghiệp mới trên hệ sinh thái BIZBOX 360.',
+      forgotPassword: 'Khôi phục mật khẩu',
+      forgotPasswordDesc: 'Gửi liên kết đặt lại mật khẩu an toàn tới hộp thư đã đăng ký.',
+      authCallback: 'Xác thực phiên đăng nhập',
+      authCallbackDesc: 'Hoàn tất xác thực chuyển hướng an toàn cho tài khoản của bạn.',
+    },
+    en: {
+      integrationControl: 'Integration Control Center',
+      integrationControlDesc: 'Monitor status of 16 platform services and 9 NEXO ecosystem connectors with zero secret exposure.',
+      login: 'Sign in',
+      loginDesc: 'Secure sign-in portal separated from demo role switching.',
+      register: 'Register account',
+      registerDesc: 'Create a new account and business profile on BIZBOX 360.',
+      forgotPassword: 'Forgot password',
+      forgotPasswordDesc: 'Send a secure password reset link to your registered email.',
+      authCallback: 'Authentication callback',
+      authCallbackDesc: 'Completing secure sign-in redirect verification.',
+    },
+    zh: {
+      integrationControl: '集成控制中心',
+      integrationControlDesc: '在不暴露密钥的情况下监控16项平台服务与9项NEXO生态连接器状态。',
+      login: '登录账号',
+      loginDesc: '与体验角色切换严格隔离的安全登录门户。',
+      register: '注册企业账号',
+      registerDesc: '在 BIZBOX 360 上创建新账号与企业档案。',
+      forgotPassword: '找回密码',
+      forgotPasswordDesc: '向已注册邮箱发送安全密码重置链接。',
+      authCallback: '登录回调验证',
+      authCallbackDesc: '正在完成安全登录跳转验证。',
+    },
+    ja: {
+      integrationControl: '連携コントロールセンター',
+      integrationControlDesc: '機密鍵を一切公開せず、16の基盤サービスと9のNEXOエコシステム接続状況を監視します。',
+      login: 'ログイン',
+      loginDesc: '体験ロール切替から分離された安全なログインポータル。',
+      register: 'アカウント登録',
+      registerDesc: 'BIZBOX 360 に新しいアカウントと企業プロフィールを作成します。',
+      forgotPassword: 'パスワード再設定',
+      forgotPasswordDesc: '登録済みメールアドレスへ安全な再設定リンクを送信します。',
+      authCallback: '認証コールバック',
+      authCallbackDesc: '安全なログイン認証のリダイレクトを確認しています。',
+    },
+    ko: {
+      integrationControl: '연동 제어 센터',
+      integrationControlDesc: '비밀 키 노출 없이 16개 플랫폼 서비스와 9개 NEXO 생태계 커넥터 상태를 모니터링합니다.',
+      login: '로그인',
+      loginDesc: '체험 역할 전환과 엄격히 분리된 보안 로그인 포털입니다.',
+      register: '계정 등록',
+      registerDesc: 'BIZBOX 360에 새 계정과 기업 프로필을 생성합니다.',
+      forgotPassword: '비밀번호 찾기',
+      forgotPasswordDesc: '등록된 이메일로 안전한 비밀번호 재설정 링크를 전송합니다.',
+      authCallback: '인증 콜백',
+      authCallbackDesc: '안전한 로그인 리디렉션 검증을 완료하는 중입니다.',
+    },
+  };
+  const v14m = v14Labels[locale] ?? v14Labels.vi;
   const map: Partial<Record<RouteName, RouteMeta>> = {
     home: {
       title: seo.siteTitle,
       description: seo.siteDescription,
       breadcrumbs: [{ label: nav.home, path: '/' }],
+    },
+    integration_control: {
+      title: `${v14m.integrationControl} | ${base}`,
+      description: v14m.integrationControlDesc,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: v14m.integrationControl, path: '/integration-control' }],
+    },
+    login: {
+      title: `${v14m.login} | ${base}`,
+      description: v14m.loginDesc,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: v14m.login, path: '/login' }],
+    },
+    register: {
+      title: `${v14m.register} | ${base}`,
+      description: v14m.registerDesc,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: v14m.register, path: '/register' }],
+    },
+    forgot_password: {
+      title: `${v14m.forgotPassword} | ${base}`,
+      description: v14m.forgotPasswordDesc,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: v14m.forgotPassword, path: '/forgot-password' }],
+    },
+    auth_callback: {
+      title: `${v14m.authCallback} | ${base}`,
+      description: v14m.authCallbackDesc,
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: v14m.authCallback, path: '/auth/callback' }],
     },
     vn_korea: {
       title: seo.vnKoreaTitle,
@@ -970,6 +1079,11 @@ const PRIVATE_NOINDEX_ROUTES: ReadonlySet<RouteName> = new Set([
   'notifications',
   'governance',
   'readiness',
+  'integration_control',
+  'login',
+  'register',
+  'forgot_password',
+  'auth_callback',
   'crm',
 ]);
 

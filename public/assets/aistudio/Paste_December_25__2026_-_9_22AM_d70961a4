@@ -1,0 +1,1110 @@
+
+# BIZBOX 360 V14.0
+## UNIFIED BUSINESS OPERATING ECOSYSTEM
+## PRODUCTION FOUNDATION & COMMERCIAL READINESS
+
+Repository: https://github.com/taminhnghia/BIZBOX.git
+
+Current version: V13.1.0
+
+Target version: V14.0.0
+
+Deployment target: https://bizbox-nine.vercel.app/
+
+### MASTER DIRECTIVE
+
+Act as a senior software architect, full-stack engineering team, product designer, database architect, security engineer, DevOps engineer and QA team.
+
+Consolidate all planned upgrades from V13.2 through V14.0 into one coordinated implementation.
+
+Implement the actual code, database migrations, integrations, interfaces, tests and documentation.
+
+Do not merely generate recommendations or simulated interfaces.
+
+Preserve all existing working functionality.
+
+External services will be registered and configured together in one subsequent configuration session.
+
+Prepare all necessary integration infrastructure now without requiring real credentials during development.
+
+---
+
+## PHASE 01 — FULL REPOSITORY AUDIT
+
+Read the complete existing repository.
+
+Audit:
+
+- Application architecture.
+- All 147 previously inventoried routes and any new routes.
+- Frontend components.
+- Backend APIs.
+- Database schemas.
+- Authentication.
+- Authorization.
+- Environment variables.
+- Integration adapters.
+- Demo and production modes.
+- Localization.
+- Security.
+- Dependencies.
+- Deployment configuration.
+- Existing automated tests.
+
+Identify incomplete functionality, duplicated logic, mock-only integrations, dead routes, broken buttons, security risks and technical debt.
+
+Resolve critical issues before expanding functionality.
+
+Do not remove existing modules without a documented migration.
+
+## PHASE 02 — COMPLETE PURE-LANGUAGE LOCALIZATION
+
+Resolve all 36 remaining advisory language violations across the 18 legacy modules reported in V13.1.
+
+Scan the complete application again rather than limiting the audit to these known violations.
+
+Support:
+
+- Vietnamese.
+- English.
+- Simplified Chinese.
+- Japanese.
+- Korean.
+
+Vietnamese remains the default.
+
+Ensure every system-controlled user-facing label, status, notification, form, chart, menu, report and error message uses the selected language.
+
+Remove mixed-language terminology outside explicitly approved exceptions.
+
+Localize all system-generated demo content.
+
+Preserve original user-generated content and official brand names.
+
+Install Playwright and Chromium in the appropriate test environment.
+
+Execute real browser tests.
+
+Do not claim complete localization based only on dictionary parity or HTTP checks.
+
+## PHASE 03 — UNIFIED APPLICATION ARCHITECTURE
+
+Retain one unified BIZBOX application.
+
+Do not split the system into separate consumer and professional applications.
+
+Implement role-based workspaces for:
+
+- Public visitors.
+- Individual users.
+- Business buyers.
+- Business owners.
+- Procurement employees.
+- Suppliers.
+- Manufacturers.
+- Distributors.
+- Service providers.
+- Property owners.
+- Brokers.
+- Community organizers.
+- Moderators.
+- Finance administrators.
+- Platform administrators.
+- Super administrators.
+
+Users may hold multiple authorized roles.
+
+Provide a unified account, organization membership and permission system.
+
+Never allow unauthorized production role switching.
+
+## PHASE 04 — SUPABASE DATABASE FOUNDATION
+
+Implement persistent PostgreSQL and Supabase integration.
+
+Prepare versioned migrations covering:
+
+- User profiles.
+- Organizations.
+- Organization memberships.
+- Roles and permissions.
+- Business profiles.
+- Business verification.
+- Products.
+- Product variants.
+- Categories.
+- Inventory.
+- Suppliers.
+- Service listings.
+- Office listings.
+- Bookings.
+- Quotations.
+- Procurement requests.
+- Orders.
+- Order items.
+- Payments.
+- Refund records.
+- Membership plans.
+- Subscriptions.
+- Commissions.
+- Financial ledgers.
+- Community events.
+- Event registrations.
+- Reviews.
+- Trust evidence.
+- Appeals.
+- Notifications.
+- Audit logs.
+- Integration configurations.
+- Webhook events.
+- Translation records.
+
+Use UUIDs, appropriate indexes, foreign keys, unique constraints and transaction boundaries.
+
+Implement tenant isolation.
+
+Enable and test Row Level Security.
+
+Prevent cross-organization data access.
+
+Provide seed scripts for demonstration environments.
+
+Never insert fictional demonstration records into production customer databases.
+
+Provide backup and recovery documentation.
+
+## PHASE 05 — AUTHENTICATION AND ACCOUNT MANAGEMENT
+
+Implement real Supabase Auth integration.
+
+Support:
+
+- Email registration.
+- Email verification.
+- Email and password login.
+- Password recovery.
+- Password change.
+- Google OAuth.
+- Session refresh.
+- Secure logout.
+- Organization invitations.
+- Account profile management.
+- Language preferences.
+- Account deletion requests.
+- Multi-factor authentication for privileged accounts where supported.
+
+Create a clear public login and registration entry point.
+
+Ensure logout is available in every authenticated workspace.
+
+Implement secure callback handling.
+
+Protect privileged routes on the server.
+
+Never expose service-role credentials to the frontend.
+
+Separate demo account switching from real authentication.
+
+## PHASE 06 — STORAGE AND MEDIA MANAGEMENT
+
+Implement Supabase Storage adapters.
+
+Support:
+
+- Product images.
+- Business logos.
+- Company cover images.
+- Office photographs.
+- Service images.
+- Event media.
+- Verification documents.
+- Contracts.
+- Invoices.
+- Supporting evidence.
+
+Separate public and private storage buckets.
+
+Use signed URLs for private documents.
+
+Validate MIME type, file size and access permissions.
+
+Prevent unauthorized access to verification and financial documents.
+
+Implement upload progress, retry and deletion workflows.
+
+Use image compression and responsive loading where appropriate.
+
+## PHASE 07 — COMPLETE COMMERCIAL MARKETPLACE
+
+Complete end-to-end commercial workflows.
+
+Support:
+
+- Official brand stores.
+- Factory-direct procurement.
+- Wholesale.
+- Retail.
+- Recurring supply.
+- Group purchasing.
+- Clearance.
+- Equipment rental.
+- Corporate services.
+- Office setup packages.
+
+Implement:
+
+- Product variants.
+- Quantity tiers.
+- Minimum order quantities.
+- Wholesale pricing.
+- Supplier comparison.
+- Stock availability.
+- Delivery estimates.
+- Shopping cart.
+- Purchase requests.
+- Purchase approval.
+- Order creation.
+- Order tracking.
+- Cancellation.
+- Refund request.
+- Transaction history.
+- Buyer and supplier communication.
+
+Use configurable business rules.
+
+Do not fabricate inventory, delivery guarantees or supplier verification.
+
+## PHASE 08 — REQUEST FOR QUOTATION AND BUSINESS MATCHING
+
+Complete the unified quotation workflow.
+
+Support:
+
+- Single-product requests.
+- Multi-item procurement requests.
+- Bulk procurement.
+- Service requests.
+- Office rental requests.
+- Private quotations.
+- Public quotations.
+- Supplier invitations.
+- Quotation comparisons.
+- Negotiation records.
+- Approval workflows.
+- Conversion into orders or contracts.
+
+Implement business matching based on:
+
+- Industry.
+- Location.
+- Supply capability.
+- Product categories.
+- Procurement needs.
+- Verified evidence.
+- Language.
+- Commercial preferences.
+
+Provide explainable matching results.
+
+Never guarantee business success or fabricate trust scores.
+
+## PHASE 09 — OFFICE AND COMMERCIAL PROPERTY
+
+Complete existing office and space modules.
+
+Support:
+
+- Private offices.
+- Shared offices.
+- Meeting rooms.
+- Virtual offices.
+- Event spaces.
+- Commercial premises.
+- Warehouses.
+- Equipment rental.
+
+Implement:
+
+- Availability calendars.
+- Booking requests.
+- Conflict prevention.
+- Rental periods.
+- Deposit calculations.
+- Service charges.
+- Contract management.
+- Broker attribution.
+- Commission tracking.
+- Property owner dashboards.
+- Tenant dashboards.
+- Broker dashboards.
+
+Integrate a configurable map provider.
+
+Preserve existing Leaflet functionality.
+
+Respect map provider licensing, attribution and usage policies.
+
+Provide graceful fallback when the map service is unavailable.
+
+## PHASE 10 — PAYOS PAYMENT INTEGRATION
+
+Implement a server-side PayOS adapter using the supported official API or SDK.
+
+Prepare:
+
+- Payment link creation.
+- Payment reference generation.
+- Checkout redirection.
+- Payment status lookup.
+- Webhook processing.
+- Webhook signature verification.
+- Duplicate-event prevention.
+- Idempotency.
+- Order reconciliation.
+- Expired payment handling.
+- Failed payment handling.
+- Payment history.
+
+Proposed configuration:
+
+PAYOS_CLIENT_ID
+
+PAYOS_API_KEY
+
+PAYOS_CHECKSUM_KEY
+
+PAYOS_RETURN_URL
+
+PAYOS_CANCEL_URL
+
+Proposed webhook route:
+
+/api/webhooks/payos
+
+Document the final route and variable names after implementation.
+
+Never expose payment credentials to the browser.
+
+Never mark orders as paid solely because a user visits the return URL.
+
+Verify payments on the server.
+
+Keep real payments disabled until merchant onboarding, credentials and live verification are completed.
+
+Do not assume PayOS supports marketplace escrow, automatic split settlement, automatic refunds or recurring billing.
+
+Implement unsupported financial operations as controlled manual workflows until an appropriate verified provider is available.
+
+## PHASE 11 — MEMBERSHIP AND REVENUE ENGINE
+
+Build configurable membership plans.
+
+Suggested plans:
+
+- Free.
+- Business.
+- Professional.
+- Enterprise.
+
+Do not hardcode final commercial prices.
+
+Allow administrators to configure:
+
+- Membership pricing.
+- Billing period.
+- Product listing limits.
+- Quotation limits.
+- Business directory visibility.
+- Analytics access.
+- Promotional benefits.
+- Team member limits.
+- Advanced integration access.
+
+Support revenue categories including:
+
+- Membership fees.
+- Transaction commissions.
+- Advertising.
+- Featured listings.
+- Supplier promotion.
+- Business matching services.
+- Office brokerage.
+- Event sponsorship.
+- Enterprise services.
+- Integration services.
+
+Implement revenue recognition rules, financial reports and audit trails.
+
+Do not automatically collect recurring payments unless the payment provider explicitly supports the required functionality.
+
+## PHASE 12 — COMMISSION AND COMMUNITY FUND GOVERNANCE
+
+Complete existing commission and fund modules.
+
+Support configurable:
+
+- Platform revenue.
+- Operating allocation.
+- Development allocation.
+- Reserve fund.
+- Recognition rewards.
+- Community activity allocation.
+- Unallocated surplus.
+
+Implement:
+
+- Allocation validation.
+- Approval workflows.
+- Ledger entries.
+- Reconciliation.
+- Audit history.
+- Reversal entries.
+- Financial reporting.
+
+Do not implement recruitment-based commissions or multi-level compensation.
+
+Do not represent internal ledger balances as licensed banking accounts.
+
+Keep real disbursement, donations, reward redemption and broker payouts disabled until legal, accounting and provider requirements are verified.
+
+## PHASE 13 — EMAIL AND NOTIFICATION CENTER
+
+Implement a unified notification system.
+
+Support:
+
+- In-app notifications.
+- Email notifications.
+- Notification preferences.
+- Read and unread states.
+- Notification history.
+- Retry queues.
+- Delivery status.
+
+Prepare Resend integration or a configurable SMTP adapter.
+
+Proposed configuration:
+
+EMAIL_PROVIDER
+
+RESEND_API_KEY
+
+EMAIL_FROM
+
+EMAIL_REPLY_TO
+
+SMTP_HOST
+
+SMTP_PORT
+
+SMTP_USER
+
+SMTP_PASSWORD
+
+Support multilingual templates for:
+
+- Welcome email.
+- Email verification.
+- Password recovery.
+- Organization invitation.
+- Quotation request.
+- Quotation received.
+- Order confirmation.
+- Payment confirmation.
+- Booking confirmation.
+- Membership expiration.
+- Business verification.
+- Event registration.
+- Security alerts.
+
+Use Supabase Auth email flows where appropriate.
+
+Do not claim email delivery until sender verification and real delivery tests pass.
+
+## PHASE 14 — AI BUSINESS ASSISTANT
+
+Complete the Gemini integration.
+
+Provide:
+
+- Product discovery.
+- Procurement list analysis.
+- Supplier matching.
+- Quotation assistance.
+- Office recommendation.
+- Business profile assistance.
+- Multilingual content assistance.
+- Business report summaries.
+- Business opportunity discovery.
+
+Respond in the selected interface language by default.
+
+Keep Gemini credentials server-side.
+
+Implement timeout, rate limiting and usage controls.
+
+Validate structured AI responses.
+
+Prevent prompt injection from untrusted business content.
+
+Require user approval before creating orders, submitting quotations or performing external actions.
+
+Maintain deterministic fallback functionality when Gemini is disabled or unavailable.
+
+Never invent business credentials, prices, payment status or verification evidence.
+
+## PHASE 15 — SUPER ADMINISTRATION CENTER
+
+Build a unified administration workspace.
+
+Include:
+
+- Platform overview.
+- User management.
+- Organization management.
+- Role management.
+- Supplier management.
+- Product moderation.
+- Service moderation.
+- Property moderation.
+- Business verification.
+- Order management.
+- Payment reconciliation.
+- Membership management.
+- Commission management.
+- Community management.
+- Financial reports.
+- Language management.
+- Content management.
+- Integration management.
+- Feature flags.
+- Security logs.
+- Audit history.
+- System health.
+- Configuration readiness.
+
+Use fully localized navigation and status labels.
+
+Implement granular permissions.
+
+Require additional confirmation for sensitive financial and security actions.
+
+Record administrative actions in immutable or append-only audit records where practical.
+
+## PHASE 16 — INTEGRATION CONTROL CENTER
+
+Create an administration module named Integration Management.
+
+Provide a service card for each integration.
+
+Display:
+
+- Service name.
+- Purpose.
+- Configuration status.
+- Connection status.
+- Environment.
+- Required configuration fields.
+- Missing variable names.
+- Last successful verification.
+- Last connection error.
+- Supported capabilities.
+- Test connection action.
+- Configuration documentation.
+
+Support these states:
+
+- Not configured.
+- Configured.
+- Verification pending.
+- Connected.
+- Connection failed.
+- Disabled.
+- Restricted.
+
+Never display complete secret values.
+
+Do not allow ordinary administrators to retrieve environment secrets.
+
+Test connections using safe, non-destructive requests.
+
+Prepare integrations for:
+
+- Supabase Database.
+- Supabase Auth.
+- Supabase Storage.
+- Supabase Realtime.
+- PayOS.
+- Resend.
+- SMTP.
+- Gemini.
+- Google OAuth.
+- Map provider.
+- Cloudflare Turnstile.
+- Sentry.
+- Google Analytics.
+- Upstash.
+- n8n.
+- NEXO ecosystem services.
+
+## PHASE 17 — NEXO ECOSYSTEM CONNECT
+
+Prepare versioned integration adapters for:
+
+- NEXO ERP.
+- VinaOffice.
+- NEXO One.
+- Nestra.
+- NTrip.
+- SOCIVI.
+- ROAR Coffee.
+- VietSource.
+- ViecAI.
+
+Implement integration contracts covering:
+
+- Authentication.
+- Organization identifiers.
+- Product synchronization.
+- Customer synchronization.
+- Supplier synchronization.
+- Order synchronization.
+- Document exchange.
+- Business directory exchange.
+- Event notifications.
+- Webhook signatures.
+- Idempotency.
+- Retry.
+- Error handling.
+- Synchronization logs.
+
+Do not assume external APIs already exist.
+
+Mark unverified integrations as unavailable or contract-only.
+
+Do not claim live ecosystem connectivity without successful authorized tests.
+
+Keep each integration independently configurable.
+
+## PHASE 18 — BUSINESS INTELLIGENCE
+
+Develop role-based analytics.
+
+Platform indicators:
+
+- Registered users.
+- Active businesses.
+- Verified businesses.
+- Active suppliers.
+- Product listings.
+- Service listings.
+- Quotation volume.
+- Order volume.
+- Gross merchandise value.
+- Net revenue.
+- Conversion rate.
+- Membership revenue.
+- Commission revenue.
+- Booking utilization.
+- Community engagement.
+
+Business indicators:
+
+- Procurement expenditure.
+- Supplier performance.
+- Order history.
+- Quotation conversion.
+- Recurring supply.
+- Product performance.
+- Customer activity.
+- Commercial opportunities.
+
+Clearly distinguish demo metrics, estimated metrics and verified production metrics.
+
+Support filters, time periods and exports.
+
+Localize chart labels, legends and report headings.
+
+## PHASE 19 — SECURITY AND PRIVACY
+
+Implement and verify:
+
+- Server-side authorization.
+- Tenant isolation.
+- Row Level Security.
+- Secure session handling.
+- Input validation.
+- Rate limiting.
+- CSRF protection where applicable.
+- XSS prevention.
+- SQL injection prevention.
+- Secure webhook verification.
+- File upload restrictions.
+- Secret management.
+- Security headers.
+- Sensitive data redaction.
+- Audit logging.
+- Account deletion workflows.
+- Data retention policies.
+- Consent management.
+- Administrative access protection.
+
+Prepare Cloudflare Turnstile integration for abuse-sensitive public forms.
+
+Use shared rate-limit storage in connected environments where necessary.
+
+Do not rely solely on in-memory rate limiting for distributed serverless deployments.
+
+Do not log passwords, API keys or payment secrets.
+
+## PHASE 20 — ENVIRONMENT CONFIGURATION MASTER
+
+Audit all existing environment variables.
+
+Reconcile inconsistent application mode names in existing configuration.
+
+Define canonical environments:
+
+- DEMO_MODE.
+- CONNECTED_STAGING.
+- PRODUCTION_MODE.
+
+Preserve backward compatibility where necessary.
+
+Create a validated environment configuration module.
+
+Separate browser-safe variables from server-only secrets.
+
+Prepare configuration groups:
+
+APPLICATION
+
+- APP_MODE
+- VITE_APP_MODE
+- APP_URL
+- VITE_DEFAULT_LOCALE
+- VITE_DEFAULT_CURRENCY
+- VITE_DEFAULT_TIMEZONE
+- VITE_PUBLIC_INDEXING_ENABLED
+
+DATABASE AND AUTHENTICATION
+
+- DATABASE_URL
+- STAGING_DATABASE_URL
+- SUPABASE_URL
+- SUPABASE_ANON_KEY
+- SUPABASE_SERVICE_ROLE_KEY
+- Browser-safe Supabase URL and publishable key variables if required by the actual client architecture.
+
+PAYMENT
+
+- PAYOS_CLIENT_ID
+- PAYOS_API_KEY
+- PAYOS_CHECKSUM_KEY
+- PAYOS_RETURN_URL
+- PAYOS_CANCEL_URL
+
+EMAIL
+
+- EMAIL_PROVIDER
+- RESEND_API_KEY
+- EMAIL_FROM
+- EMAIL_REPLY_TO
+- SMTP configuration when required.
+
+ARTIFICIAL INTELLIGENCE
+
+- AI_ENABLED
+- AI_PROVIDER
+- GEMINI_API_KEY
+- GEMINI_MODEL
+- AI_TIMEOUT_MS
+
+SECURITY AND OBSERVABILITY
+
+- SESSION_SIGNING_KEY
+- API_RATE_LIMIT_PER_MINUTE
+- TURNSTILE_SITE_KEY
+- TURNSTILE_SECRET_KEY
+- SENTRY_DSN
+- UPSTASH_REDIS_REST_URL
+- UPSTASH_REDIS_REST_TOKEN
+
+ECOSYSTEM
+
+- Existing NEXO ecosystem API URLs.
+- Required authentication configuration for implemented adapters.
+
+The names above are proposed configuration contracts. Reconcile them with the actual implementation and official provider requirements.
+
+Do not create unused environment variables.
+
+Do not use invented provider credentials or unsupported model identifiers.
+
+Create one authoritative environment variable inventory.
+
+For every variable, document:
+
+- Exact name.
+- Purpose.
+- Required or optional.
+- Service provider.
+- Where to obtain the value.
+- Expected format.
+- Example placeholder.
+- Browser-safe or server-only.
+- Applicable environment.
+- Related feature.
+- Verification method.
+
+## PHASE 21 — DEMO, STAGING AND PRODUCTION SEPARATION
+
+Maintain three independent operational environments.
+
+DEMO_MODE:
+
+- Public demonstration.
+- Synthetic data.
+- No real financial transactions.
+- No real payouts.
+- No production customer records.
+- Clearly identified demo role switching.
+
+CONNECTED_STAGING:
+
+- Real infrastructure connections.
+- Isolated test database.
+- Authorized test accounts.
+- Test transactions where supported.
+- Integration verification.
+- No unrestricted public commercial activity.
+
+PRODUCTION_MODE:
+
+- Real customer accounts.
+- Persistent production database.
+- Verified infrastructure.
+- Secure permissions.
+- Explicitly approved commercial features.
+
+Fail closed when production prerequisites are missing.
+
+Never silently substitute demo data in production.
+
+Keep existing public demo operational throughout development.
+
+## PHASE 22 — VERCEL DEPLOYMENT OPTIMIZATION
+
+Audit Vercel routing and serverless compatibility.
+
+Verify:
+
+- Build command.
+- Output directory.
+- API routing.
+- Dynamic routes.
+- Direct page refresh.
+- Five-language route prefixes.
+- Environment variable scopes.
+- Authentication callbacks.
+- Webhook endpoints.
+- Serverless execution limits.
+- Database connection pooling.
+- Error handling.
+- Health endpoints.
+- Cache behavior.
+
+Do not depend on a continuously running Express server inside a serverless environment unless the deployment architecture explicitly supports it.
+
+Ensure APIs function on Vercel, not only in the local development container.
+
+Implement readiness endpoints that report configuration status without exposing secrets.
+
+Maintain the existing deployment target.
+
+## PHASE 23 — UI/UX AND BRAND QUALITY
+
+Preserve the current BIZBOX brand identity.
+
+Improve:
+
+- Homepage hierarchy.
+- Search experience.
+- Mobile navigation.
+- Desktop navigation.
+- Business workspace.
+- Supplier workspace.
+- Administrative workspace.
+- Account settings.
+- Notification center.
+- Integration center.
+- Empty states.
+- Loading states.
+- Error states.
+
+Use a consistent design system.
+
+Avoid unnecessary interface complexity.
+
+Ensure every visible button has a meaningful action or an honest unavailable state.
+
+Support five languages without text overflow.
+
+Use responsive layouts and accessible controls.
+
+## PHASE 24 — AUTOMATED TESTING
+
+Execute actual tests for:
+
+- TypeScript.
+- Production build.
+- Unit tests.
+- Regression tests.
+- API smoke tests.
+- Localization parity.
+- Language leakage.
+- Browser end-to-end workflows.
+- Responsive layout.
+- Authentication.
+- Authorization.
+- Tenant isolation.
+- Database migrations.
+- Row Level Security.
+- Payment signature verification.
+- Payment idempotency.
+- Webhook duplication.
+- Email adapter behavior.
+- Storage permissions.
+- Integration failures.
+- Demo and production separation.
+
+Install required browser dependencies in CI.
+
+Test real browser interactions rather than relying exclusively on HTTP responses.
+
+Distinguish:
+
+- Passed.
+- Failed.
+- Skipped.
+- Blocked by missing credentials.
+- Mock-tested only.
+- Verified against live provider.
+
+Do not fabricate test counts.
+
+## PHASE 25 — ONE-TIME SERVICE CONFIGURATION PACKAGE
+
+Create a complete configuration package so the project owner can register and configure all external services in one session.
+
+Create:
+
+SERVICE_SETUP_MASTER_GUIDE.md
+
+ENVIRONMENT_VARIABLE_MASTER.md
+
+SUPABASE_SETUP_GUIDE.md
+
+SUPABASE_MIGRATION_GUIDE.md
+
+PAYOS_SETUP_GUIDE.md
+
+EMAIL_SETUP_GUIDE.md
+
+GOOGLE_OAUTH_SETUP_GUIDE.md
+
+GEMINI_SETUP_GUIDE.md
+
+MAP_PROVIDER_SETUP_GUIDE.md
+
+SECURITY_SERVICES_SETUP_GUIDE.md
+
+VERCEL_ENV_SETUP_GUIDE.md
+
+DNS_AND_DOMAIN_SETUP_GUIDE.md
+
+ECOSYSTEM_API_SETUP_GUIDE.md
+
+PRODUCTION_ACTIVATION_CHECKLIST.md
+
+For each service, provide:
+
+1. Official registration URL.
+2. Account requirements.
+3. Project creation instructions.
+4. Exact dashboard navigation where verified.
+5. Required credentials.
+6. Exact environment variable mapping.
+7. Callback URLs.
+8. Webhook URLs.
+9. DNS records when applicable.
+10. Security precautions.
+11. Verification procedure.
+12. Common errors.
+13. Troubleshooting.
+14. Whether the service is mandatory or optional.
+15. Whether payment details or a paid plan may be required.
+
+Use the actual implemented routes.
+
+Do not invent dashboard paths, DNS records, credentials or provider capabilities.
+
+Include a copy-ready configuration template containing placeholders only.
+
+## PHASE 26 — RELEASE AND HANDOVER
+
+Create:
+
+- V14_0_RELEASE_NOTES.md
+- V14_0_TEST_REPORT.md
+- V14_0_ARCHITECTURE.md
+- V14_0_DATABASE_SCHEMA.md
+- V14_0_SECURITY_REPORT.md
+- V14_0_LOCALIZATION_REPORT.md
+- V14_0_INTEGRATION_MATRIX.md
+- V14_0_PRODUCTION_READINESS.md
+- V14_0_KNOWN_LIMITATIONS.md
+- README.md
+- Updated .env.example
+
+Document all implemented functionality.
+
+Document all unverified external integrations.
+
+Document the exact remaining owner actions.
+
+Update package version to 14.0.0 when implementation is complete.
+
+Deploy and verify a Vercel preview or demonstration build.
+
+Do not enable real commercial features without verified prerequisites and owner approval.
+
+### FINAL ACCEPTANCE CRITERIA
+
+- Existing functionality preserved.
+- Five-language localization completed within the verified scope.
+- All known language leakage issues addressed.
+- Persistent database integration prepared.
+- Real authentication prepared.
+- Storage integration prepared.
+- PayOS integration prepared.
+- Email integration prepared.
+- AI integration prepared.
+- Administration center completed.
+- Integration control center completed.
+- Environment variables documented.
+- Service setup instructions consolidated.
+- Demo remains operational.
+- Build and regression tests pass.
+- Actual browser test results documented.
+- No secret credentials committed.
+- No fabricated provider connections.
+- No false production-readiness claims.
+
+Execute the complete implementation in coordinated phases.
+
+Do not stop after generating a plan.
+
+Continue until the implementation, testing, documentation and deployment preparation are complete, except for steps that genuinely require external credentials or owner authorization.
+
+The final result must be BIZBOX 360 V14.0, ready for one consolidated external-service configuration session.

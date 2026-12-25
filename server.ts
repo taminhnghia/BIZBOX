@@ -23,6 +23,17 @@ import { runExplainableMatching } from './src/lib/matchingEngine.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
+import { buildIntegrationRegistry, testIntegrationConnection } from './api/_shared/integrationRegistry.ts';
+import {
+  createPayosPaymentLink,
+  getPayosConfig,
+  recordOrRejectDuplicatePayosEvent,
+  verifyPayosWebhookSignature,
+  type PayosWebhookPayload,
+} from './api/_shared/payosAdapter.ts';
+import { SUPABASE_STORAGE_BUCKETS, getSupabasePublicConfig, validateStorageUploadPolicy } from './api/_shared/supabaseAdapter.ts';
+import { getEmailConfig, renderEmailTemplate, type EmailTemplateCode } from './api/_shared/emailAdapter.ts';
+import { verifyTurnstileToken } from './api/_shared/turnstileAdapter.ts';
 import { auditCatalogPricingParity } from './api/_shared/canonicalPricing.ts';
 import { getDurablePersistenceBundle } from './api/_shared/durableStores.ts';
 import {
@@ -140,7 +151,7 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
     extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
@@ -148,12 +159,149 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   });
 });
 
+app.get('/api/v1/integrations/control', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  const services = buildIntegrationRegistry();
+  res.json({
+    version: '14.0.0',
+    mode,
+    secretsExposed: false,
+    count: services.length,
+    services,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.post('/api/v1/integrations/test', async (req: Request, res: Response) => {
+  const mode = getAppMode();
+  if (mode !== 'DEMO_MODE') {
+    const session = resolveRequestSession(req);
+    const authz = authorizeAction(session, 'audit:read');
+    if (!authz.allowed) {
+      res.status(authz.status).json({ error: authz.reason });
+      return;
+    }
+  }
+  const serviceKey = typeof req.body?.serviceKey === 'string' ? req.body.serviceKey.trim() : '';
+  if (!serviceKey) {
+    res.status(400).json({ error: 'serviceKey is required.' });
+    return;
+  }
+  const result = await testIntegrationConnection(serviceKey);
+  res.json(result);
+});
+
+app.get('/api/v1/auth/config', (_req: Request, res: Response) => {
+  const mode = getAppMode();
+  const supabase = getSupabasePublicConfig();
+  const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY || '').trim() || null;
+  res.json({
+    mode,
+    supabaseConfigured: supabase.configured,
+    supabaseUrl: supabase.url,
+    googleOAuthEnabled: supabase.googleOAuthEnabled,
+    turnstileEnabled: Boolean(turnstileSiteKey && (process.env.TURNSTILE_SECRET_KEY || '').trim()),
+    turnstileSiteKey,
+    demoRoleSwitchAllowed: mode === 'DEMO_MODE' && (process.env.FEATURE_DEMO_ROLE_SWITCH || 'true').toLowerCase() === 'true',
+  });
+});
+
+app.get('/api/v1/storage/upload-policy', (_req: Request, res: Response) => {
+  res.json({ buckets: SUPABASE_STORAGE_BUCKETS });
+});
+
+app.post('/api/v1/storage/upload-policy', (req: Request, res: Response) => {
+  const result = validateStorageUploadPolicy({
+    bucket: String(req.body?.bucket || ''),
+    mimeType: String(req.body?.mimeType || ''),
+    sizeBytes: Number(req.body?.sizeBytes || 0),
+    filename: String(req.body?.filename || ''),
+  });
+  res.status(result.status).json(result);
+});
+
+app.get('/api/v1/payments/payos-link', (_req: Request, res: Response) => {
+  const cfg = getPayosConfig();
+  res.json({
+    configured: cfg.configured,
+    liveEnabled: cfg.liveEnabled,
+    webhookPath: cfg.webhookPath,
+  });
+});
+
+app.post('/api/v1/payments/payos-link', async (req: Request, res: Response) => {
+  const session = resolveRequestSession(req);
+  const authz = authorizeAction(session, 'order:create');
+  if (!authz.allowed && session?.mode !== 'DEMO_MODE') {
+    res.status(authz.status).json({ error: authz.reason });
+    return;
+  }
+  const result = await createPayosPaymentLink({
+    orderCode: Number(req.body?.orderCode),
+    amountVnd: Number(req.body?.amountVnd),
+    description: String(req.body?.description || 'BIZBOX'),
+    buyerName: typeof req.body?.buyerName === 'string' ? req.body.buyerName : undefined,
+    buyerEmail: typeof req.body?.buyerEmail === 'string' ? req.body.buyerEmail : undefined,
+  });
+  res.status(result.status).json(result);
+});
+
+app.post('/api/webhooks/payos', (req: Request, res: Response) => {
+  const payload = (req.body || {}) as Partial<PayosWebhookPayload>;
+  const check = verifyPayosWebhookSignature(payload);
+  if (!check.ok) {
+    recordServerAudit({
+      orgId: 'system',
+      actorId: 'payos-webhook',
+      actorRole: 'viewer',
+      action: 'payment:webhook',
+      resourceType: 'payos',
+      outcome: 'denied',
+      detail: check.reason,
+    });
+    res.status(check.reason === 'PAYOS_CHECKSUM_KEY_NOT_CONFIGURED' ? 503 : 401).json({
+      error: 'Webhook verification failed.',
+      code: check.reason,
+    });
+    return;
+  }
+  const dataObj = (payload.data || {}) as Record<string, unknown>;
+  const eventId = `${String(dataObj.orderCode ?? 'unknown')}:${String(dataObj.reference ?? payload.signature?.slice(0, 12))}`;
+  const dedup = recordOrRejectDuplicatePayosEvent(eventId);
+  res.json({
+    ok: true,
+    duplicate: dedup.duplicate,
+    eventId,
+    verifiedServerSide: true,
+  });
+});
+
+app.post('/api/v1/notifications/preview', (req: Request, res: Response) => {
+  const template = String(req.body?.template || 'welcome') as EmailTemplateCode;
+  const emailCfg = getEmailConfig();
+  const rendered = renderEmailTemplate({
+    template,
+    locale: typeof req.body?.locale === 'string' ? req.body.locale : 'vi',
+    recipientName: typeof req.body?.recipientName === 'string' ? req.body.recipientName : undefined,
+    referenceCode: typeof req.body?.referenceCode === 'string' ? req.body.referenceCode : undefined,
+  });
+  res.json({ providerConfigured: emailCfg.configured, provider: emailCfg.provider, ...rendered });
+});
+
+app.post('/api/v1/security/verify-turnstile', async (req: Request, res: Response) => {
+  const result = await verifyTurnstileToken({
+    token: typeof req.body?.token === 'string' ? req.body.token : undefined,
+    remoteIp: getClientIp(req),
+  });
+  res.status(result.ok ? 200 : result.status === 'not_configured' ? 503 : 403).json(result);
+});
+
 app.get('/api/v1/readiness', (_req: Request, res: Response) => {
   const envCheck = validateEnvironment();
   const pricing = auditCatalogPricingParity();
   const persistence = getDurablePersistenceBundle(envCheck.mode);
   res.json({
-    version: '13.1.0',
+    version: '14.0.0',
     mode: envCheck.mode,
     envValid: envCheck.valid,
     allowDemoFallback: envCheck.allowDemoFallback,
@@ -175,7 +323,7 @@ app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
 app.get('/api/v1/i18n/parity', (_req: Request, res: Response) => {
   const report = validateTranslationParity();
   res.json({
-    version: '13.1.0',
+    version: '14.0.0',
     defaultLocale: 'vi',
     supportedLocales: SUPPORTED_LOCALES.map((code) => ({
       code,
@@ -209,7 +357,7 @@ app.get('/api/v1/international/vn-korea', (req: Request, res: Response) => {
     verificationStatus,
   });
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     isDemo: true,
     exchangeRatesFabricated: false,
@@ -343,7 +491,7 @@ app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
   }
   const state = buildInitialDemoCommerceState('org-demo-default');
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     isDemo: true,
     note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
@@ -368,7 +516,7 @@ app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
     validation: validateRealWorldRecord(rec),
   }));
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
     snapshot,
@@ -396,7 +544,7 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
   });
   const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     nonMlmEnforced: true,
     trustScoresFabricated: false,
@@ -425,7 +573,7 @@ app.get('/api/v1/office/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     isDemo: true,
     paymentEnabled: false,
@@ -458,7 +606,7 @@ app.get('/api/v1/trust/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     isDemo: true,
     calculationVersion: TRUST_V2_CALC_VERSION,
@@ -485,7 +633,7 @@ app.get('/api/v1/events/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     isDemo: true,
     medicalRecordsAllowed: false,
@@ -515,7 +663,7 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
     ? computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION)
     : null;
   res.json({
-    version: '13.1.0-demo',
+    version: '14.0.0-demo',
     mode,
     isDemo: true,
     simulatedOnly: true,
@@ -727,7 +875,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BIZBOX V13.0 server running on http://localhost:${PORT} (${envCheck.mode})`);
+    console.log(`BIZBOX V14.0 server running on http://localhost:${PORT} (${envCheck.mode})`);
   });
 }
 

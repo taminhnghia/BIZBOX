@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { SERVICE_CATEGORIES } from '../data/seed';
 import { formatVND } from '../lib/tokens';
 import { SafeImage } from '../components/SafeImage';
+import { V14ExpandedCatalogSection } from '../components/V14ExpandedCatalogSection';
 
 const PRICING_MODE_LABEL: Record<string, string> = {
   fixed: 'Giá cố định',
@@ -281,6 +282,7 @@ export function ServicesView() {
           </form>
         </aside>
       </div>
+      <V14ExpandedCatalogSection mode="businesses" />
     </div>
   );
 }

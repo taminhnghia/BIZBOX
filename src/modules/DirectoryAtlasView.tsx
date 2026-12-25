@@ -20,6 +20,7 @@ import { SafeImage } from '../components/SafeImage';
 import { buildBusinessGraph, matchCompaniesByDna } from '../lib/ecosystemEngine';
 import type { CompanyTemplateType, DataProvenance } from '../data/ecosystemTypes';
 import type { MapMarkerItem } from '../components/BizboxMap';
+import { V14ExpandedCatalogSection } from '../components/V14ExpandedCatalogSection';
 
 const BizboxMap = lazy(() =>
   import('../components/BizboxMap').then((m) => ({ default: m.BizboxMap }))
@@ -764,6 +765,7 @@ export function DirectoryAtlasView({ mode = 'directory' }: { mode?: 'directory' 
           </div>
         </div>
       )}
+      <V14ExpandedCatalogSection mode="both" />
     </div>
   );
 }
