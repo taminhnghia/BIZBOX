@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
- * BIZBOX 360 V17.0-RC — Multi-Locale / Multi-Viewport Playwright E2E Script
+ * BIZBOX 360 V17.1 — Multi-Locale / Multi-Viewport Playwright E2E Script
  * Usage:
- *   BASE_URL=http://localhost:3000 npm run i18n:e2e
+ *   BASE_URL=http://localhost:3000 npm run e2e
+ *   BROWSER=firefox BASE_URL=http://localhost:3000 npm run e2e
  *
- * Launches real Playwright Chromium/Firefox/WebKit only when browser binaries exist.
- * Otherwise executes HTTP-level checks and honestly reports Playwright as SKIPPED / NOT_RUN.
+ * Launches real Playwright Chromium/Firefox/WebKit when browser binaries exist.
+ * In CI (CI=true), missing browsers fail loudly.
+ * Locally without browser binaries, executes HTTP fallback and reports BLOCKED honestly.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const BROWSER_NAME = (process.env.BROWSER || 'chromium').toLowerCase();
+const IS_CI = process.env.CI === 'true' || process.env.CI === '1';
 const LOCALES = ['vi', 'en', 'zh', 'ja', 'ko'];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
@@ -20,12 +23,17 @@ const VIEWPORTS = [
 ];
 const KEY_ROUTES = [
   '/',
+  '/shopping',
+  '/services',
+  '/space',
+  '/commerce',
+  '/orders',
+  '/admin-center',
   '/tools',
   '/tools/selling-price-calculator',
   '/workflows',
   '/pillars',
   '/business-360',
-  '/admin-center',
   '/vn-korea',
 ];
 
@@ -54,18 +62,33 @@ async function run() {
     const pw = await import('playwright');
     browserType = pw[BROWSER_NAME] || pw.chromium;
   } catch {
-    console.log('SKIP: Playwright/Chromium is NOT installed in this container — browser E2E was NOT executed.');
-    console.log('Running HTTP-level multi-locale verification fallback only...');
+    if (IS_CI) {
+      console.error('FAIL: Playwright package is missing in CI.');
+      process.exit(1);
+    }
+    console.log('BLOCKED: Playwright package is NOT installed — browser E2E was NOT executed.');
     const httpFail = await runHttpLocaleCheck();
     process.exit(httpFail > 0 ? 1 : 0);
   }
 
   let browser;
+  try {
+    browser = await browserType.launch({ headless: true });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (IS_CI) {
+      console.error(`FAIL: Could not launch Playwright ${BROWSER_NAME} in CI: ${msg}`);
+      process.exit(1);
+    }
+    console.log(`BLOCKED: Playwright ${BROWSER_NAME} binary is NOT available in this environment (CHROMIUM_ABSENT) — browser E2E was NOT executed.`);
+    const httpFail = await runHttpLocaleCheck();
+    process.exit(httpFail > 0 ? 1 : 0);
+  }
+
   let passed = 0;
   let failed = 0;
   const outDir = path.join(process.cwd(), 'test-results');
   try {
-    browser = await browserType.launch({ headless: true });
     fs.mkdirSync(outDir, { recursive: true });
     for (const vp of VIEWPORTS) {
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
@@ -74,13 +97,16 @@ async function run() {
 
       for (const route of KEY_ROUTES) {
         await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
-        if (!overflow) {
+        const checkState = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
+          textLen: (document.body.innerText || '').trim().length,
+        }));
+        if (!checkState.overflow && checkState.textLen > 40) {
           passed += 1;
           console.log(`PASS: [${BROWSER_NAME}:${vp.name}] ${route}`);
         } else {
           failed += 1;
-          console.error(`FAIL: [${BROWSER_NAME}:${vp.name}] ${route} horizontal overflow`);
+          console.error(`FAIL: [${BROWSER_NAME}:${vp.name}] ${route} overflow=${checkState.overflow} textLen=${checkState.textLen}`);
         }
       }
 
@@ -96,8 +122,11 @@ async function run() {
       }
 
       if (vp.name === 'desktop' || vp.name === 'mobile') {
-        await page.goto(`${BASE_URL}/tools`, { waitUntil: 'networkidle' });
-        await page.screenshot({ path: path.join(outDir, `tools-${BROWSER_NAME}-${vp.name}.png`), fullPage: false });
+        for (const shotRoute of ['/', '/shopping', '/services', '/space', '/admin-center', '/tools']) {
+          const slug = shotRoute === '/' ? 'home' : shotRoute.slice(1);
+          await page.goto(`${BASE_URL}${shotRoute}`, { waitUntil: 'networkidle' });
+          await page.screenshot({ path: path.join(outDir, `${slug}-${BROWSER_NAME}-${vp.name}.png`), fullPage: false });
+        }
       }
 
       if (errors.length > 0) {
@@ -107,7 +136,7 @@ async function run() {
       await page.close();
     }
   } finally {
-    if (browser) await browser.close();
+    await browser.close();
   }
 
   console.log(`\nPlaywright E2E (${BROWSER_NAME}) summary: ${passed} passed, ${failed} failed.`);

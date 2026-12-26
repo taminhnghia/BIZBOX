@@ -29,7 +29,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.end(
     JSON.stringify({
       mode: getAppMode(),
-      version: '17.0.0-RC-demo',
+      version: '17.1.0-demo',
       note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
       contracts,
       extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,

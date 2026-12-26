@@ -1,5 +1,8 @@
 {
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/not-found" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -42,7 +42,7 @@ export default function handler(req: IncomingMessage & { url?: string }, res: Se
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '17.0.0-RC-demo',
+      version: '17.1.0-demo',
       mode,
       nonMlmEnforced: true,
       trustScoresFabricated: false,
