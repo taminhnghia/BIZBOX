@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider } from './context/AuthContext';
+import { FirebaseProvider } from './context/FirebaseContext';
+import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { EcosystemProvider } from './context/EcosystemContext';
 import { Bizbox360Provider } from './context/Bizbox360Context';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -662,14 +664,18 @@ function WorkspaceShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppProvider>
-        <EcosystemProvider>
-          <Bizbox360Provider>
-            <WorkspaceShell />
-          </Bizbox360Provider>
-        </EcosystemProvider>
-      </AppProvider>
-    </AuthProvider>
+    <FirebaseErrorBoundary>
+      <FirebaseProvider>
+        <AuthProvider>
+          <AppProvider>
+            <EcosystemProvider>
+              <Bizbox360Provider>
+                <WorkspaceShell />
+              </Bizbox360Provider>
+            </EcosystemProvider>
+          </AppProvider>
+        </AuthProvider>
+      </FirebaseProvider>
+    </FirebaseErrorBoundary>
   );
 }

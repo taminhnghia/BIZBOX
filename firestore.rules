@@ -1,0 +1,258 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Reusable Hardened Security Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'mrkeireview@gmail.com'
+      );
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // =========================================================================
+    // Blueprint Validation Helpers (Synced verbatim with firebase-blueprint.json)
+    // =========================================================================
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 500
+        && data.photoUrl.matches('^(https://.*|)$')
+        && data.accountType in ['individual', 'business']
+        && data.locale in ['vi', 'en', 'zh', 'ja', 'ko']
+        && data.role == 'individual_user'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.phone is string
+        && data.phone.size() <= 32
+        && data.organizationName is string
+        && data.organizationName.size() <= 160
+        && data.taxCode is string
+        && data.taxCode.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.targetType in ['product', 'company', 'service', 'space', 'tool', 'page']
+        && data.targetId is string
+        && isValidId(data.targetId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.url is string
+        && data.url.size() >= 1
+        && data.url.size() <= 300
+        && data.url.matches('^/[^\\s]*$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTask(data, userId) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.status in ['todo', 'in_progress', 'completed']
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Connectivity Sentinel (Read-only single get for startup testConnection())
+    // =========================================================================
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // Server-Managed Admin Allowlist (Client writes strictly denied)
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // User Profiles (Non-PII metadata; owner or admin read; strict self-write)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'photoUrl', 'accountType', 'locale', 'role', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'photoUrl', 'accountType', 'locale', 'role', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().role == existing().role
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'accountType', 'locale', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'accountType', 'locale', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Split Private PII Subcollection (/users/{userId}/private/{docId})
+      // -----------------------------------------------------------------------
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'email', 'phone', 'organizationName', 'taxCode', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'email', 'phone', 'organizationName', 'taxCode', 'createdAt', 'updatedAt'])
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().email == request.auth.token.email
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerified()
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isOwner(userId) && incoming().email == existing().email && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'organizationName', 'taxCode', 'updatedAt'])) ||
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'organizationName', 'taxCode', 'updatedAt']))
+          )
+          && parentUserExists(userId);
+
+        allow delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // User Bookmarks Subcollection (/users/{userId}/bookmarks/{bookmarkId})
+      // -----------------------------------------------------------------------
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'targetType', 'targetId', 'title', 'url', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'targetType', 'targetId', 'title', 'url', 'createdAt'])
+          && isValidBookmark(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(bookmarkId)
+          && (isOwner(userId) || isAdmin())
+          && existing().ownerId == userId;
+      }
+
+      // -----------------------------------------------------------------------
+      // User Tasks Subcollection (/users/{userId}/tasks/{taskId})
+      // -----------------------------------------------------------------------
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(taskId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'status', 'notes', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'status', 'notes', 'createdAt', 'updatedAt'])
+          && isValidTask(incoming(), userId)
+          && incoming().status == 'todo'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(taskId)
+          && isVerified()
+          && isValidTask(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isOwner(userId) && existing().status != 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'notes', 'updatedAt'])) ||
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'notes', 'updatedAt']))
+          )
+          && parentUserExists(userId);
+
+        allow delete: if isValidId(userId)
+          && isValidId(taskId)
+          && (isOwner(userId) || isAdmin())
+          && existing().ownerId == userId;
+      }
+    }
+  }
+}
