@@ -14,15 +14,15 @@ Verify after deployment:
 
 ---
 
-## Step 2 — Run the Additive V19.1 Security Migration in Supabase
+## Step 2 — Run the Single Authoritative V19.2 Security SQL in Supabase
 
 Open **Supabase Dashboard → SQL Editor → New Query**, paste the full contents of:
 
 ```
-supabase/migrations/20261226_bizbox_v19_1_rls_and_storage_hardening.sql
+BIZBOX_FINAL_SECURITY.sql
 ```
 
-Click **Run**. It is **100% additive & idempotent** (zero `DROP TABLE`, zero `TRUNCATE`, zero `DISABLE ROW LEVEL SECURITY`).
+Click **Run**. It is **100% additive & idempotent** (zero `DROP TABLE`, zero `TRUNCATE`, zero `DELETE FROM`, zero `DISABLE ROW LEVEL SECURITY`).
 
 What it fixes immediately:
 1. Fixes V11 `audit_logs` UUID/TEXT error (`org_id::text = public.bizbox_current_org_id()`).

@@ -19,7 +19,15 @@
 | Auth Portal & Demo Role Guard | **FIXED (code)** | Visible **Đăng nhập / Đăng ký** buttons on desktop & mobile; individual/business signup; OAuth callback hash scrub; real sign-out; demo role switcher hidden when `APP_MODE !== 'DEMO_MODE'`. |
 | PayOS Payment & Webhook Safety | **VERIFIED (unit/contract)** | HMAC-SHA256 `timingSafeEqual`, deterministic positive `orderCode`, amount reconciliation, replay rejection, blocks client `amountVnd` outside demo, `FEATURE_LIVE_PAYMENTS=false` locked. |
 | Resend Email `DEMO_MODE` Guard | **FIXED (code)** | `dispatchTransactionalEmail` suppresses real outbound Resend requests during `DEMO_MODE` (`queued_demo_suppressed`) unless explicitly opted in. |
-| Live Supabase SQL Execution | **EXTERNAL_PENDING** | Must be executed manually by project owner in Supabase SQL Editor (`20261226_bizbox_v19_1_rls_and_storage_hardening.sql`). |
+| Live Supabase SQL Execution | **EXTERNAL_PENDING** | Must be executed manually by project owner in Supabase SQL Editor (`BIZBOX_FINAL_SECURITY.sql` — authoritative single-file V19.2 consolidation). |
+
+### V19.2 Final Security Fix (`BIZBOX_FINAL_SECURITY.sql` + `BIZBOX-staging.env.example`)
+- **Single Authoritative SQL File:** `/BIZBOX_FINAL_SECURITY.sql` consolidates all **72 / 72** public table policies (**184** unique idempotent policies, every `CREATE POLICY` paired with `DROP POLICY IF EXISTS`, zero `FOR ALL` without `WITH CHECK`).
+- **`SECURITY DEFINER` Hardening:** All **12** functions set explicit `search_path`, `REVOKE ALL ... FROM PUBLIC`, and all **9** `SECURITY DEFINER` helpers additionally `REVOKE ALL ... FROM anon` before `GRANT EXECUTE TO authenticated, service_role`.
+- **`anon` / `authenticated` Split:** Public catalog `SELECT` policies split into `TO anon` (pure-column checks, zero helper calls) and `TO authenticated` (helper-verified) so anonymous reads never fail with `permission denied`.
+- **Active Membership & Anti-Escalation:** Helpers check active membership status across `v14_organization_memberships`, `memberships`, and `v12_org_memberships`; `bizbox_current_org_id()` verifies active membership; non-admins cannot self-assign privileged roles or set `status = 'active'`; anti-tampering trigger `bizbox_guard_privileged_columns()` protects 9 tables.
+- **Zero GUCs / Zero `user_metadata` / Zero UUID-TEXT Mismatches:** Removed `app.*` GUCs, zero `user_metadata` reads, explicit `::text` casts across UUID/TEXT comparisons.
+- **Storage & Staging Template:** All 3 buckets enforce active-membership prefix checks, path-traversal guards, no public read on private buckets, and admin-only DELETE on private verification/financial docs. Created `/BIZBOX-staging.env.example` (placeholder-only, zero secrets, `FEATURE_LIVE_PAYMENTS=false`).
 
 ---
 

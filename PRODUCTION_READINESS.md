@@ -32,16 +32,18 @@
 | Unit / Tool / V18-V19.1 Foundation Suites | *Verified in final build step* | Reported in final turn summary |
 | HTTP Smoke Suite (`localhost:3000`) | *Verified in final build step* | Reported in final turn summary |
 | Playwright Real Browser E2E | **BLOCKED (local)** | Chromium binary absent in container; run via GitHub Actions workflow `.github/workflows/e2e-playwright.yml` |
-| Live Supabase SQL Migration Execution | **EXTERNAL_PENDING** | Run `20261226_bizbox_v19_1_rls_and_storage_hardening.sql` in Supabase SQL Editor |
+| Live Supabase SQL Migration Execution | **EXTERNAL_PENDING** | Run `BIZBOX_FINAL_SECURITY.sql` (V19.2 single file) in Supabase SQL Editor, then run Section 10 checks A/B/C/D |
 | Live Staging Auth / Storage / Resend Test | **EXTERNAL_PENDING** | After Step 2 & Step 3 in `FINAL_SETUP.md` |
 | Live PayOS Checkout & Webhook Reconciliation | **LOCKED OFF** | `FEATURE_LIVE_PAYMENTS=false` pending durable DB ledger + commercial approval |
 
 ---
 
-## 3. Deliverables Included in V19.1.0
+## 3. Deliverables Included in V19.1.0 / V19.2
 
+- `BIZBOX_FINAL_SECURITY.sql` (V19.2 single authoritative SQL file — 72/72 tables, 184 idempotent policies, 12 hardened functions, `REVOKE PUBLIC/anon`, anti-tampering triggers, 3 storage buckets, Section 10 audit & two-org dry-run)
+- `BIZBOX-staging.env.example` (V19.2 staging placeholder template — zero secrets, `FEATURE_LIVE_PAYMENTS=false`)
 - `supabase/migrations/20261223_bizbox_v11_schema.sql` (fixed UUID/TEXT cast, hardened JWT helpers, idempotent policies)
-- `supabase/migrations/20261226_bizbox_v19_1_rls_and_storage_hardening.sql` (additive, idempotent RLS & 3-bucket Storage hardening)
+- `supabase/migrations/20261226_bizbox_v19_1_rls_and_storage_hardening.sql` (additive V19.1 RLS & 3-bucket Storage hardening, superseded by `BIZBOX_FINAL_SECURITY.sql`)
 - `BIZBOX-staging.env` (non-secret runtime flags only — zero secrets)
 - `BIZBOX-production.env.example` (placeholder template only)
 - `FINAL_SETUP.md` (one-time activation guide)

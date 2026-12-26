@@ -44,7 +44,7 @@ export function getVersionPayload(env: NodeJS.ProcessEnv = process.env) {
     nodeMajor: Number(process.versions.node.split('.')[0]) || 0,
     supportedLocales: [...SUPPORTED_LOCALES],
     apiEndpointsCount: 32,
-    migrationsCount: 6,
+    migrationsCount: 7,
     databaseConfigured: envCheck.databaseConfigured,
     featureFlagsTotal: Object.keys(envCheck.featureFlags).length,
     featureFlagsEnabledCount: enabledFlagsCount,

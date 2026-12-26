@@ -283,6 +283,25 @@ async function run() {
     assert.ok(v19.includes("CHECK (preferred_locale IN ('vi', 'en', 'zh', 'ja', 'ko'))"), 'V19.1 must add ko locale');
   });
 
+  // 15. V19.2 single authoritative SQL file & staging example check
+  await check('V19.2 BIZBOX_FINAL_SECURITY.sql revokes PUBLIC/anon execute, avoids GUCs, and keeps staging template secret-free', () => {
+    const sql = fs.readFileSync(path.join(process.cwd(), 'BIZBOX_FINAL_SECURITY.sql'), 'utf8');
+    const active = sql
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('--'))
+      .join('\n');
+    assert.ok(!/\bDROP\s+TABLE\b|\bTRUNCATE\b|\bDISABLE\s+ROW\s+LEVEL\s+SECURITY\b|\bDELETE\s+FROM\b/i.test(active));
+    assert.ok(!/current_setting\s*\(\s*'app\./i.test(active), 'Must not rely on app.* session GUCs');
+    assert.ok(!/user_metadata/i.test(active), 'Must never trust client-editable user_metadata');
+    assert.ok(active.includes('REVOKE ALL ON FUNCTION public.bizbox_current_org_id() FROM anon'));
+    assert.ok(active.includes('bizbox_is_active_member_of_org'));
+    assert.ok(active.includes('bizbox_guard_privileged_columns'));
+    assert.ok(active.includes("NOT LIKE '%..%'"));
+    const stagingExample = fs.readFileSync(path.join(process.cwd(), 'BIZBOX-staging.env.example'), 'utf8');
+    assert.ok(stagingExample.includes('FEATURE_LIVE_PAYMENTS=false'));
+    assert.ok(stagingExample.includes('APP_MODE=CONNECTED_STAGING'));
+  });
+
   console.log(`\nV19.1.0 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
   process.exit(failed > 0 ? 1 : 0);
 }
