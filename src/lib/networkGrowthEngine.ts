@@ -15,10 +15,10 @@ import {
   SEED_CONTACT_SPHERES,
   SEED_NETWORK_MEMBERS,
   SEED_POWER_TEAMS,
-} from '../data/ecosystemSeed';
-import { SEED_TRUST_RECORDS } from '../data/bizbox360Seed';
-import { SUPPLY_CHAIN_TEMPLATES } from '../data/businessUniverseTemplates';
-import { normalizeVietnamese } from './search';
+} from '../data/ecosystemSeed.js';
+import { SEED_TRUST_RECORDS } from '../data/bizbox360Seed.js';
+import { SUPPLY_CHAIN_TEMPLATES } from '../data/businessUniverseTemplates.js';
+import { normalizeVietnamese } from './search.js';
 
 export const NETWORK_GROUP_DIMENSIONS = [
   'industry',

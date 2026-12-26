@@ -41,11 +41,11 @@ const FOOTER_COPY: Record<
 > = {
   vi: {
     tagline: 'Một nền tảng. Mọi nhu cầu doanh nghiệp.',
-    buildNote: 'Phiên bản trình diễn V16.0 (Chế độ trải nghiệm)',
+    buildNote: 'Phiên bản trình diễn V17.0-RC (Chế độ trải nghiệm)',
     colCommerce: 'Sàn thương mại & Cung ứng',
     colWorkspaces: 'Không gian vận hành',
     colGlobal: 'Quốc tế, Quản trị & Pháp lý',
-    copyright: '© 2026–2027 BIZBOX 360 V16.0 (Bản trình diễn dữ liệu mẫu).',
+    copyright: '© 2026–2027 BIZBOX 360 V17.0-RC (Bản trình diễn dữ liệu mẫu).',
     safetyNote: 'Không kích hoạt thanh toán thật, ký quỹ hoặc chi trả trong chế độ trải nghiệm.',
     links: {
       mall: 'Cửa hàng chính hãng',
@@ -74,11 +74,11 @@ const FOOTER_COPY: Record<
   },
   en: {
     tagline: 'One Platform. Every Business Need.',
-    buildNote: 'V16.0 Demonstration Build (Demo Mode)',
+    buildNote: 'V17.0-RC Demonstration Build (Demo Mode)',
     colCommerce: 'Marketplace & Supply',
     colWorkspaces: 'Operating Workspaces',
     colGlobal: 'Global, Governance & Legal',
-    copyright: '© 2026–2027 BIZBOX 360 V16.0 (Synthetic Demonstration Build).',
+    copyright: '© 2026–2027 BIZBOX 360 V17.0-RC (Synthetic Demonstration Build).',
     safetyNote: 'No real payments, escrow, or payouts are enabled in Demo Mode.',
     links: {
       mall: 'Official Mall',
@@ -107,11 +107,11 @@ const FOOTER_COPY: Record<
   },
   zh: {
     tagline: '一个平台，满足企业全部需求。',
-    buildNote: 'V16.0 演示版本（演示模式）',
+    buildNote: 'V17.0-RC 演示版本（演示模式）',
     colCommerce: '交易市场与供应链',
     colWorkspaces: '业务工作空间',
     colGlobal: '国际合作、治理与合规',
-    copyright: '© 2026–2027 BIZBOX 360 V16.0（演示数据构建版本）。',
+    copyright: '© 2026–2027 BIZBOX 360 V17.0-RC（演示数据构建版本）。',
     safetyNote: '演示模式下未启用真实支付、托管或结算。',
     links: {
       mall: '官方商城',
@@ -140,11 +140,11 @@ const FOOTER_COPY: Record<
   },
   ja: {
     tagline: 'ひとつのプラットフォームで、あらゆるビジネスニーズを。',
-    buildNote: 'V16.0 デモンストレーション版（デモモード）',
+    buildNote: 'V17.0-RC デモンストレーション版（デモモード）',
     colCommerce: 'マーケット＆サプライ',
     colWorkspaces: '運用ワークスペース',
     colGlobal: '国際連携・ガバナンス・法務',
-    copyright: '© 2026–2027 BIZBOX 360 V16.0（デモデータ構築版）。',
+    copyright: '© 2026–2027 BIZBOX 360 V17.0-RC（デモデータ構築版）。',
     safetyNote: 'デモモードでは実決済・エスクロー・出金は無効です。',
     links: {
       mall: '公式モール',
@@ -173,11 +173,11 @@ const FOOTER_COPY: Record<
   },
   ko: {
     tagline: '하나의 플랫폼, 모든 비즈니스 요구.',
-    buildNote: 'V16.0 시연 버전 (체험 모드)',
+    buildNote: 'V17.0-RC 시연 버전 (체험 모드)',
     colCommerce: '마켓플레이스 및 공급망',
     colWorkspaces: '운영 워크스페이스',
     colGlobal: '글로벌 연결·거버넌스·법무',
-    copyright: '© 2026–2027 BIZBOX 360 V16.0 (샘플 데이터 시연 빌드).',
+    copyright: '© 2026–2027 BIZBOX 360 V17.0-RC (샘플 데이터 시연 빌드).',
     safetyNote: '체험 모드에서는 실제 결제, 에스크로, 정산이 비활성화되어 있습니다.',
     links: {
       mall: '공식 몰',

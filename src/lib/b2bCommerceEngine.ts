@@ -16,7 +16,7 @@
  * - Org-scoped activity history (zero fabricated real-world records)
  */
 import type { Locale } from '../data/types';
-import { SEED_PRODUCTS, SEED_SELLERS } from '../data/seed';
+import { SEED_PRODUCTS, SEED_SELLERS } from '../data/seed.js';
 
 export const B2B_WORKFLOW_STAGES = [
   'requirement',

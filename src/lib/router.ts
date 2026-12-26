@@ -7,7 +7,7 @@ import {
   buildLocalizedPath,
   detectLocaleFromPath,
   stripLocalePrefix,
-} from './i18nEngine';
+} from './i18nEngine.js';
 
 export type RouteName =
   | 'home'
@@ -394,7 +394,7 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
-  const base = 'BIZBOX 360 V16.0';
+  const base = 'BIZBOX 360 V17.0-RC';
   const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
   const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
   const v14Labels: Record<Locale, {
@@ -504,12 +504,12 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     tool_detail: {
       title: `${route.param || 'Tool'} | ${base}`,
-      description: 'BIZBOX Tools V16.0 — 60 verified business utilities connected to commerce.',
+      description: 'BIZBOX Tools V17.0-RC — 60 verified business utilities connected to commerce.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'BIZBOX Tools', path: '/tools' }, { label: route.param || '', path: route.pathname }],
     },
     pillars: {
       title: `18 Business Pillars | ${base}`,
-      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V16.0.',
+      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V17.0-RC.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: '18 Pillars', path: '/pillars' }],
     },
     business_360: {

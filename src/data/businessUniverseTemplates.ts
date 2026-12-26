@@ -4,9 +4,9 @@
  * Explicitly classified as OWNER_MANAGED reusable templates — NOT fabricated live demand,
  * verified teams, or fictional real-world events.
  */
-import { SEED_CONTACT_SPHERES, SEED_PRODUCT_SPHERES, SEED_POWER_TEAMS } from './ecosystemSeed';
-import { INDUSTRY_SECTORS } from './businessUniverseTaxonomies';
-import { CAMPAIGN_TEMPLATES_30 } from './bizbox360Seed';
+import { SEED_CONTACT_SPHERES, SEED_PRODUCT_SPHERES, SEED_POWER_TEAMS } from './ecosystemSeed.js';
+import { INDUSTRY_SECTORS } from './businessUniverseTaxonomies.js';
+import { CAMPAIGN_TEMPLATES_30 } from './bizbox360Seed.js';
 import type {
   ContactSphereTemplate,
   EventCommunityTemplate,

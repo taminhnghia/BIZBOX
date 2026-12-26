@@ -1,6 +1,6 @@
 import type { Locale } from '../data/types';
-import { TOOLS_CATALOG_A } from './toolsCatalogA';
-import { TOOLS_CATALOG_B } from './toolsCatalogB';
+import { TOOLS_CATALOG_A } from './toolsCatalogA.js';
+import { TOOLS_CATALOG_B } from './toolsCatalogB.js';
 import {
   L5,
   type Localized5,
@@ -8,9 +8,9 @@ import {
   type ToolCategoryId,
   type ToolDefinition,
   type ToolHistoryEntry,
-} from './toolsTypes';
+} from './toolsTypes.js';
 
-export * from './toolsTypes';
+export * from './toolsTypes.js';
 
 export const ALL_TOOLS: ToolDefinition[] = [...TOOLS_CATALOG_A, ...TOOLS_CATALOG_B];
 
@@ -177,7 +177,7 @@ export const TOOLS_UI_COPY: Record<
     noLoginNote: 'Free to use without signing in. Account sync for history and favorites activates once Supabase is connected.',
   },
   zh: {
-    eyebrow: 'BIZBOX 工具中心 · V16.0',
+    eyebrow: 'BIZBOX 工具中心 · V17.0-RC',
     title: '60项企业实用工具中心',
     subtitle: '免费的企业计算与模板工具，直连采购、询价、办公空间与国际贸易流程。',
     allCategories: '全部分类 (60)',
@@ -224,7 +224,7 @@ export const TOOLS_UI_COPY: Record<
     noLoginNote: '基础工具无需登录即可免费使用；连接 Supabase 后可同步历史与收藏。',
   },
   ja: {
-    eyebrow: 'BIZBOX ツールセンター · V16.0',
+    eyebrow: 'BIZBOX ツールセンター · V17.0-RC',
     title: '60種の法人ビジネスツール',
     subtitle: '調達・見積・オフィス・国際取引へそのまま連携できる無料業務ツール集です。',
     allCategories: 'すべて (60)',
@@ -271,7 +271,7 @@ export const TOOLS_UI_COPY: Record<
     noLoginNote: '基本ツールはログイン不要で利用できます。Supabase接続後に履歴とお気に入りが同期されます。',
   },
   ko: {
-    eyebrow: 'BIZBOX 도구 센터 · V16.0',
+    eyebrow: 'BIZBOX 도구 센터 · V17.0-RC',
     title: '60가지 비즈니스 유틸리티',
     subtitle: '구매, 견적, 사무실, 국제 무역 흐름과 직접 연결되는 무료 업무 도구 모음입니다.',
     allCategories: '전체 분류 (60)',
@@ -422,7 +422,7 @@ export function exportToolResultJson(
 ): string {
   return JSON.stringify(
     {
-      version: '16.0.0',
+      version: '17.0.0-RC',
       toolId: tool.id,
       slug: tool.slug,
       locale,
@@ -602,12 +602,31 @@ export function clearToolScenarios(toolId: string): void {
   }
 }
 
+const SENSITIVE_SHARE_KEY_RE = /(email|phone|tel|mobile|fullname|personname|contact|taxid|mst|address|salary|gross|bank|account|passport|idnumber|citizen|recipient)/i;
+
+/**
+ * Checks whether a tool input key may carry personal or sensitive financial data.
+ */
+export function isSensitiveShareKey(key: string): boolean {
+  return SENSITIVE_SHARE_KEY_RE.test(key);
+}
+
 /**
  * Encodes tool input parameters safely into a URL-safe base64 string for shareable links.
+ * Personal and sensitive financial fields are stripped by default unless includeSensitive is true.
  */
-export function encodeToolShareParams(values: Record<string, number | string>): string {
+export function encodeToolShareParams(
+  values: Record<string, number | string>,
+  options?: { includeSensitive?: boolean }
+): string {
   try {
-    const json = JSON.stringify(values);
+    const includeSensitive = Boolean(options?.includeSensitive);
+    const filtered: Record<string, number | string> = {};
+    for (const [k, v] of Object.entries(values)) {
+      if (!includeSensitive && isSensitiveShareKey(k)) continue;
+      filtered[k] = v;
+    }
+    const json = JSON.stringify(filtered);
     const bytes = new TextEncoder().encode(json);
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);

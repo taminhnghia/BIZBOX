@@ -116,7 +116,7 @@ const COPY: Record<
     showingOf: (shown, total) => `Đang hiển thị ${shown} / ${total}`,
   },
   en: {
-    eyebrow: 'V16.0 Expanded Dataset · Demo records',
+    eyebrow: 'V17.0-RC Expanded Dataset · Demo records',
     titleProducts: 'Expanded B2B product catalog',
     titleServices: 'Expanded B2B services catalog',
     titleBusinesses: 'Expanded businesses & service providers',

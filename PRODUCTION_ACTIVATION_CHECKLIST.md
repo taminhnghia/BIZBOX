@@ -1,12 +1,25 @@
-# BIZBOX 360 V16.0 — Production Activation Checklist
+# BIZBOX 360 V17.0-RC — Production Activation Checklist
 
-- [ ] Supabase project created and all 6 migrations in `supabase/migrations/` applied on staging & production.
-- [ ] `supabase/seed_demo.sql` NOT executed on production database.
-- [ ] 3 storage buckets created (`public-product-media`, `private-verification-docs`, `private-financial-docs`) with matching MIME/size rules.
-- [ ] Google OAuth, Resend/SMTP, Turnstile, PayOS v2, and Gemini credentials configured solely in Vercel host env.
-- [ ] `FEATURE_ALLOW_DEMO_FALLBACK="false"` and `FEATURE_DEMO_ROLE_SWITCH="false"` set in production.
-- [ ] `SESSION_SIGNING_KEY` generated (>= 32 random chars).
-- [ ] PayOS webhook HMAC verified on staging before flipping `FEATURE_LIVE_PAYMENTS="true"`.
-- [ ] Run `npm run lint && npm run build && npm test && npm run test:tools && npm run i18n:parity && npm run i18n:leakage`.
-- [ ] Run `BASE_URL=https://bizbox-nine.vercel.app npm run smoke`.
-- [ ] Run `.github/workflows/e2e-playwright.yml` across Chromium, Firefox, and WebKit for all 5 languages (`vi`/`en`/`zh`/`ja`/`ko`).
+## Pre-Push (Completed in V17.0-RC)
+- [x] TypeScript `tsc --noEmit` — 0 errors.
+- [x] Production build `vite build` — succeeded (`dist/` 13M, initial gzip 329 KB).
+- [x] Unit tests `npm test` — **98 passed, 0 failed**.
+- [x] Independent 60-tool / QR / vCard / Master Data / Privacy / Links suite `npm run test:tools` — **70 passed, 0 failed**.
+- [x] Local Express smoke `npm run smoke` — **151 passed, 0 failed**.
+- [x] 5-language parity `npm run i18n:parity` — **100%**; leakage scan — **0 core, 0 advisory**.
+- [x] Secrets scan — `ZERO_HARDCODED_SECRETS`.
+- [x] Fixed all 12 live Vercel serverless divergences (49 `.js` ESM imports, 2 missing handlers, AI locale forwarding, contracts shape, `vercel.json` 404 fallback).
+- [x] Reconciled master data (`500` products, `206` businesses, `174` services, `100` offices, `53` trade opps, `30` unified events; 0 dupes).
+- [x] Declared `playwright` in `package.json` and configured multi-browser CI in `.github/workflows/e2e-playwright.yml`.
+
+## Post-Push & One-Time Staging Gate (Required Before Commercial Go-Live)
+- [ ] Push V17.0-RC to `https://github.com/taminhnghia/BIZBOX.git`.
+- [ ] Verify GitHub Actions `playwright-browser-e2e` passes on Chromium, Firefox, and WebKit; inspect uploaded screenshots & traces.
+- [ ] Run `BASE_URL=https://bizbox-nine.vercel.app npm run smoke` — confirm **151/151 PASS** and `"version": "17.0.0-RC-demo"`.
+- [ ] Provision Supabase staging & production; apply all 6 migrations in `supabase/migrations/` in filename order (do NOT run `seed_demo.sql` on production).
+- [ ] Verify RLS policies across all 73 tables (especially `20261226_bizbox_v14_production_foundation.sql` tables before exposing real customer data).
+- [ ] Create 3 Supabase Storage buckets (`public-product-media`, `private-verification-docs`, `private-financial-docs`).
+- [ ] Configure Vercel env vars (`APP_MODE`, `SESSION_SIGNING_KEY`, `FEATURE_ALLOW_DEMO_FALLBACK=false`, `FEATURE_DEMO_ROLE_SWITCH=false`, Google OAuth, Email, Turnstile, Upstash Redis).
+- [ ] Test PayOS v2 sandbox webhook HMAC + idempotency on `CONNECTED_STAGING`.
+- [ ] Complete legal review of Privacy Policy, Terms of Service, Refund Policy, and Dispute Resolution.
+- [ ] Explicit written owner approval before enabling any of the 13 commercial feature flags.

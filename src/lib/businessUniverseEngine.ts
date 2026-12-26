@@ -3,10 +3,10 @@
  * Pure deterministic analytics, honest target-vs-actual shortfall calculations,
  * downloadable formula-safe CSV templates, and bulk import validation.
  */
-import { SEED_BRANDS, SEED_PRODUCTS, SEED_RENTALS, SEED_SERVICES, SEED_SPACES } from '../data/seed';
-import { SEED_BUSINESS_CLUBS, SEED_COMPANIES, SEED_TRADE_OPPORTUNITIES } from '../data/ecosystemSeed';
-import { SEED_UNIFIED_EVENTS } from '../data/bizbox360Seed';
-import { INDUSTRY_SECTORS, MASTER_DATA_DOMAINS } from '../data/businessUniverseTaxonomies';
+import { SEED_BRANDS, SEED_PRODUCTS, SEED_RENTALS, SEED_SERVICES, SEED_SPACES } from '../data/seed.js';
+import { SEED_BUSINESS_CLUBS, SEED_COMPANIES, SEED_TRADE_OPPORTUNITIES } from '../data/ecosystemSeed.js';
+import { SEED_UNIFIED_EVENTS } from '../data/bizbox360Seed.js';
+import { INDUSTRY_SECTORS, MASTER_DATA_DOMAINS } from '../data/businessUniverseTaxonomies.js';
 import {
   CONTACT_SPHERE_TEMPLATES,
   EVENT_COMMUNITY_TEMPLATES,
@@ -14,7 +14,7 @@ import {
   PRODUCT_SPHERE_TEMPLATES,
   SUPPLY_CHAIN_TEMPLATES,
   TRADE_OPPORTUNITY_TEMPLATES,
-} from '../data/businessUniverseTemplates';
+} from '../data/businessUniverseTemplates.js';
 import {
   BRAND_ENCYCLOPEDIA,
   DISTRIBUTION_RELATIONS,
@@ -23,9 +23,9 @@ import {
   KNOWLEDGE_ARTICLES,
   MEDIA_PROVENANCE_REGISTRY,
   VIETNAM_GEO_NODES,
-} from '../data/businessUniverseEntities';
+} from '../data/businessUniverseEntities.js';
 import type { DataClassification, MasterDomainId } from '../data/businessUniverseTypes';
-import { escapeCsvCell } from './bizbox360Engine';
+import { escapeCsvCell } from './bizbox360Engine.js';
 
 export interface ExpansionMetricRow {
   domainLabel: string;

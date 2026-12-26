@@ -268,7 +268,7 @@ export const V15_SERVICES_EXPANSION: V14ExpandedService[] = Array.from({ length:
   };
 });
 
-// +86 new V15.0 demo offices & spaces (14 V12.2 + 86 V15 = EXACTLY 100 offices & spaces)
+// +96 new demo offices & spaces (4 SEED_SPACES + 96 expansion = EXACTLY 100 unique offices & spaces)
 const SPACE_TYPES: V15DemoOfficeSpace['spaceType'][] = [
   'traditional',
   'serviced',
@@ -280,7 +280,7 @@ const SPACE_TYPES: V15DemoOfficeSpace['spaceType'][] = [
   'training_room',
 ];
 
-export const V15_OFFICES_EXPANSION: V15DemoOfficeSpace[] = Array.from({ length: 86 }, (_, i) => {
+export const V15_OFFICES_EXPANSION: V15DemoOfficeSpace[] = Array.from({ length: 96 }, (_, i) => {
   const numLabel = String(i + 1).padStart(3, '0');
   const spaceType = SPACE_TYPES[i % SPACE_TYPES.length];
   const area = spaceType === 'warehouse' || spaceType === 'factory' ? 400 + (i % 6) * 200 : spaceType === 'virtual' ? 10 : 40 + (i % 8) * 35;
@@ -339,8 +339,8 @@ export const V15_TRADE_OPPORTUNITIES_50: V15DemoTradeOpportunity[] = Array.from(
   };
 });
 
-// +18 Community events (12 V12.2 + 18 V15 = EXACTLY 30 events)
-export const V15_EVENTS_EXPANSION: V15DemoEvent[] = Array.from({ length: 18 }, (_, i) => {
+// +25 Community events (5 SEED_UNIFIED_EVENTS + 25 expansion = EXACTLY 30 unique unified events)
+export const V15_EVENTS_EXPANSION: V15DemoEvent[] = Array.from({ length: 25 }, (_, i) => {
   const numLabel = String(i + 1).padStart(3, '0');
   const eventType = (['trade_fair', 'seminar', 'networking', 'sports', 'environment', 'charity'] as const)[i % 6];
   const city = CITIES[i % CITIES.length];
@@ -371,12 +371,12 @@ export const V15_EVENTS_EXPANSION: V15DemoEvent[] = Array.from({ length: 18 }, (
 });
 
 export const V15_MASTER_DATA_TARGETS = {
-  productsTotal: 323 + V15_PRODUCTS_EXPANSION.length, // 500
-  businessesExpandedTotal: 48 + V15_BUSINESSES_EXPANSION.length, // 200
-  servicesExpandedTotal: 100 + V15_SERVICES_EXPANSION.length, // 150
-  officesExpandedTotal: 14 + V15_OFFICES_EXPANSION.length, // 100
-  tradeOpportunitiesTotal: V15_TRADE_OPPORTUNITIES_50.length, // 50
-  eventsExpandedTotal: 12 + V15_EVENTS_EXPANSION.length, // 30
+  productsTotal: 323 + V15_PRODUCTS_EXPANSION.length, // 8 seed + 24 demoRouted + 65 v14Exp + 226 v14Bulk + 177 v15 = 500
+  businessesExpandedTotal: 48 + V15_BUSINESSES_EXPANSION.length, // 48 v14Exp + 152 v15 = 200 (+ 6 seedComp = 206)
+  servicesExpandedTotal: 100 + V15_SERVICES_EXPANSION.length, // 100 v14Bulk + 50 v15 = 150 (+ 6 seed + 18 demoRouted = 174)
+  officesExpandedTotal: 4 + V15_OFFICES_EXPANSION.length, // 4 seed + 96 expansion = 100
+  tradeOpportunitiesTotal: V15_TRADE_OPPORTUNITIES_50.length, // 50 (+ 3 seedTrade = 53)
+  eventsExpandedTotal: 5 + V15_EVENTS_EXPANSION.length, // 5 unified seed + 25 expansion = 30 (+ 3 tradeEvents = 33)
   toolsTotal: 60,
   adminModulesTotal: 30,
 };

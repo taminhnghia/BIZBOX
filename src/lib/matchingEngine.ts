@@ -12,19 +12,19 @@
  * Every recommendation includes weighted score breakdown, explicit plain-language reasons,
  * and provenance disclosure. AI discovery guard prevents fabricated verification or pricing facts.
  */
-import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies';
+import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies.js';
 import {
   CONTACT_SPHERE_TEMPLATES,
   POWER_TEAM_TEMPLATES_V101,
   PRODUCT_SPHERE_TEMPLATES,
   SUPPLY_CHAIN_TEMPLATES,
   TRADE_OPPORTUNITY_TEMPLATES,
-} from '../data/businessUniverseTemplates';
-import { SEED_COMPANIES } from '../data/ecosystemSeed';
-import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from '../data/seed';
-import { classifySupplierRole, getSupplierRoleLabelVi, type SupplierRoleClass } from './catalogScaleEngine';
-import { normalizeVietnamese } from './search';
-import { slugify } from './router';
+} from '../data/businessUniverseTemplates.js';
+import { SEED_COMPANIES } from '../data/ecosystemSeed.js';
+import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from '../data/seed.js';
+import { classifySupplierRole, getSupplierRoleLabelVi, type SupplierRoleClass } from './catalogScaleEngine.js';
+import { normalizeVietnamese } from './search.js';
+import { slugify } from './router.js';
 
 export interface MatchExplanation {
   factor: 'industry' | 'contact_sphere' | 'product_sphere' | 'supply_chain' | 'location' | 'keyword' | 'role';

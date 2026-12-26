@@ -1,6 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { ECOSYSTEM_ADAPTERS_SERVER } from '../../_shared/platformInfo.js';
 import { applySecurityHeaders, getAppMode } from '../../_shared/security.js';
+import {
+  ALL_ECOSYSTEM_CONNECTOR_CONTRACTS,
+  OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
+} from '../../../src/lib/integrationGateway.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -25,9 +29,11 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.end(
     JSON.stringify({
       mode: getAppMode(),
-      version: '11.0.0-demo',
+      version: '17.0.0-RC-demo',
       note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
       contracts,
+      extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
+      totalConnectorsCount: ALL_ECOSYSTEM_CONNECTOR_CONTRACTS.length,
     })
   );
 }

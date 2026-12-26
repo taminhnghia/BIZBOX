@@ -3,19 +3,19 @@
  * Supports high-capacity validation (500 companies, 100 entrepreneurs, 200 brands,
  * 100 factories, 200 offices, 100 knowledge articles) without fabricating real-world records.
  */
-import { MASTER_DATA_DOMAINS } from '../data/businessUniverseTaxonomies';
+import { MASTER_DATA_DOMAINS } from '../data/businessUniverseTaxonomies.js';
 import {
   BRAND_ENCYCLOPEDIA,
   ENTREPRENEUR_DIRECTORY,
   FACTORY_ATLAS,
   KNOWLEDGE_ARTICLES,
   MEDIA_PROVENANCE_REGISTRY,
-} from '../data/businessUniverseEntities';
-import { SEED_COMPANIES } from '../data/ecosystemSeed';
-import { SEED_SPACES } from '../data/seed';
+} from '../data/businessUniverseEntities.js';
+import { SEED_COMPANIES } from '../data/ecosystemSeed.js';
+import { SEED_SPACES } from '../data/seed.js';
 import type { DataClassification, MasterDomainId } from '../data/businessUniverseTypes';
-import { computeUniverseInventory } from './businessUniverseEngine';
-import { normalizeVietnamese } from './search';
+import { computeUniverseInventory } from './businessUniverseEngine.js';
+import { normalizeVietnamese } from './search.js';
 
 export type VerificationState =
   | 'unverified'

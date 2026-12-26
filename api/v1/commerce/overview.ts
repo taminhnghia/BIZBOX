@@ -41,7 +41,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '12.1.0-demo',
+      version: '17.0.0-RC-demo',
       mode,
       isDemo: true,
       note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',

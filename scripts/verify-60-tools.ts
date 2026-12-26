@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V16.0 — Independent Verification Suite for ALL 60 Utilities (T001–T060)
+ * BIZBOX 360 V17.0-RC — Independent Verification Suite for ALL 60 Utilities (T001–T060)
  * + Master Data Quality Audit (500/200/150/100/50/30)
  * + Real ISO/IEC 18004 QR Decoding via jsQR
  * + Strict RFC 2426 vCard 3.0 Structural Parsing
@@ -16,9 +16,16 @@ import {
   exportToolResultJson,
   formatToolCopyText,
   getInitialToolValues,
+  isSensitiveShareKey,
   runTool,
 } from '../src/lib/toolsEngine.ts';
 import { buildQrMatrix } from '../src/components/QrCodeSvg.tsx';
+import { SEED_PRODUCTS, SEED_SERVICES, SEED_SPACES } from '../src/data/seed.ts';
+import { DEMO_ROUTED_PRODUCTS, DEMO_ROUTED_SERVICES } from '../src/data/demoMarketplaceExpansion.ts';
+import { SEED_COMPANIES, SEED_TRADE_OPPORTUNITIES } from '../src/data/ecosystemSeed.ts';
+import { SEED_UNIFIED_EVENTS } from '../src/data/bizbox360Seed.ts';
+import { V14_EXPANDED_BUSINESSES, V14_EXPANDED_PRODUCTS } from '../src/data/v14CatalogExpansion.ts';
+import { V14_BULK_PRODUCTS, V14_BULK_SERVICES } from '../src/data/v14CatalogBulk300.ts';
 import {
   V15_BUSINESSES_EXPANSION,
   V15_EVENTS_EXPANSION,
@@ -128,10 +135,10 @@ for (const tool of ALL_TOOLS) {
     const csv = exportToolResultCsv(tool, viRes, 'vi');
     assert.ok(csv.startsWith('\uFEFF'), `${tool.id} CSV missing UTF-8 BOM`);
     const json = JSON.parse(exportToolResultJson(tool, base, viRes, 'vi'));
-    assert.equal(json.version, '16.0.0');
+    assert.equal(json.version, '17.0.0-RC');
     assert.equal(json.toolId, tool.id);
 
-    // Share URL round-trip
+    // Share URL round-trip (default omits sensitive fields)
     const encoded = encodeToolShareParams(base);
     const decoded = decodeToolShareParams(encoded, tool);
     assert.ok(decoded !== null, `${tool.id} share decode failed`);
@@ -229,14 +236,14 @@ check('Independent vCard 3.0 parser validates T047 output', () => {
   assert.ok(parsed.fields.ORG?.length > 0);
 });
 
-// 5. V15/V16 Master Data Quality Audit
+// 5. V15/V16/V17 Master Data Quality & Cross-Version Reconciliation Audit
 check('Master Data Quality: counts, unique IDs, coordinates, and DEMO flags', () => {
   assert.equal(V15_PRODUCTS_EXPANSION.length, 177);
   assert.equal(V15_BUSINESSES_EXPANSION.length, 152);
   assert.equal(V15_SERVICES_EXPANSION.length, 50);
-  assert.equal(V15_OFFICES_EXPANSION.length, 86);
+  assert.equal(V15_OFFICES_EXPANSION.length, 96);
   assert.equal(V15_TRADE_OPPORTUNITIES_50.length, 50);
-  assert.equal(V15_EVENTS_EXPANSION.length, 18);
+  assert.equal(V15_EVENTS_EXPANSION.length, 25);
 
   const checkUniqueAndDemo = (list: Array<{ id: string; isDemo: boolean; classification: string }>, label: string) => {
     const ids = new Set<string>();
@@ -260,6 +267,39 @@ check('Master Data Quality: counts, unique IDs, coordinates, and DEMO flags', ()
     assert.ok(office.monthlyRentVnd > 0, `Invalid monthlyRentVnd on ${office.id}`);
     assert.ok(office.serviceFeePerSqmVnd >= 0, `Invalid serviceFeePerSqmVnd on ${office.id}`);
   }
+});
+
+check('Cross-version unique reconciliation: 500 products, 206 businesses, 174 services, 100 offices, 53 trade, 30 unified events', () => {
+  const uniqCount = (lists: Array<Array<{ id: string }>>) => {
+    const ids = new Set<string>();
+    let total = 0;
+    for (const l of lists) {
+      total += l.length;
+      for (const item of l) ids.add(item.id);
+    }
+    assert.equal(ids.size, total, `Duplicate IDs detected (${total} total vs ${ids.size} unique)`);
+    return ids.size;
+  };
+  assert.equal(uniqCount([SEED_PRODUCTS, DEMO_ROUTED_PRODUCTS, V14_EXPANDED_PRODUCTS, V14_BULK_PRODUCTS, V15_PRODUCTS_EXPANSION]), 500);
+  assert.equal(uniqCount([SEED_COMPANIES, V14_EXPANDED_BUSINESSES, V15_BUSINESSES_EXPANSION]), 206);
+  assert.equal(uniqCount([SEED_SERVICES, DEMO_ROUTED_SERVICES, V14_BULK_SERVICES, V15_SERVICES_EXPANSION]), 174);
+  assert.equal(uniqCount([SEED_SPACES, V15_OFFICES_EXPANSION]), 100);
+  assert.equal(uniqCount([SEED_TRADE_OPPORTUNITIES, V15_TRADE_OPPORTUNITIES_50]), 53);
+  assert.equal(uniqCount([SEED_UNIFIED_EVENTS, V15_EVENTS_EXPANSION]), 30);
+});
+
+check('Share-URL privacy guard strips sensitive personal/financial keys by default', () => {
+  assert.equal(isSensitiveShareKey('email'), true);
+  assert.equal(isSensitiveShareKey('phone'), true);
+  assert.equal(isSensitiveShareKey('grossSalary'), true);
+  assert.equal(isSensitiveShareKey('cost'), false);
+  const raw = { cost: 100000, email: 'private@example.com', phone: '0901234567', grossSalary: 35000000 };
+  const stripped = encodeToolShareParams(raw);
+  const decodedJson = Buffer.from(stripped.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+  assert.ok(decodedJson.includes('100000'));
+  assert.ok(!decodedJson.includes('private@example.com'));
+  assert.ok(!decodedJson.includes('0901234567'));
+  assert.ok(!decodedJson.includes('35000000'));
 });
 
 // 6. Cross-module route & link integrity across 18 pillars, 30 admin modules, 10 workflows, and 60 tools
@@ -290,5 +330,5 @@ check('Cross-module links: 18 pillars, 30 admin modules, 10 workflows, and 60 to
   assert.equal(broken.length, 0, `Broken links found: ${broken.join(', ')}`);
 });
 
-console.log(`\nV16.0 Independent Tools & Data Verification: ${passed} passed, ${failed} failed.`);
+console.log(`\nV17.0-RC Independent Tools & Data Verification: ${passed} passed, ${failed} failed.`);
 process.exit(failed > 0 ? 1 : 0);

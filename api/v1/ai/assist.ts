@@ -40,6 +40,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   const result = await runServerAiAssist({
     task: typeof body.task === 'string' ? body.task : 'search',
     prompt,
+    locale: typeof body.locale === 'string' ? body.locale : 'vi',
     context: typeof body.context === 'object' && body.context ? (body.context as Record<string, unknown>) : undefined,
   });
 

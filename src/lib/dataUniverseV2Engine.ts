@@ -8,19 +8,19 @@
  * - Strictly separates DEMO, PUBLIC_REFERENCE, PENDING_VERIFICATION, and VERIFIED
  * - Preserves ROAR Coffee Roastery as PENDING_VERIFICATION until approved assets are supplied
  */
-import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies';
+import { INDUSTRY_SECTORS } from '../data/businessUniverseTaxonomies.js';
 import {
   BRAND_ENCYCLOPEDIA,
   ENTREPRENEUR_DIRECTORY,
   FACTORY_ATLAS,
   KNOWLEDGE_ARTICLES,
   VIETNAM_GEO_NODES,
-} from '../data/businessUniverseEntities';
-import { SEED_COMPANIES } from '../data/ecosystemSeed';
-import { SEED_PRODUCTS, SEED_SERVICES, SEED_SPACES } from '../data/seed';
-import { computeUniverseInventory } from './businessUniverseEngine';
-import { detectDuplicatesInRecords, runMasterDataAudit } from './masterDataGovernance';
-import { sanitizeCsvFormula } from './importExport';
+} from '../data/businessUniverseEntities.js';
+import { SEED_COMPANIES } from '../data/ecosystemSeed.js';
+import { SEED_PRODUCTS, SEED_SERVICES, SEED_SPACES } from '../data/seed.js';
+import { computeUniverseInventory } from './businessUniverseEngine.js';
+import { detectDuplicatesInRecords, runMasterDataAudit } from './masterDataGovernance.js';
+import { sanitizeCsvFormula } from './importExport.js';
 import type { DataClassification, MasterDomainId } from '../data/businessUniverseTypes';
 
 export interface AcquisitionRecordDraft {

@@ -7,7 +7,7 @@
  * - Never fabricates real-world products; benchmark generator exists ONLY for stress tests/explicit opt-in.
  */
 import type { Brand, CanonicalProduct, Seller, SellerOffer, ServiceOffering } from '../data/types';
-import { normalizeVietnamese } from './search';
+import { normalizeVietnamese } from './search.js';
 
 export type SupplierRoleClass =
   | 'manufacturer'

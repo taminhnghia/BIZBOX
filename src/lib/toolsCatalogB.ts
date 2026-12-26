@@ -7,7 +7,7 @@ import {
   num,
   str,
   type ToolDefinition,
-} from './toolsTypes';
+} from './toolsTypes.js';
 
 const U_VND = L5('VND', 'VND', '越南盾', 'VND', 'VND');
 const U_PCT = L5('%', '%', '%', '%', '%');

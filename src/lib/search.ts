@@ -9,7 +9,7 @@ import type {
   Seller,
   ServiceOffering,
 } from '../data/types';
-import { slugify } from './router';
+import { slugify } from './router.js';
 
 export interface JournalArticle {
   slug: string;

@@ -4,10 +4,10 @@
  * Strict honesty: No fabricated ratings, live partnerships, production capacities,
  * medical data, or fake street-level precision.
  */
-import { SEED_BRANDS } from './seed';
-import { MEDIA_ASSET_REGISTRY, LOCAL_ASSET_PATHS } from './mediaRegistry';
-import { ROAR_COFFEE_PREPARED_SLOT } from './catalogV4';
-import { slugify } from '../lib/router';
+import { SEED_BRANDS } from './seed.js';
+import { MEDIA_ASSET_REGISTRY, LOCAL_ASSET_PATHS } from './mediaRegistry.js';
+import { ROAR_COFFEE_PREPARED_SLOT } from './catalogV4.js';
+import { slugify } from '../lib/router.js';
 import type {
   BrandEncyclopediaRecord,
   DistributionRelationRecord,

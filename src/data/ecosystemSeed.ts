@@ -1,4 +1,4 @@
-import { LOCAL_ASSET_PATHS } from './mediaRegistry';
+import { LOCAL_ASSET_PATHS } from './mediaRegistry.js';
 import type {
   BusinessClub,
   BusinessMeeting,
