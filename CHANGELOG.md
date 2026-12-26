@@ -1,5 +1,15 @@
 # Changelog
 
+## V18.1.0 (BIZBOX 360 — Release Stabilization, Security & Vercel Recovery)
+- **Toolchain & Vercel Recovery:** Added `"engines": { "node": "22.x" }` in `package.json` and `.nvmrc` (`22`), removed legacy `bun.lock` (`38 KB`), synced `package-lock.json` via npm, replaced `__dirname` with `fileURLToPath(import.meta.url)` in `vite.config.ts` (eliminates Vite 8 config warning), and added explicit `"framework": "vite"` and `"outputDirectory": "dist"` to `vercel.json`.
+- **Full Version Sync:** Updated 25 runtime/API/UI/script files (`79` replacements), `package.json`, `package-lock.json`, and `README.md` to `18.1.0` (`18.1.0-demo` in `DEMO_MODE`); confirmed `0` stale `18.0.0` / `V18.0` references in code.
+- **Verification & Security:** Isolated clean `npm ci` (`246` packages) + `tsc --noEmit` (`0` errors) + `vite build` (`1.62s`) + `31/31` API handlers bundled (`esbuild`, max `392 KB`) + `npm audit` (`0` vulnerabilities) + `0` client secret leaks + `i18n:parity` PASS + `i18n:leakage` `0` violations + `npm test` (`98/98`) + `test:tools` (`70/70`) + `test:v18` (`9/9` mock/unit/contract) + `smoke` (`151/151`). Browser E2E remains `BLOCKED` locally (`CHROMIUM_ABSENT`) — configured for GitHub Actions.
+- **Reports Added:** `V18_1_RELEASE_REPORT.md`, `V18_1_TEST_REPORT.md`, `V18_1_VERCEL_REPORT.md`, and refreshed `PRODUCTION_READINESS_CHECKLIST.md`.
+
+## V18.0.0 (BIZBOX 360 — Production Foundation & Service Readiness)
+- Hardened Supabase Auth (`verifySupabaseAccessToken`, `refreshSupabaseSession`, `revokeSupabaseSession`), PayOS v2 (`generateUniquePayosOrderCode`, `reconcilePayosWebhookAmount`, `assertOrderOwnershipForPayment`, durable webhook ledger contract), and Integration Control canonical statuses (`NOT_CONFIGURED`, `CONFIGURED`, `CONNECTED`, `CONNECTION_FAILED`, `DISABLED`).
+- Added `scripts/verify-v18-foundation.ts` (`npm run test:v18`, `9/9` mock/unit/contract assertions), `BIZBOX_ONE_TIME_SETUP_V18.md`, and `V18_0_RELEASE_REPORT.md`.
+
 ## V12.2.0 (BIZBOX 360 — Ecosystem Completion, Phases 211–230)
 - Bumped package version to `bizbox-platform@12.2.0` and API version to `12.2.0-demo` (all 13 commercial feature flags remain `false`).
 - Added Office & Space Engine (`/office-space`, `src/lib/officeSpaceEngine.ts`, `OfficeSpaceEngineView.tsx`, `GET /api/v1/office/overview`): 14 categories, 12-stage rental workflow, hourly/daily/monthly/yearly pricing, double-booking overlap rejection (`DOUBLE_BOOKING_CONFLICT`), 4 role dashboards, broker Maker-Checker/dispute, NESTRA/NESTRA Pro/NTrip/NTrip Pro sandbox refs.

@@ -20,7 +20,7 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Quy trình liên phân hệ · BIZBOX 360 V18.0',
+    eyebrow: 'Quy trình liên phân hệ · BIZBOX 360 V18.1',
     title: '10 quy trình nghiệp vụ doanh nghiệp thông minh',
     subtitle: 'Đi từ nhu cầu thực tế đến kết quả rõ ràng: mỗi quy trình kết nối trực tiếp công cụ tính toán, danh bạ, mặt bằng và thương mại — không tự tạo giao dịch khi chưa có xác nhận.',
     startLabel: 'Điểm bắt đầu',
@@ -32,7 +32,7 @@ const COPY: Record<
     safetyNote: 'Nguyên tắc an toàn: đánh dấu tiến độ chỉ lưu cục bộ để hướng dẫn thao tác, tuyệt đối không tự gửi yêu cầu hay tạo nghĩa vụ tài chính.',
   },
   en: {
-    eyebrow: 'Cross-Module Workflows · BIZBOX 360 V18.0',
+    eyebrow: 'Cross-Module Workflows · BIZBOX 360 V18.1',
     title: '10 Smart Business Workflows',
     subtitle: 'Guided end-to-end journeys linking utilities, directory, spaces, and commerce — never creating transactions or commitments without explicit confirmation.',
     startLabel: 'Start point',
@@ -44,7 +44,7 @@ const COPY: Record<
     safetyNote: 'Safety rule: step checkmarks stay local to guide your workflow and never submit requests or financial commitments automatically.',
   },
   zh: {
-    eyebrow: '跨模块流程 · BIZBOX 360 V18.0',
+    eyebrow: '跨模块流程 · BIZBOX 360 V18.1',
     title: '10大智能企业业务流程',
     subtitle: '串联实用工具、名录、空间与交易环节，未经用户明确确认绝不自动发起交易。',
     startLabel: '起点',
@@ -56,7 +56,7 @@ const COPY: Record<
     safetyNote: '安全原则：勾选进度仅保存在本地用于引导操作，不会自动发送请求或生成财务义务。',
   },
   ja: {
-    eyebrow: 'モジュール横断フロー · BIZBOX 360 V18.0',
+    eyebrow: 'モジュール横断フロー · BIZBOX 360 V18.1',
     title: '10のスマート業務ワークフロー',
     subtitle: 'ツール・名簿・空間・商取引を横断して案内します。明示的な確認なしに取引を自動作成しません。',
     startLabel: '開始点',
@@ -68,7 +68,7 @@ const COPY: Record<
     safetyNote: '安全原則：チェック状態はローカルの進行管理のみで、自動発注や契約締結は行いません。',
   },
   ko: {
-    eyebrow: '모듈 통합 워크플로 · BIZBOX 360 V18.0',
+    eyebrow: '모듈 통합 워크플로 · BIZBOX 360 V18.1',
     title: '10대 스마트 비즈니스 워크플로',
     subtitle: '도구, 디렉토리, 공간, 커머스를 연결하며 명시적 확인 없이는 거래를 자동 생성하지 않습니다.',
     startLabel: '시작점',

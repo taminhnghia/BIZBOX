@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V18.0 — Production Foundation, Security, Payment & Integration Verification Suite
+ * BIZBOX 360 V18.1 — Production Foundation, Security, Payment & Integration Verification Suite
  * Clearly labeled MOCK / UNIT / CONTRACT checks (NOT live external service tests).
  *
  * Usage: npx tsx scripts/verify-v18-foundation.ts
@@ -196,7 +196,7 @@ async function run() {
     assert.equal(missing.status, 'not_configured');
   });
 
-  console.log(`\nV18.0 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
+  console.log(`\nV18.1 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
   process.exit(failed > 0 ? 1 : 0);
 }
 

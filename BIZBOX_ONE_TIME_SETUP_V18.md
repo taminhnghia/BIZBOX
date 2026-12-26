@@ -1,8 +1,9 @@
-# BIZBOX 360 V18.0 — One-Time Service Setup Master Document
+# BIZBOX 360 V18.0 / V18.1 — One-Time Service Setup Master Document
 
 **Repository:** `https://github.com/taminhnghia/BIZBOX.git`  
 **Target Deployment:** `https://bizbox-nine.vercel.app/`  
-**Package Manager:** `npm` (`package-lock.json` committed; `npm ci` enforced on GitHub Actions & Vercel)  
+**Package Manager:** `npm` (`package-lock.json` committed; `bun.lock` removed in V18.1; `npm ci` enforced on GitHub Actions & Vercel)  
+**Node.js Runtime:** `22.x` (`engines.node` in `package.json` & `.nvmrc`)  
 **Environments:** `DEMO_MODE` → `CONNECTED_STAGING` → `PRODUCTION_MODE`
 
 > **Zero Secrets Rule:** Do not commit secrets to Git and do not send API keys in chat. Enter every private variable directly in Vercel / Supabase dashboards.

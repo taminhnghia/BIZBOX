@@ -177,7 +177,7 @@ export const TOOLS_UI_COPY: Record<
     noLoginNote: 'Free to use without signing in. Account sync for history and favorites activates once Supabase is connected.',
   },
   zh: {
-    eyebrow: 'BIZBOX 工具中心 · V18.0',
+    eyebrow: 'BIZBOX 工具中心 · V18.1',
     title: '60项企业实用工具中心',
     subtitle: '免费的企业计算与模板工具，直连采购、询价、办公空间与国际贸易流程。',
     allCategories: '全部分类 (60)',
@@ -224,7 +224,7 @@ export const TOOLS_UI_COPY: Record<
     noLoginNote: '基础工具无需登录即可免费使用；连接 Supabase 后可同步历史与收藏。',
   },
   ja: {
-    eyebrow: 'BIZBOX ツールセンター · V18.0',
+    eyebrow: 'BIZBOX ツールセンター · V18.1',
     title: '60種の法人ビジネスツール',
     subtitle: '調達・見積・オフィス・国際取引へそのまま連携できる無料業務ツール集です。',
     allCategories: 'すべて (60)',
@@ -271,7 +271,7 @@ export const TOOLS_UI_COPY: Record<
     noLoginNote: '基本ツールはログイン不要で利用できます。Supabase接続後に履歴とお気に入りが同期されます。',
   },
   ko: {
-    eyebrow: 'BIZBOX 도구 센터 · V18.0',
+    eyebrow: 'BIZBOX 도구 센터 · V18.1',
     title: '60가지 비즈니스 유틸리티',
     subtitle: '구매, 견적, 사무실, 국제 무역 흐름과 직접 연결되는 무료 업무 도구 모음입니다.',
     allCategories: '전체 분류 (60)',
@@ -422,7 +422,7 @@ export function exportToolResultJson(
 ): string {
   return JSON.stringify(
     {
-      version: '18.0.0',
+      version: '18.1.0',
       toolId: tool.id,
       slug: tool.slug,
       locale,

@@ -1,20 +1,24 @@
-# Production Readiness Checklist — BIZBOX 360 V13.0
+# Production Readiness Checklist — BIZBOX 360 V18.1
 
-## Completed in This Repository (Verified)
+**Current Status:** **`DEMO_RELEASE_READY` (local)** — **NOT `PRODUCTION_READY`**
+
+## Completed & Verified in This Repository (V18.1.0)
 - [x] **Zero-credential `DEMO_MODE`** operational with all 13 commercial feature flags locked `false`.
-- [x] **Fail-closed backend architecture** outside `DEMO_MODE` (`/api/v1/commerce/overview`, `/api/v1/office/overview`, `/api/v1/trust/overview`, `/api/v1/events/overview`, `/api/v1/finance/simulation`, `/api/v1/international/vn-korea` return `503 DATABASE_UNAVAILABLE` without live Postgres).
-- [x] **Type-safe build & checks**: `vite build` PASS, `tsc --noEmit` PASS, `npm test` 82/82 PASS, `npm run smoke` 127/127 PASS.
-- [x] **Dependency security**: `xlsx@0.18.5` removed; `bun audit` 0 vulnerabilities (298 packages checked).
-- [x] **5-Language i18n parity**: 23 namespaces × 187 keys × 5 languages = 935 entries, 0 missing, 0 empty.
-- [x] **No fabricated business data**: `ROAR Coffee Roastery` preserved as `PENDING_VERIFICATION` / `insufficient_evidence`; exchange-rate conversion refuses unverified rates (`null`).
-- [x] **Additive reversible SQL migration**: `supabase/migrations/20261224_v13_0_international_ecosystem.sql` authored with RLS policies and rollback notes.
+- [x] **Clean npm-only toolchain**: `bun.lock` removed, `package-lock.json` synced to `18.1.0`, `"engines": { "node": "22.x" }` + `.nvmrc` pinned, isolated `npm ci` (`246` packages) verified.
+- [x] **Type-safe & warning-clean build**: `tsc --noEmit` (`0` errors), `vite build` (`1.62s`, zero `vite.config.ts` loader warnings), `31/31` API handlers bundled cleanly via `esbuild` (max `392 KB`).
+- [x] **Vercel config hardened**: `framework: "vite"`, `outputDirectory: "dist"`, `/api/(.*) -> /api/not-found` (`404 JSON`), SPA fallback, and iframe-safe security headers.
+- [x] **Automated suites verified locally**: `npm test` (`98/98`), `npm run test:tools` (`70/70`), `npm run test:v18` (`9/9` mock/unit/contract), `npm run smoke` (`151/151`).
+- [x] **Dependency & bundle security**: `npm audit` **`0` vulnerabilities** (`279` dependencies); `xlsx` removed; `0` server secrets referenced in `src/` or `index.html`; share-URL strips sensitive fields by default.
+- [x] **5-language i18n integrity**: `23` namespaces × `187` keys × 5 locales (`vi`/`en`/`zh`/`ja`/`ko`), `0` parity gaps, `0` leakage violations.
+- [x] **Fail-closed non-demo architecture**: Auth, tenant isolation, PayOS signature/amount/replay guards, durable repositories, Turnstile, and pricing providers fail closed outside `DEMO_MODE`.
+- [x] **No fabricated business data**: `ROAR Coffee Roastery` preserved as `PENDING_VERIFICATION` / `insufficient_evidence`; unverified exchange rates return `null`.
 - [x] **Safe indexing default**: `robots` stays `noindex, nofollow` unless `VITE_PUBLIC_INDEXING_ENABLED="true"` on non-private routes.
 
 ## External Blockers Remaining Before Live Production Launch
-- [ ] Provision & verify live **Supabase PostgreSQL** database and apply migrations (including `20261224_v13_0_international_ecosystem.sql`).
-- [ ] Configure server-side secrets (`AUTH_SIGNING_SECRET`, database URL, verified webhook secrets, optional `GEMINI_API_KEY` + `AI_ENABLED="true"`).
-- [ ] Run **Playwright Chromium E2E** in CI (`npx playwright install chromium && npm run e2e`) to verify live rendered layout/overflow across 5 locales × desktop/mobile.
-- [ ] Obtain native-speaker legal & B2B editorial sign-off for `en`, `zh`, `ja`, and especially `ko` terms/privacy/inquiry templates.
-- [ ] Complete real-world company verification for `ROAR Coffee Roastery` and replace all `DEMO` profiles before enabling commercial transactions.
-- [ ] Integrate and verify a licensed exchange-rate provider if live currency conversion is desired (do **not** hardcode rates).
-- [ ] Enable commercial feature flags one by one only after legal, payment/escrow, KYC, and security penetration testing sign-off.
+- [ ] **Push V18.1.0 & verify Vercel deployment**: Confirm `GET https://bizbox-nine.vercel.app/api/v1/health` returns `18.1.0-demo` (not `17.0.0-RC-demo`) and `BASE_URL=https://bizbox-nine.vercel.app npm run smoke` passes `151/151`.
+- [ ] **Run Playwright E2E in CI**: Verify Chromium, Firefox, and WebKit matrix passes in `.github/workflows/e2e-playwright.yml` (blocked locally by `CHROMIUM_ABSENT`).
+- [ ] **Provision live Supabase** (PostgreSQL + Auth + Storage), apply SQL migrations, and verify RLS cross-tenant isolation against a real database.
+- [ ] **Configure production secrets** strictly in Vercel dashboard (`SESSION_SIGNING_KEY`, `DATABASE_URL`, `SUPABASE_*`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, optional `GEMINI_API_KEY` + `AI_ENABLED="true"`, `PAYOS_*`).
+- [ ] **Verify PayOS v2 sandbox & live webhook** end-to-end against PostgreSQL durable webhook ledger before toggling `FEATURE_LIVE_PAYMENTS=true`.
+- [ ] **Legal, compliance & editorial sign-off**: Native-speaker review for `en`/`zh`/`ja`/`ko` terms/privacy/inquiry templates; real merchant KYC (`ROAR Coffee Roastery`); owner approval.
+- [ ] **Enable commercial feature flags gradually** only after staging soak tests and penetration testing sign-off.
