@@ -35,6 +35,7 @@ jobs:
           npm run i18n:leakage
           npm test
           npm run test:tools
+          npm run test:v18
 
       - name: Start server and run Playwright E2E check
         env:

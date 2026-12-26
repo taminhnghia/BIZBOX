@@ -10,7 +10,7 @@ export default function handler(_req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '17.1.0',
+      version: '18.0.0',
       mode: getAppMode(),
       pillarsCount: BUSINESS_PILLARS_18.length,
       adminModulesCount: ADMIN_MODULE_GROUPS_30.length,

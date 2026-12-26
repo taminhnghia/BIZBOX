@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BIZBOX 360 V17.1 — Multi-Locale / Multi-Viewport Playwright E2E Script
+ * BIZBOX 360 V18.0 — Multi-Locale / Multi-Viewport Playwright E2E Script
  * Usage:
  *   BASE_URL=http://localhost:3000 npm run e2e
  *   BROWSER=firefox BASE_URL=http://localhost:3000 npm run e2e

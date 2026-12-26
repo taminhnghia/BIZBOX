@@ -162,3 +162,132 @@ export async function testSupabaseHealth(env: NodeJS.ProcessEnv = process.env): 
     };
   }
 }
+
+export interface VerifiedSupabaseUser {
+  id: string;
+  email: string | null;
+  emailConfirmedAt: string | null;
+  provider: string;
+}
+
+export const V14_AUTH_SQL_BLUEPRINTS = {
+  lookupActiveMembershipsByUser: `
+    SELECT m.org_id, m.role_code, m.status
+    FROM public.v14_organization_memberships m
+    WHERE m.user_id = $1 AND m.status = 'active'
+    ORDER BY m.created_at ASC
+  `,
+  checkOrgMembership: `
+    SELECT m.org_id, m.role_code, m.status
+    FROM public.v14_organization_memberships m
+    WHERE m.user_id = $1 AND m.org_id = $2 AND m.status = 'active'
+    LIMIT 1
+  `,
+};
+
+/**
+ * Verifies a Supabase Auth access token strictly server-side against /auth/v1/user.
+ * Never trusts client-supplied role or orgId claims.
+ */
+export async function verifySupabaseAccessToken(
+  accessToken: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<{ ok: boolean; status: number; user?: VerifiedSupabaseUser; error?: string }> {
+  const token = (accessToken || '').trim();
+  if (!token) return { ok: false, status: 401, error: 'MISSING_ACCESS_TOKEN' };
+  const url = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anonKey = (env.SUPABASE_ANON_KEY || '').trim();
+  if (!url || !anonKey) return { ok: false, status: 503, error: 'SUPABASE_AUTH_NOT_CONFIGURED' };
+  try {
+    const resp = await fetch(`${url}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: anonKey,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!resp.ok) {
+      return { ok: false, status: 401, error: `INVALID_OR_EXPIRED_TOKEN_${resp.status}` };
+    }
+    const raw = (await resp.json()) as {
+      id?: string;
+      email?: string | null;
+      email_confirmed_at?: string | null;
+      app_metadata?: { provider?: string };
+    };
+    if (!raw.id) return { ok: false, status: 401, error: 'TOKEN_USER_ID_MISSING' };
+    return {
+      ok: true,
+      status: 200,
+      user: {
+        id: raw.id,
+        email: raw.email ?? null,
+        emailConfirmedAt: raw.email_confirmed_at ?? null,
+        provider: raw.app_metadata?.provider || 'email',
+      },
+    };
+  } catch {
+    return { ok: false, status: 503, error: 'SUPABASE_AUTH_UNREACHABLE' };
+  }
+}
+
+export async function refreshSupabaseSession(
+  refreshToken: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<{ ok: boolean; status: number; accessToken?: string; refreshToken?: string; expiresIn?: number; error?: string }> {
+  const rt = (refreshToken || '').trim();
+  if (!rt) return { ok: false, status: 400, error: 'MISSING_REFRESH_TOKEN' };
+  const url = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anonKey = (env.SUPABASE_ANON_KEY || '').trim();
+  if (!url || !anonKey) return { ok: false, status: 503, error: 'SUPABASE_AUTH_NOT_CONFIGURED' };
+  try {
+    const resp = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: rt }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!resp.ok) return { ok: false, status: 401, error: `REFRESH_FAILED_${resp.status}` };
+    const data = (await resp.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
+    if (!data.access_token) return { ok: false, status: 401, error: 'REFRESH_TOKEN_EMPTY' };
+    return {
+      ok: true,
+      status: 200,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresIn: data.expires_in,
+    };
+  } catch {
+    return { ok: false, status: 503, error: 'SUPABASE_AUTH_UNREACHABLE' };
+  }
+}
+
+export async function revokeSupabaseSession(
+  accessToken: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const token = (accessToken || '').trim();
+  if (!token) return { ok: false, status: 400, error: 'MISSING_ACCESS_TOKEN' };
+  const url = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anonKey = (env.SUPABASE_ANON_KEY || '').trim();
+  if (!url || !anonKey) return { ok: false, status: 503, error: 'SUPABASE_AUTH_NOT_CONFIGURED' };
+  try {
+    const resp = await fetch(`${url}/auth/v1/logout`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: anonKey,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!resp.ok && resp.status !== 204) return { ok: false, status: resp.status, error: `LOGOUT_FAILED_${resp.status}` };
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 503, error: 'SUPABASE_AUTH_UNREACHABLE' };
+  }
+}
+

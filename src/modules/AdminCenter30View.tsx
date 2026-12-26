@@ -31,35 +31,35 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Trung tâm quản trị · BIZBOX 360 V17.1',
+    eyebrow: 'Trung tâm quản trị · BIZBOX 360 V18.0',
     title: '30 nhóm chức năng quản trị toàn hệ sinh thái',
     subtitle: 'Áp dụng phân quyền theo vai trò và phạm vi tổ chức. Mọi kiểm tra quyền quan trọng đều thực thi tại máy chủ, không chỉ ẩn nút trên giao diện.',
     roleLabel: 'Vai trò tối thiểu',
     openBtn: 'Mở mô-đun',
   },
   en: {
-    eyebrow: 'Administration Center · BIZBOX 360 V17.1',
+    eyebrow: 'Administration Center · BIZBOX 360 V18.0',
     title: '30 Ecosystem Administration Modules',
     subtitle: 'Enforces role-based and tenant-scoped governance with server-side authorization checks beyond UI visibility.',
     roleLabel: 'Minimum role',
     openBtn: 'Open module',
   },
   zh: {
-    eyebrow: '管理中心 · BIZBOX 360 V17.1',
+    eyebrow: '管理中心 · BIZBOX 360 V18.0',
     title: '30项生态系统管理功能组',
     subtitle: '执行基于角色与租户范围的权限控制，关键操作均在服务端完成校验。',
     roleLabel: '最低权限',
     openBtn: '进入模块',
   },
   ja: {
-    eyebrow: '管理センター · BIZBOX 360 V17.1',
+    eyebrow: '管理センター · BIZBOX 360 V18.0',
     title: '30の管理機能グループ',
     subtitle: 'ロールおよび組織単位の権限制御をUIだけでなくサーバー側で厳格に検証します。',
     roleLabel: '必要ロール',
     openBtn: '開く',
   },
   ko: {
-    eyebrow: '관리 센터 · BIZBOX 360 V17.1',
+    eyebrow: '관리 센터 · BIZBOX 360 V18.0',
     title: '30개 통합 관리 기능 그룹',
     subtitle: '역할 및 조직 범위 기반 권한 제어를 화면 숨김이 아닌 서버 측에서 검증합니다.',
     roleLabel: '최소 역할',

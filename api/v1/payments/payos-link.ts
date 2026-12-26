@@ -45,6 +45,24 @@ export default async function handler(req: IncomingMessage & { body?: Record<str
     res.end(JSON.stringify({ error: 'Invalid JSON body.' }));
     return;
   }
+  // Outside DEMO_MODE, never trust raw client amountVnd — require a persisted order lookup.
+  if (session?.mode !== 'DEMO_MODE') {
+    const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : '';
+    if (!orderId) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ error: 'orderId is required; client-supplied amountVnd is not trusted.' }));
+      return;
+    }
+    res.statusCode = 503;
+    res.end(
+      JSON.stringify({
+        ok: false,
+        code: 'PAYMENT_DB_REQUIRED',
+        error: 'Server-side order lookup and ownership check require attached PostgreSQL in CONNECTED_STAGING / PRODUCTION_MODE.',
+      })
+    );
+    return;
+  }
   const result = await createPayosPaymentLink({
     orderCode: Number(body.orderCode),
     amountVnd: Number(body.amountVnd),

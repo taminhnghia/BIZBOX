@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V17.1 — Independent Verification Suite for ALL 60 Utilities (T001–T060)
+ * BIZBOX 360 V18.0 — Independent Verification Suite for ALL 60 Utilities (T001–T060)
  * + Master Data Quality Audit (500/200/150/100/50/30)
  * + Real ISO/IEC 18004 QR Decoding via jsQR
  * + Strict RFC 2426 vCard 3.0 Structural Parsing
@@ -135,7 +135,7 @@ for (const tool of ALL_TOOLS) {
     const csv = exportToolResultCsv(tool, viRes, 'vi');
     assert.ok(csv.startsWith('\uFEFF'), `${tool.id} CSV missing UTF-8 BOM`);
     const json = JSON.parse(exportToolResultJson(tool, base, viRes, 'vi'));
-    assert.equal(json.version, '17.1.0');
+    assert.equal(json.version, '18.0.0');
     assert.equal(json.toolId, tool.id);
 
     // Share URL round-trip (default omits sensitive fields)
@@ -330,5 +330,5 @@ check('Cross-module links: 18 pillars, 30 admin modules, 10 workflows, and 60 to
   assert.equal(broken.length, 0, `Broken links found: ${broken.join(', ')}`);
 });
 
-console.log(`\nV17.1 Independent Tools & Data Verification: ${passed} passed, ${failed} failed.`);
+console.log(`\nV18.0 Independent Tools & Data Verification: ${passed} passed, ${failed} failed.`);
 process.exit(failed > 0 ? 1 : 0);

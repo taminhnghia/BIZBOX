@@ -44,6 +44,19 @@ export default async function handler(req: IncomingMessage & { body?: PayosWebho
     return;
   }
 
+  const mode = (process.env.APP_MODE || 'DEMO_MODE').trim().toUpperCase();
+  if (mode !== 'DEMO_MODE') {
+    res.statusCode = 503;
+    res.end(
+      JSON.stringify({
+        ok: false,
+        code: 'DURABLE_WEBHOOK_LEDGER_REQUIRED',
+        error: 'Persistent PostgreSQL webhook ledger (public.v14_webhook_events) is required in CONNECTED_STAGING / PRODUCTION_MODE.',
+      })
+    );
+    return;
+  }
+
   const dataObj = (payload.data || {}) as Record<string, unknown>;
   const eventId = `${String(dataObj.orderCode ?? 'unknown')}:${String(dataObj.reference ?? payload.signature?.slice(0, 12))}`;
   const dedup = recordOrRejectDuplicatePayosEvent(eventId);

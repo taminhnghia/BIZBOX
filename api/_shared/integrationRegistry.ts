@@ -19,12 +19,37 @@ export type IntegrationStatus =
   | 'disabled'
   | 'restricted';
 
+export type CanonicalIntegrationStatus =
+  | 'NOT_CONFIGURED'
+  | 'CONFIGURED'
+  | 'CONNECTED'
+  | 'CONNECTION_FAILED'
+  | 'DISABLED';
+
+export function toCanonicalIntegrationStatus(status: IntegrationStatus): CanonicalIntegrationStatus {
+  switch (status) {
+    case 'connected':
+      return 'CONNECTED';
+    case 'connection_failed':
+      return 'CONNECTION_FAILED';
+    case 'disabled':
+    case 'restricted':
+      return 'DISABLED';
+    case 'configured':
+    case 'verification_pending':
+      return 'CONFIGURED';
+    default:
+      return 'NOT_CONFIGURED';
+  }
+}
+
 export interface IntegrationServiceCard {
   key: string;
   name: string;
   category: 'platform' | 'payment' | 'messaging' | 'ai' | 'security' | 'observability' | 'automation' | 'ecosystem';
   purpose: string;
   status: IntegrationStatus;
+  canonicalStatus: CanonicalIntegrationStatus;
   environment: RuntimeEnvironmentMode;
   requiredVariables: string[];
   missingVariables: string[];
@@ -57,6 +82,7 @@ export function buildIntegrationRegistry(env: NodeJS.ProcessEnv = process.env): 
     restricted?: boolean;
   }): IntegrationServiceCard => {
     const missing = getMissing(def.requiredVariables, env);
+    // Never mark CONNECTED solely because environment variables exist; require live probe.
     let status: IntegrationStatus = missing.length === 0 ? 'configured' : 'not_configured';
     if (def.restricted) status = 'restricted';
     else if (def.disabledReason) status = 'disabled';
@@ -67,6 +93,7 @@ export function buildIntegrationRegistry(env: NodeJS.ProcessEnv = process.env): 
       category: def.category,
       purpose: def.purpose,
       status,
+      canonicalStatus: toCanonicalIntegrationStatus(status),
       environment: mode,
       requiredVariables: def.requiredVariables,
       missingVariables: missing,

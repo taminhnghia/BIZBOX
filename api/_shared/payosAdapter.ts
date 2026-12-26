@@ -144,6 +144,118 @@ export function recordOrRejectDuplicatePayosEvent(eventId: string): { duplicate:
   return { duplicate: false, eventId };
 }
 
+/**
+ * Generates a deterministic positive integer orderCode safe for PayOS (<= Number.MAX_SAFE_INTEGER).
+ */
+export function generateUniquePayosOrderCode(orderId: string): number {
+  const digest = crypto.createHash('sha256').update(orderId, 'utf8').digest();
+  // Take 48 bits to stay strictly below 2^53 (Number.MAX_SAFE_INTEGER) and >= 1
+  const val = digest.readUIntBE(0, 6);
+  return val === 0 ? 1 : val;
+}
+
+/**
+ * Strictly reconciles PayOS webhook amount against the authoritative server-stored order total.
+ * Never marks an order paid from a return URL or mismatched amount.
+ */
+export function reconcilePayosWebhookAmount(
+  webhookAmount: unknown,
+  expectedAmountVnd: number
+): { ok: boolean; reason?: 'INVALID_WEBHOOK_AMOUNT' | 'INVALID_EXPECTED_AMOUNT' | 'AMOUNT_MISMATCH' } {
+  const got = typeof webhookAmount === 'number' ? webhookAmount : Number(webhookAmount);
+  if (!Number.isFinite(got) || got <= 0 || !Number.isInteger(got)) {
+    return { ok: false, reason: 'INVALID_WEBHOOK_AMOUNT' };
+  }
+  if (!Number.isFinite(expectedAmountVnd) || expectedAmountVnd <= 0) {
+    return { ok: false, reason: 'INVALID_EXPECTED_AMOUNT' };
+  }
+  if (Math.round(got) !== Math.round(expectedAmountVnd)) {
+    return { ok: false, reason: 'AMOUNT_MISMATCH' };
+  }
+  return { ok: true };
+}
+
+export function assertOrderOwnershipForPayment(input: {
+  orderOrgId: string;
+  sessionOrgId: string;
+  sessionRole: string;
+}): { allowed: boolean; status: number; reason?: string } {
+  if (!input.orderOrgId || !input.sessionOrgId) {
+    return { allowed: false, status: 400, reason: 'Missing organization context.' };
+  }
+  if (input.sessionRole === 'platform_admin' || input.orderOrgId === input.sessionOrgId) {
+    return { allowed: true, status: 200 };
+  }
+  return { allowed: false, status: 403, reason: 'Cross-organization payment access denied.' };
+}
+
+export const V14_PAYMENT_SQL_BLUEPRINTS = {
+  getOrderForPayment: `
+    SELECT id, order_code, buyer_org_id, grand_total_vnd, currency, status
+    FROM public.v14_orders
+    WHERE id = $1
+    LIMIT 1
+  `,
+  insertPendingPayment: `
+    INSERT INTO public.v14_payments
+      (order_id, org_id, provider, provider_order_code, payment_link_id, amount_vnd, currency, status, verified_server_side)
+    VALUES ($1, $2, 'payos', $3, $4, $5, $6, 'pending', FALSE)
+    ON CONFLICT (provider, provider_order_code) DO NOTHING
+    RETURNING id
+  `,
+  insertWebhookEventIdempotent: `
+    INSERT INTO public.v14_webhook_events
+      (provider, event_id, signature_valid, payload_hash, processing_status)
+    VALUES ($1, $2, $3, $4, 'received')
+    ON CONFLICT (provider, event_id) DO NOTHING
+    RETURNING id
+  `,
+  markWebhookProcessed: `
+    UPDATE public.v14_webhook_events
+    SET processing_status = $3, processed_at = NOW()
+    WHERE provider = $1 AND event_id = $2
+  `,
+  markPaymentAndOrderPaidAtomic: `
+    WITH paid_payment AS (
+      UPDATE public.v14_payments
+      SET status = 'paid', verified_server_side = TRUE, paid_at = NOW(), updated_at = NOW()
+      WHERE provider = 'payos'
+        AND provider_order_code = $1
+        AND amount_vnd = $2
+        AND status = 'pending'
+      RETURNING order_id
+    )
+    UPDATE public.v14_orders
+    SET status = 'paid', updated_at = NOW()
+    WHERE id IN (SELECT order_id FROM paid_payment)
+      AND grand_total_vnd = $2
+      AND status = 'pending_payment'
+    RETURNING id, status
+  `,
+};
+
+export interface DurableSqlRunner {
+  query<T = Record<string, unknown>>(sql: string, params: unknown[]): Promise<{ rows: T[] }>;
+}
+
+/**
+ * Persists a webhook event idempotently using PostgreSQL UNIQUE (provider, event_id).
+ * Returns duplicate: true when already seen by any serverless instance.
+ */
+export async function recordWebhookEventDurable(
+  db: DurableSqlRunner,
+  input: { provider: string; eventId: string; signatureValid: boolean; rawPayload: string }
+): Promise<{ duplicate: boolean; eventId: string; payloadHash: string }> {
+  const payloadHash = crypto.createHash('sha256').update(input.rawPayload, 'utf8').digest('hex');
+  const { rows } = await db.query<{ id: string }>(V14_PAYMENT_SQL_BLUEPRINTS.insertWebhookEventIdempotent, [
+    input.provider,
+    input.eventId,
+    input.signatureValid,
+    payloadHash,
+  ]);
+  return { duplicate: rows.length === 0, eventId: input.eventId, payloadHash };
+}
+
 export async function createPayosPaymentLink(
   input: PayosCreateLinkInput,
   env: NodeJS.ProcessEnv = process.env
