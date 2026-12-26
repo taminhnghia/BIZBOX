@@ -500,7 +500,7 @@ CREATE POLICY v2_memberships_admin_write ON public.memberships
 
 DROP POLICY IF EXISTS v2_canonical_products_public_read ON public.canonical_products;
 CREATE POLICY v2_canonical_products_public_read ON public.canonical_products
-  FOR SELECT USING (TRUE);
+  FOR SELECT TO anon, authenticated USING (TRUE);
 
 DROP POLICY IF EXISTS v2_canonical_products_admin_write ON public.canonical_products;
 CREATE POLICY v2_canonical_products_admin_write ON public.canonical_products
@@ -565,7 +565,7 @@ CREATE POLICY audit_logs_read_admin_or_own ON public.audit_logs
 
 DROP POLICY IF EXISTS v11_master_domains_public_read ON public.master_data_domains;
 CREATE POLICY v11_master_domains_public_read ON public.master_data_domains
-  FOR SELECT USING (TRUE);
+  FOR SELECT TO anon, authenticated USING (TRUE);
 
 DROP POLICY IF EXISTS v11_master_domains_admin_write ON public.master_data_domains;
 CREATE POLICY v11_master_domains_admin_write ON public.master_data_domains
@@ -575,7 +575,7 @@ CREATE POLICY v11_master_domains_admin_write ON public.master_data_domains
 
 DROP POLICY IF EXISTS v11_industry_sectors_public_read ON public.industry_sectors;
 CREATE POLICY v11_industry_sectors_public_read ON public.industry_sectors
-  FOR SELECT USING (TRUE);
+  FOR SELECT TO anon, authenticated USING (TRUE);
 
 DROP POLICY IF EXISTS v11_industry_sectors_admin_write ON public.industry_sectors;
 CREATE POLICY v11_industry_sectors_admin_write ON public.industry_sectors
@@ -1134,7 +1134,7 @@ CREATE POLICY v14_orgs_member_update ON public.v14_organizations
 DROP POLICY IF EXISTS v14_roles_public_read ON public.v14_roles;
 DROP POLICY IF EXISTS v14_roles_admin_write ON public.v14_roles;
 CREATE POLICY v14_roles_public_read ON public.v14_roles
-  FOR SELECT USING (TRUE);
+  FOR SELECT TO anon, authenticated USING (TRUE);
 CREATE POLICY v14_roles_admin_write ON public.v14_roles
   FOR ALL TO authenticated
   USING (public.v14_is_platform_admin())
@@ -1235,16 +1235,24 @@ CREATE POLICY v14_suppliers_anon_select ON public.v14_suppliers
   FOR SELECT TO anon
   USING (
     EXISTS (
-      SELECT 1 FROM public.v14_organizations o
-      WHERE o.id = v14_suppliers.org_id AND o.verification_status = 'verified'
+      SELECT 1 FROM public.v14_business_profiles bp
+      WHERE bp.org_id = v14_suppliers.org_id AND bp.public_visible = TRUE
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.v14_products p
+      WHERE p.supplier_id = v14_suppliers.id AND p.moderation_status = 'approved'
     )
   );
 CREATE POLICY v14_suppliers_select ON public.v14_suppliers
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.v14_organizations o
-      WHERE o.id = v14_suppliers.org_id AND o.verification_status = 'verified'
+      SELECT 1 FROM public.v14_business_profiles bp
+      WHERE bp.org_id = v14_suppliers.org_id AND bp.public_visible = TRUE
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.v14_products p
+      WHERE p.supplier_id = v14_suppliers.id AND p.moderation_status = 'approved'
     )
     OR org_id IN (SELECT public.v14_current_user_org_ids())
     OR public.v14_is_platform_admin()
@@ -1720,7 +1728,7 @@ CREATE POLICY v14_webhooks_admin_only ON public.v14_webhook_events
 DROP POLICY IF EXISTS v14_translations_public_read ON public.v14_translation_records;
 DROP POLICY IF EXISTS v14_translations_admin_write ON public.v14_translation_records;
 CREATE POLICY v14_translations_public_read ON public.v14_translation_records
-  FOR SELECT USING (TRUE);
+  FOR SELECT TO anon, authenticated USING (TRUE);
 CREATE POLICY v14_translations_admin_write ON public.v14_translation_records
   FOR ALL TO authenticated
   USING (public.v14_is_platform_admin())
@@ -1738,7 +1746,7 @@ DROP POLICY IF EXISTS storage_public_media_update ON storage.objects;
 DROP POLICY IF EXISTS storage_public_media_delete ON storage.objects;
 
 CREATE POLICY storage_public_media_read ON storage.objects
-  FOR SELECT USING (bucket_id = 'public-product-media');
+  FOR SELECT TO anon, authenticated USING (bucket_id = 'public-product-media');
 
 CREATE POLICY storage_public_media_insert ON storage.objects
   FOR INSERT TO authenticated
@@ -1885,7 +1893,51 @@ CREATE POLICY storage_private_fin_delete ON storage.objects
 --   )
 -- ORDER BY p.proname;
 --
--- (D) Two-organization cross-tenant isolation dry-run (ROLLBACK — zero persisted changes):
+-- (C2) Must return 0 rows (ZERO anon/public policies calling ANY revoked helper function):
+-- SELECT schemaname, tablename, policyname, roles, cmd, qual, with_check
+-- FROM pg_policies
+-- WHERE schemaname IN ('public', 'storage')
+--   AND ('anon' = ANY(roles) OR 'public' = ANY(roles))
+--   AND (
+--     COALESCE(qual, '') ~* '(bizbox_jwt_role|bizbox_current_role|bizbox_is_active_member_of_org|bizbox_is_active_org_admin|bizbox_current_org_id|v14_current_user_org_ids|v14_is_platform_admin|v14_is_finance_or_platform_admin|bizbox_is_admin)\s*\('
+--     OR COALESCE(with_check, '') ~* '(bizbox_jwt_role|bizbox_current_role|bizbox_is_active_member_of_org|bizbox_is_active_org_admin|bizbox_current_org_id|v14_current_user_org_ids|v14_is_platform_admin|v14_is_finance_or_platform_admin|bizbox_is_admin)\s*\('
+--   )
+-- ORDER BY schemaname, tablename, policyname;
+--
+-- (D) Unauthenticated guest (anon) public catalog smoke test (ROLLBACK — zero persisted changes):
+-- BEGIN;
+--   SET LOCAL ROLE anon;
+--   SELECT COUNT(*) AS anon_canonical_products FROM public.canonical_products;
+--   SELECT COUNT(*) AS anon_v14_categories FROM public.v14_categories;
+--   SELECT COUNT(*) AS anon_v14_products FROM public.v14_products;
+--   SELECT COUNT(*) AS anon_v14_product_variants FROM public.v14_product_variants;
+--   SELECT COUNT(*) AS anon_v14_suppliers FROM public.v14_suppliers;
+--   SELECT COUNT(*) AS anon_v14_service_listings FROM public.v14_service_listings;
+--   SELECT COUNT(*) AS anon_v14_office_listings FROM public.v14_office_listings;
+--   SELECT COUNT(*) AS anon_v14_membership_plans FROM public.v14_membership_plans;
+--   SELECT COUNT(*) AS anon_v14_business_profiles FROM public.v14_business_profiles;
+--   SELECT COUNT(*) AS anon_v14_community_events FROM public.v14_community_events;
+--   SELECT COUNT(*) AS anon_v14_reviews FROM public.v14_reviews;
+--   SELECT COUNT(*) AS anon_v14_roles FROM public.v14_roles;
+--   SELECT COUNT(*) AS anon_v14_translations FROM public.v14_translation_records;
+--   SELECT COUNT(*) AS anon_v11_companies FROM public.v11_companies;
+--   SELECT COUNT(*) AS anon_v11_brands FROM public.v11_brands;
+--   SELECT COUNT(*) AS anon_v11_factories FROM public.v11_factories;
+--   SELECT COUNT(*) AS anon_v11_products FROM public.v11_canonical_products;
+--   SELECT COUNT(*) AS anon_v11_offers FROM public.v11_supplier_offers;
+--   SELECT COUNT(*) AS anon_v11_services FROM public.v11_services;
+--   SELECT COUNT(*) AS anon_v122_rfqs FROM public.v122_commerce_rfqs;
+--   SELECT COUNT(*) AS anon_v122_reviews FROM public.v122_trust_reviews;
+--   SELECT COUNT(*) AS anon_v122_events FROM public.v122_community_events;
+--   SELECT COUNT(*) AS anon_private_orgs_must_be_0 FROM public.v14_organizations;
+--   SELECT COUNT(*) AS anon_private_orders_must_be_0 FROM public.v14_orders;
+--   SELECT COUNT(*) AS anon_private_payments_must_be_0 FROM public.v14_payments;
+--   SELECT COUNT(*) AS anon_private_ledgers_must_be_0 FROM public.v14_financial_ledgers;
+--   SELECT COUNT(*) AS anon_private_webhooks_must_be_0 FROM public.v14_webhook_events;
+--   SELECT COUNT(*) AS anon_private_audit_must_be_0 FROM public.audit_logs;
+-- ROLLBACK;
+--
+-- (E) Two-organization cross-tenant isolation dry-run (ROLLBACK — zero persisted changes):
 -- BEGIN;
 --   INSERT INTO public.v14_organizations (id, slug, legal_name, org_type)
 --   VALUES
@@ -1896,6 +1948,7 @@ CREATE POLICY storage_private_fin_delete ON storage.objects
 --   FROM public.v14_products LIMIT 1;
 --   SET LOCAL ROLE authenticated;
 --   SELECT set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated","app_metadata":{"org_id":"11111111-1111-1111-1111-111111111111","bizbox_role":"business_buyer"}}', TRUE);
+--   SELECT COUNT(*) AS org_a_sees_org_b_record_must_be_0 FROM public.v14_organizations WHERE id = '22222222-2222-2222-2222-222222222222';
 --   SELECT COUNT(*) AS org_a_sees_org_b_inventory_must_be_0 FROM public.v14_inventory WHERE org_id = '22222222-2222-2222-2222-222222222222';
 --   SELECT COUNT(*) AS org_a_sees_webhooks_must_be_0 FROM public.v14_webhook_events;
 --   SELECT COUNT(*) AS org_a_sees_ledgers_must_be_0 FROM public.v14_financial_ledgers;
