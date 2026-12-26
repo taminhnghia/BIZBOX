@@ -2519,7 +2519,7 @@ test('V15.0 delivers 60 working tools (T001-T060) across 6 categories in 5 langu
     assert.ok(formatToolCopyText(tool, viRes, 'vi').includes(expectedId));
     assert.ok(exportToolResultCsv(tool, viRes, 'vi').startsWith('\uFEFF'));
     const jsonObj = JSON.parse(exportToolResultJson(tool, defaults, viRes, 'vi'));
-    assert.equal(jsonObj.version, '19.0.0-RC.2');
+    assert.equal(jsonObj.version, '19.1.0');
     assert.equal(jsonObj.toolId, expectedId);
   }
 

@@ -82,15 +82,64 @@ export async function supabasePasswordSignIn(input: {
   return { ok: true, accessToken: data.access_token };
 }
 
+const AUTH_SESSION_STORAGE_KEY = 'bizbox_supabase_session_v1';
+
+export interface StoredSupabaseSession {
+  accessToken: string;
+  email?: string;
+  expiresAt?: number;
+}
+
+export function getStoredSupabaseSession(): StoredSupabaseSession | null {
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSupabaseSession;
+    if (!parsed?.accessToken) return null;
+    if (parsed.expiresAt && parsed.expiresAt < Date.now()) {
+      window.sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredSupabaseSession(session: StoredSupabaseSession | null): void {
+  try {
+    if (!session) window.sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    else window.sessionStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export async function supabasePasswordSignUp(input: {
   email: string;
   password: string;
   fullName: string;
   locale: string;
+  accountType?: 'individual' | 'business';
+  organizationName?: string;
+  taxCode?: string;
 }): Promise<{ ok: boolean; errorCode?: string; message?: string }> {
   const cfg = getLocalClientSupabaseConfig();
   if (!cfg.configured || !cfg.url || !cfg.anonKey) {
     return { ok: false, errorCode: 'AUTH_NOT_CONFIGURED', message: 'Supabase Auth is not configured yet.' };
+  }
+  const accountType = input.accountType === 'business' ? 'business' : 'individual';
+  // SECURITY: Never send role/is_admin/platform_admin from browser user_metadata.
+  const userData: Record<string, string> = {
+    full_name: input.fullName.trim(),
+    preferred_locale: input.locale,
+    account_type: accountType,
+  };
+  if (accountType === 'business' && input.organizationName?.trim()) {
+    userData.organization_name = input.organizationName.trim();
+  }
+  if (accountType === 'business' && input.taxCode?.trim()) {
+    userData.tax_code = input.taxCode.trim();
   }
   const resp = await fetch(`${cfg.url}/auth/v1/signup`, {
     method: 'POST',
@@ -101,7 +150,7 @@ export async function supabasePasswordSignUp(input: {
     body: JSON.stringify({
       email: input.email.trim(),
       password: input.password,
-      data: { full_name: input.fullName.trim(), preferred_locale: input.locale },
+      data: userData,
     }),
   });
   const data = (await resp.json().catch(() => ({}))) as { msg?: string; error_description?: string };
@@ -113,6 +162,37 @@ export async function supabasePasswordSignUp(input: {
     };
   }
   return { ok: true };
+}
+
+export async function supabaseGetCurrentUser(accessToken: string): Promise<{ ok: boolean; email?: string; userId?: string }> {
+  const cfg = getLocalClientSupabaseConfig();
+  if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) return { ok: false };
+  const resp = await fetch(`${cfg.url}/auth/v1/user`, {
+    headers: {
+      apikey: cfg.anonKey,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+  if (!resp.ok) return { ok: false };
+  const data = (await resp.json().catch(() => ({}))) as { id?: string; email?: string };
+  return { ok: Boolean(data.id), userId: data.id, email: data.email };
+}
+
+export async function supabaseSignOut(accessToken?: string): Promise<void> {
+  const cfg = getLocalClientSupabaseConfig();
+  saveStoredSupabaseSession(null);
+  if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) return;
+  try {
+    await fetch(`${cfg.url}/auth/v1/logout`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+  } catch {
+    // Session cleared locally even if network fails
+  }
 }
 
 export async function supabasePasswordReset(email: string): Promise<{ ok: boolean; errorCode?: string; message?: string }> {

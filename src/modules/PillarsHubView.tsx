@@ -16,7 +16,7 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Kiến trúc hợp nhất · BIZBOX 360 V19.0.0-RC.2',
+    eyebrow: 'Kiến trúc hợp nhất · BIZBOX 360 V19.1.0',
     title: '18 nhóm phân hệ hệ sinh thái doanh nghiệp',
     subtitle: 'Tất cả phân hệ mua sắm, thương mại, văn phòng, dịch vụ, tín nhiệm, cộng đồng, tài chính, công cụ và kết nối quốc tế hoạt động trên cùng một nền tảng thống nhất.',
     openBtn: 'Mở phân hệ',
@@ -31,7 +31,7 @@ const COPY: Record<
     ],
   },
   en: {
-    eyebrow: 'Unified Architecture · BIZBOX 360 V19.0.0-RC.2',
+    eyebrow: 'Unified Architecture · BIZBOX 360 V19.1.0',
     title: '18 Business Ecosystem Pillars',
     subtitle: 'Marketplace, trade, workspaces, services, trust, community, finance, utilities, and global corridors unified inside one platform.',
     openBtn: 'Open pillar',
@@ -46,7 +46,7 @@ const COPY: Record<
     ],
   },
   zh: {
-    eyebrow: '统一架构 · BIZBOX 360 V19.0.0-RC.2',
+    eyebrow: '统一架构 · BIZBOX 360 V19.1.0',
     title: '18大企业生态支柱',
     subtitle: '交易、商贸、办公、服务、信用、社群、财务、工具与国际互联统一于同一平台。',
     openBtn: '进入模块',
@@ -61,7 +61,7 @@ const COPY: Record<
     ],
   },
   ja: {
-    eyebrow: '統合アーキテクチャ · BIZBOX 360 V19.0.0-RC.2',
+    eyebrow: '統合アーキテクチャ · BIZBOX 360 V19.1.0',
     title: '18のビジネスエコシステム領域',
     subtitle: '購買・商取引・オフィス・サービス・信用・コミュニティ・財務・ツール・国際連携を単一基盤で統合。',
     openBtn: '開く',
@@ -76,7 +76,7 @@ const COPY: Record<
     ],
   },
   ko: {
-    eyebrow: '통합 아키텍처 · BIZBOX 360 V19.0.0-RC.2',
+    eyebrow: '통합 아키텍처 · BIZBOX 360 V19.1.0',
     title: '18대 비즈니스 생태계 영역',
     subtitle: '구매, 무역, 오피스, 서비스, 신뢰, 커뮤니티, 재무, 도구, 글로벌 네트워크를 단일 플랫폼에 통합했습니다.',
     openBtn: '모듈 열기',

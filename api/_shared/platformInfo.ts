@@ -1,6 +1,6 @@
 import { validateEnvironment } from './env.js';
 
-export const APP_VERSION_CORE = '19.0.0-RC.2';
+export const APP_VERSION_CORE = '19.1.0';
 export const SUPPORTED_LOCALES = ['vi', 'en', 'zh', 'ja', 'ko'] as const;
 
 export const ECOSYSTEM_ADAPTERS_SERVER = [

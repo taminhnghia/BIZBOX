@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Camera,
@@ -31,6 +31,7 @@ import { BRAND_ASSETS } from '../lib/brandAssets';
 import { NAV_SHELL_COPY } from '../lib/navI18n';
 import { getRoleGroupLabel, getRoleLabel } from '../lib/statusLabels';
 import { getLocalizedCityHubLabel, getLocalizedProductCategoryName } from '../lib/demoDataI18n';
+import { fetchServerAuthConfig, type ClientAuthConfig } from '../lib/supabaseClient';
 import type { NavSection } from '../data/types';
 
 export function AppHeader() {
@@ -74,7 +75,24 @@ export function AppHeader() {
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageMetaInfo, setImageMetaInfo] = useState<string | null>(null);
   const [imageMatches, setImageMatches] = useState<{ title: string; subtitle: string; path: string }[]>([]);
+  const [authConfig, setAuthConfig] = useState<ClientAuthConfig | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    void fetchServerAuthConfig().then(setAuthConfig);
+  }, []);
+
+  const canSwitchDemoRole = authConfig ? authConfig.demoRoleSwitchAllowed && authConfig.mode === 'DEMO_MODE' : false;
+  const authCopy =
+    locale === 'en'
+      ? { signIn: 'Sign in', register: 'Register', roleLocked: 'Demo role switching is disabled in connected environments.' }
+      : locale === 'zh'
+      ? { signIn: '登录', register: '注册', roleLocked: '连接环境中已禁用演示角色切换。' }
+      : locale === 'ja'
+      ? { signIn: 'ログイン', register: '新規登録', roleLocked: '接続環境ではデモ役割切替は無効です。' }
+      : locale === 'ko'
+      ? { signIn: '로그인', register: '회원가입', roleLocked: '연결 환경에서는 체험 역할 전환이 비활성화됩니다.' }
+      : { signIn: 'Đăng nhập', register: 'Đăng ký', roleLocked: 'Đã tắt chuyển vai trò mẫu trong môi trường kết nối thật.' };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -676,6 +694,23 @@ export function AppHeader() {
               <span className="font-mono tabular-nums text-[#FF7500]">{cartCount}</span>
             </button>
 
+            <div className="hidden md:flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => go('/login')}
+                className="h-9 px-2.5 text-xs font-medium text-[#101828] border border-[#D0D5DD] rounded-md hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {authCopy.signIn}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('/register')}
+                className="h-9 px-2.5 text-xs font-semibold bg-[#155EEF] text-white rounded-md hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {authCopy.register}
+              </button>
+            </div>
+
             <div className="relative">
               <button
                 type="button"
@@ -728,23 +763,29 @@ export function AppHeader() {
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#101828] mb-1.5">
-                      {nc.account.roleLabel(USER_ROLES.length)}
-                    </label>
-                    <select
-                      value={activeRole}
-                      onChange={(e) => setActiveRole(e.target.value as typeof activeRole)}
-                      className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
-                    >
-                      {USER_ROLES.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          [{getRoleGroupLabel(r.group, locale)}] {getRoleLabel(r.id, locale)}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[11px] text-[#667085] mt-1">{nc.account.roleNote}</p>
-                  </div>
+                  {canSwitchDemoRole ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-[#101828] mb-1.5">
+                        {nc.account.roleLabel(USER_ROLES.length)}
+                      </label>
+                      <select
+                        value={activeRole}
+                        onChange={(e) => setActiveRole(e.target.value as typeof activeRole)}
+                        className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
+                      >
+                        {USER_ROLES.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            [{getRoleGroupLabel(r.group, locale)}] {getRoleLabel(r.id, locale)}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-[#667085] mt-1">{nc.account.roleNote}</p>
+                    </div>
+                  ) : (
+                    <div className="p-2.5 rounded-md bg-[#F5F7FA] border border-[#E4E7EC] text-[11px] text-[#475467]">
+                      {authCopy.roleLocked}
+                    </div>
+                  )}
                   <div className="pt-2 border-t border-[#E4E7EC] space-y-2">
                     <p className="text-[11px] font-semibold text-[#667085]">{nc.account.switchWorkspace}</p>
                     <div className="grid grid-cols-2 gap-1.5 text-[11px]">
@@ -1100,8 +1141,13 @@ export function AppHeader() {
                 },
                 {
                   id: 'home' as NavSection,
-                  label: locale === 'en' ? 'Sign in' : locale === 'zh' ? '登录' : locale === 'ja' ? 'ログイン' : locale === 'ko' ? '로그인' : 'Đăng nhập',
+                  label: authCopy.signIn,
                   path: '/login',
+                },
+                {
+                  id: 'home' as NavSection,
+                  label: authCopy.register,
+                  path: '/register',
                 },
                 { id: 'home' as NavSection, label: nc.labels.matching, path: '/matching' },
                 { id: 'home' as NavSection, label: nc.labels.governance, path: '/governance' },

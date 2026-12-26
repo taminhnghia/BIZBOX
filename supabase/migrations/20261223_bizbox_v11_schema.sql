@@ -8,19 +8,42 @@
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. Helper functions for JWT tenant & role extraction
+-- 1. Helper functions for JWT tenant & role extraction (server-controlled app_metadata only; NEVER user_metadata or top-level role)
 CREATE OR REPLACE FUNCTION public.bizbox_current_org_id()
-RETURNS TEXT LANGUAGE sql STABLE AS $$
-  SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true)::jsonb ->> 'org_id', ''), '');
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COALESCE(
+    NULLIF(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb -> 'app_metadata' ->> 'org_id', ''),
+    NULLIF(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'org_id', ''),
+    ''
+  );
 $$;
 
 CREATE OR REPLACE FUNCTION public.bizbox_current_role()
-RETURNS TEXT LANGUAGE sql STABLE AS $$
-  SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true)::jsonb ->> 'role', ''), 'viewer');
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COALESCE(
+    NULLIF(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb -> 'app_metadata' ->> 'bizbox_role', ''),
+    NULLIF(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb -> 'app_metadata' ->> 'role', ''),
+    'viewer'
+  );
 $$;
 
 CREATE OR REPLACE FUNCTION public.bizbox_is_admin()
-RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
   SELECT public.bizbox_current_role() IN ('platform_admin', 'super_admin', 'data_steward');
 $$;
 
@@ -238,35 +261,44 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.simulated_reserve_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.integration_consents ENABLE ROW LEVEL SECURITY;
 
--- Tenant isolation policies
+-- Tenant isolation policies (idempotent; audit_logs.org_id cast to text for compatibility with V2 UUID column)
+DROP POLICY IF EXISTS companies_tenant_select ON public.v11_companies;
 CREATE POLICY companies_tenant_select ON public.v11_companies
   FOR SELECT USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin() OR classification IN ('VERIFIED','PUBLIC_REFERENCE'));
 
+DROP POLICY IF EXISTS companies_tenant_write ON public.v11_companies;
 CREATE POLICY companies_tenant_write ON public.v11_companies
   FOR ALL USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin())
   WITH CHECK (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS entrepreneurs_consent_select ON public.v11_entrepreneurs;
 CREATE POLICY entrepreneurs_consent_select ON public.v11_entrepreneurs
   FOR SELECT USING ((consent_confirmed = true AND classification IN ('VERIFIED','DEMO')) OR org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS offers_tenant_write ON public.v11_supplier_offers;
 CREATE POLICY offers_tenant_write ON public.v11_supplier_offers
   FOR ALL USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin())
   WITH CHECK (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS services_tenant_write ON public.v11_services;
 CREATE POLICY services_tenant_write ON public.v11_services
   FOR ALL USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin())
   WITH CHECK (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS idempotency_tenant_isolation ON public.api_idempotency_keys;
 CREATE POLICY idempotency_tenant_isolation ON public.api_idempotency_keys
   FOR ALL USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin())
   WITH CHECK (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS audit_logs_read_admin_or_own ON public.audit_logs;
 CREATE POLICY audit_logs_read_admin_or_own ON public.audit_logs
-  FOR SELECT USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
+  FOR SELECT USING (org_id::text = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS reserve_ledger_tenant_read ON public.simulated_reserve_ledger;
 CREATE POLICY reserve_ledger_tenant_read ON public.simulated_reserve_ledger
   FOR SELECT USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());
 
+DROP POLICY IF EXISTS integration_consents_tenant ON public.integration_consents;
 CREATE POLICY integration_consents_tenant ON public.integration_consents
   FOR ALL USING (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin())
   WITH CHECK (org_id = public.bizbox_current_org_id() OR public.bizbox_is_admin());

@@ -1,10 +1,12 @@
 /**
- * BIZBOX 360 V19.0.0-RC.2 — Production Foundation, Security, Payment & Integration Verification Suite
+ * BIZBOX 360 V19.1.0 — Production Foundation, Security, Payment & Integration Verification Suite
  * Clearly labeled MOCK / UNIT / CONTRACT checks (NOT live external service tests).
  *
  * Usage: npx tsx scripts/verify-v18-foundation.ts
  */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage } from 'node:http';
 import {
   refreshSupabaseSession,
@@ -31,6 +33,7 @@ import {
 import { authorizeAction, resolveRequestSession, signSessionToken, verifySessionToken } from '../api/_shared/security.ts';
 import { getDurablePersistenceBundle, getV122DomainRepository } from '../api/_shared/durableStores.ts';
 import { getVersionPayload } from '../api/_shared/platformInfo.ts';
+import { dispatchTransactionalEmail } from '../api/_shared/emailAdapter.ts';
 import { BRAND_ENCYCLOPEDIA } from '../src/data/businessUniverseEntities.ts';
 import { SUPPLIER_CLASSIFICATIONS } from '../src/lib/b2bCommerceEngine.ts';
 
@@ -205,22 +208,22 @@ async function run() {
     assert.equal(missing.status, 'not_configured');
   });
 
-  // 10. V19.0.0-RC.2 non-sensitive version metadata endpoint contract
+  // 10. V19.1.0 non-sensitive version metadata endpoint contract
   await check('Version endpoint returns non-sensitive release metadata for all 3 modes', () => {
     const demo = getVersionPayload({ APP_MODE: 'DEMO_MODE' });
-    assert.equal(demo.version, '19.0.0-RC.2-demo');
+    assert.equal(demo.version, '19.1.0-demo');
     assert.equal(demo.releaseStage, 'DEMO_RELEASE_READY');
     assert.equal(demo.nodeEngine, '22.x');
-    assert.equal(demo.migrationsCount, 6);
+    assert.equal(demo.migrationsCount, 7);
     assert.equal(demo.secretsExposed, false);
     assert.equal(demo.featureFlagsEnabledCount, 0);
     const staging = getVersionPayload({ APP_MODE: 'CONNECTED_STAGING', SESSION_SIGNING_KEY: 'x'.repeat(40), STAGING_DATABASE_URL: 'postgres://fake' });
-    assert.equal(staging.version, '19.0.0-RC.2-staging');
+    assert.equal(staging.version, '19.1.0-staging');
     assert.equal(staging.releaseStage, 'CONNECTED_STAGING');
     assert.ok(!JSON.stringify(staging).includes('postgres://fake'));
     assert.ok(!JSON.stringify(staging).includes('xxxxxxxx'));
     const prod = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE', SESSION_SIGNING_KEY: 'y'.repeat(40), DATABASE_URL: 'postgres://prod', APP_URL: 'https://example.invalid' });
-    assert.equal(prod.version, '19.0.0-RC.2');
+    assert.equal(prod.version, '19.1.0');
     assert.equal(prod.releaseStage, 'PRODUCTION');
   });
 
@@ -246,7 +249,41 @@ async function run() {
     assert.equal(ga?.envScope, 'client_public');
   });
 
-  console.log(`\nV19.0.0-RC.2 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
+  // 13. V19.1 email DEMO_MODE suppression guard
+  await check('Resend email adapter suppresses real outbound sends during DEMO_MODE', async () => {
+    const res = await dispatchTransactionalEmail({
+      to: 'test@example.invalid',
+      template: 'order_confirmation',
+      locale: 'vi',
+      env: { APP_MODE: 'DEMO_MODE', EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 're_fake_key', EMAIL_FROM: 'noreply@example.invalid' },
+    });
+    assert.equal(res.ok, false);
+    assert.equal(res.status, 'queued_demo_suppressed');
+    assert.equal(res.error, 'DEMO_MODE_EMAIL_SUPPRESSED');
+  });
+
+  // 14. V19.1 static SQL migration hardening check (non-destructive, UUID cast, search_path, 3 storage buckets)
+  await check('V19.1 SQL migration is non-destructive, fixes V11 UUID=TEXT, sets search_path, and covers 3 buckets', () => {
+    const v11 = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261223_bizbox_v11_schema.sql'), 'utf8');
+    const v19 = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261226_bizbox_v19_1_rls_and_storage_hardening.sql'), 'utf8');
+    const activeLines = v19
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('--'))
+      .join('\n');
+    assert.ok(!/\bDROP\s+TABLE\b/i.test(activeLines), 'V19.1 migration must not contain DROP TABLE');
+    assert.ok(!/\bTRUNCATE\b/i.test(activeLines), 'V19.1 migration must not contain TRUNCATE');
+    assert.ok(!/\bDISABLE\s+ROW\s+LEVEL\s+SECURITY\b/i.test(activeLines), 'V19.1 migration must not disable RLS');
+    assert.ok(v11.includes('org_id::text = public.bizbox_current_org_id()'), 'V11 must cast audit_logs.org_id::text');
+    assert.ok(v11.includes("-> 'app_metadata' ->> 'bizbox_role'"), 'V11 must read app_metadata, not top-level role');
+    assert.ok(v19.includes('org_id::text = public.bizbox_current_org_id()'), 'V19.1 must cast audit_logs.org_id::text');
+    assert.ok(v19.includes("SET search_path = ''"), 'V19.1 SECURITY DEFINER helpers must set empty search_path');
+    assert.ok(v19.includes('public-product-media'), 'Missing public-product-media storage policy');
+    assert.ok(v19.includes('private-verification-docs'), 'Missing private-verification-docs storage policy');
+    assert.ok(v19.includes('private-financial-docs'), 'Missing private-financial-docs storage policy');
+    assert.ok(v19.includes("CHECK (preferred_locale IN ('vi', 'en', 'zh', 'ja', 'ko'))"), 'V19.1 must add ko locale');
+  });
+
+  console.log(`\nV19.1.0 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
   process.exit(failed > 0 ? 1 : 0);
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BIZBOX 360 V19.0.0-RC.2 — Multi-Locale / Multi-Viewport Playwright E2E Script
+ * BIZBOX 360 V19.1.0 — Multi-Locale / Multi-Viewport Playwright E2E Script
  * Usage:
  *   BASE_URL=http://localhost:3000 npm run e2e
  *   BROWSER=firefox BASE_URL=http://localhost:3000 npm run e2e
@@ -110,7 +110,7 @@ async function run() {
   let passed = 0;
   let failed = 0;
   const report = {
-    version: '19.0.0-RC.2',
+    version: '19.1.0',
     browser: BROWSER_NAME,
     baseUrl: BASE_URL,
     timestamp: new Date().toISOString(),

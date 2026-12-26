@@ -180,10 +180,26 @@ export async function dispatchTransactionalEmail(input: {
   locale?: string;
   recipientName?: string;
   referenceCode?: string;
+  allowInDemo?: boolean;
   env?: NodeJS.ProcessEnv;
-}): Promise<{ ok: boolean; status: 'sent' | 'queued_unconfigured' | 'failed'; provider: EmailProviderKind; messageId?: string; error?: string }> {
+}): Promise<{
+  ok: boolean;
+  status: 'sent' | 'queued_unconfigured' | 'queued_demo_suppressed' | 'failed';
+  provider: EmailProviderKind;
+  messageId?: string;
+  error?: string;
+}> {
   const env = input.env ?? process.env;
+  const appMode = (env.APP_MODE || 'DEMO_MODE').trim().toUpperCase();
   const cfg = getEmailConfig(env);
+  if (appMode === 'DEMO_MODE' && !input.allowInDemo) {
+    return {
+      ok: false,
+      status: 'queued_demo_suppressed',
+      provider: cfg.provider,
+      error: 'DEMO_MODE_EMAIL_SUPPRESSED',
+    };
+  }
   if (!cfg.configured) {
     return {
       ok: false,

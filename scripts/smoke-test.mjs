@@ -40,12 +40,12 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V19.0.0-RC.2 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V19.1.0 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 19.0.0-RC.2-demo', health.json?.version === '19.0.0-RC.2-demo', `got ${health.json?.version}`);
+  check('Health reports version 19.1.0-demo', health.json?.version === '19.1.0-demo', `got ${health.json?.version}`);
   check('Health reports 5 supportedLocales (vi/en/zh/ja/ko)', Array.isArray(health.json?.supportedLocales) && health.json.supportedLocales.length === 5, `got ${JSON.stringify(health.json?.supportedLocales)}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
@@ -57,13 +57,13 @@ async function run() {
     JSON.stringify(health.json?.featureFlags)
   );
 
-  // 1b. Non-sensitive version metadata endpoint (V19.0.0-RC.2)
+  // 1b. Non-sensitive version metadata endpoint (V19.1.0)
   const versionRes = await fetchJson('/api/v1/version');
-  check('GET /api/v1/version returns 200 JSON with 19.0.0-RC.2-demo and no secrets',
+  check('GET /api/v1/version returns 200 JSON with 19.1.0-demo and no secrets',
     versionRes.status === 200 &&
-      versionRes.json?.version === '19.0.0-RC.2-demo' &&
+      versionRes.json?.version === '19.1.0-demo' &&
       versionRes.json?.nodeEngine === '22.x' &&
-      versionRes.json?.migrationsCount === 6 &&
+      versionRes.json?.migrationsCount === 7 &&
       versionRes.json?.secretsExposed === false &&
       !/SERVICE_ROLE|PAYOS_CHECKSUM|GEMINI_API_KEY|SESSION_SIGNING_KEY/i.test(versionRes.text),
     `status=${versionRes.status} version=${versionRes.json?.version}`
@@ -213,7 +213,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '19.0.0-RC.2-demo' &&
+      commerceRes.json?.version === '19.1.0-demo' &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -331,12 +331,12 @@ async function run() {
   const payosStatusRes = await fetchJson('/api/v1/payments/payos-link');
   check('GET /api/v1/payments/payos-link returns 200 with liveEnabled: false', payosStatusRes.status === 200 && payosStatusRes.json?.liveEnabled === false, `status=${payosStatusRes.status}`);
 
-  // 10g. V19.0.0-RC.2 Tools Catalog & Ecosystem Summary APIs
+  // 10g. V19.1.0 Tools Catalog & Ecosystem Summary APIs
   const toolsCatalogRes = await fetchJson('/api/v1/tools/catalog');
   check(
     'GET /api/v1/tools/catalog returns 60 business tools across 6 categories',
     toolsCatalogRes.status === 200 &&
-      toolsCatalogRes.json?.version === '19.0.0-RC.2' &&
+      toolsCatalogRes.json?.version === '19.1.0' &&
       toolsCatalogRes.json?.count === 60 &&
       Array.isArray(toolsCatalogRes.json?.categories) &&
       toolsCatalogRes.json.categories.length === 6 &&
@@ -348,7 +348,7 @@ async function run() {
   check(
     'GET /api/v1/v15/ecosystem-summary returns 18 pillars, 30 admin modules, 60 tools',
     v15SummaryRes.status === 200 &&
-      v15SummaryRes.json?.version === '19.0.0-RC.2' &&
+      v15SummaryRes.json?.version === '19.1.0' &&
       v15SummaryRes.json?.pillarsCount === 18 &&
       v15SummaryRes.json?.adminModulesCount === 30 &&
       v15SummaryRes.json?.toolsCount === 60,
