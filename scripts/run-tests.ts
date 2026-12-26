@@ -243,6 +243,32 @@ import {
   V14_PRICING_MODEL_LABELS,
 } from '../src/data/v14CatalogBulk300.ts';
 import {
+  ALL_TOOLS,
+  TOOL_CATEGORIES,
+  TOOL_CATEGORY_LABELS,
+  TOOLS_UI_COPY,
+  exportToolResultCsv,
+  exportToolResultJson,
+  formatToolCopyText,
+  getInitialToolValues,
+  getToolByIdOrSlug,
+  runTool,
+} from '../src/lib/toolsEngine.ts';
+import {
+  ADMIN_MODULE_GROUPS_30,
+  BUSINESS_PILLARS_18,
+  PILLAR_STATUS_LABELS,
+} from '../src/data/v15EcosystemMeta.ts';
+import {
+  V15_BUSINESSES_EXPANSION,
+  V15_EVENTS_EXPANSION,
+  V15_MASTER_DATA_TARGETS,
+  V15_OFFICES_EXPANSION,
+  V15_PRODUCTS_EXPANSION,
+  V15_SERVICES_EXPANSION,
+  V15_TRADE_OPPORTUNITIES_50,
+} from '../src/data/v15MasterData.ts';
+import {
   ALL_ECOSYSTEM_CONNECTOR_CONTRACTS,
   getConnectorHealthSnapshot,
   OPTIONAL_PRO_CONNECTOR_EXTENSIONS,
@@ -2457,6 +2483,100 @@ test('V14.0 bulk expansion adds >=300 unique 5-language DEMO products and servic
       assert.ok(V14_PRICING_MODEL_LABELS[s.pricingModel][loc].trim().length > 0);
     }
   }
+});
+
+test('V15.0 delivers 60 working tools (T001-T060) across 6 categories in 5 languages with copy/export', () => {
+  assert.equal(ALL_TOOLS.length, 60);
+  assert.equal(TOOL_CATEGORIES.length, 6);
+  const ids = new Set(ALL_TOOLS.map((t) => t.id));
+  const slugs = new Set(ALL_TOOLS.map((t) => t.slug));
+  assert.equal(ids.size, 60);
+  assert.equal(slugs.size, 60);
+
+  for (const cat of TOOL_CATEGORIES) {
+    assert.equal(ALL_TOOLS.filter((t) => t.category === cat).length, 10, `Expected 10 tools in ${cat}`);
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(TOOL_CATEGORY_LABELS[cat][loc].trim().length > 0);
+      assert.ok(TOOLS_UI_COPY[loc].title.trim().length > 0);
+    }
+  }
+
+  for (let i = 1; i <= 60; i++) {
+    const expectedId = `T${String(i).padStart(3, '0')}`;
+    const tool = getToolByIdOrSlug(expectedId);
+    assert.ok(tool, `Missing tool ${expectedId}`);
+    assert.equal(getToolByIdOrSlug(tool.slug)?.id, expectedId);
+    const defaults = getInitialToolValues(tool);
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(tool.title[loc].trim().length > 0, `Missing title.${loc} for ${expectedId}`);
+      assert.ok(tool.shortDesc[loc].trim().length > 0, `Missing shortDesc.${loc} for ${expectedId}`);
+      assert.ok(tool.guide[loc].trim().length > 0, `Missing guide.${loc} for ${expectedId}`);
+      const res = runTool(tool, defaults, loc);
+      assert.equal(res.valid, true, `Tool ${expectedId} failed with default values on ${loc}`);
+      assert.ok(res.summary[loc].trim().length > 0, `Empty summary for ${expectedId}.${loc}`);
+    }
+    const viRes = runTool(tool, defaults, 'vi');
+    assert.ok(formatToolCopyText(tool, viRes, 'vi').includes(expectedId));
+    assert.ok(exportToolResultCsv(tool, viRes, 'vi').startsWith('\uFEFF'));
+    const jsonObj = JSON.parse(exportToolResultJson(tool, defaults, viRes, 'vi'));
+    assert.equal(jsonObj.version, '15.0.0');
+    assert.equal(jsonObj.toolId, expectedId);
+  }
+
+  // Spot-check validation blocks invalid math inputs
+  const sellTool = getToolByIdOrSlug('T001')!;
+  assert.equal(runTool(sellTool, { cost: 1000, marginPct: 100, vatPct: 8 }, 'vi').valid, false);
+  const vatTool = getToolByIdOrSlug('T008')!;
+  const vatExtract = runTool(vatTool, { amount: 108000000, rate: 8, mode: 'extract' }, 'vi');
+  assert.equal(vatExtract.valid, true);
+  assert.equal(Math.round(vatExtract.rows.find((r) => r.key === 'net')!.numericValue!), 100000000);
+  const fxTool = getToolByIdOrSlug('T051')!;
+  assert.equal(runTool(fxTool, { amount: 100, from: 'USD', to: 'VND', rate: 0 }, 'vi').valid, false);
+});
+
+test('V15.0 defines 18 business pillars, 30 admin modules, and exact master data targets', () => {
+  assert.equal(BUSINESS_PILLARS_18.length, 18);
+  assert.equal(ADMIN_MODULE_GROUPS_30.length, 30);
+  for (const p of BUSINESS_PILLARS_18) {
+    assert.ok(PILLAR_STATUS_LABELS[p.status]);
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(p.name[loc].trim().length > 0 && p.description[loc].trim().length > 0);
+    }
+  }
+  for (const m of ADMIN_MODULE_GROUPS_30) {
+    for (const loc of SUPPORTED_LOCALES) {
+      assert.ok(m.name[loc].trim().length > 0 && m.scope[loc].trim().length > 0);
+    }
+  }
+
+  // Exact V15.0 master data targets (all DEMO flagged)
+  assert.equal(V15_MASTER_DATA_TARGETS.productsTotal, 500);
+  assert.equal(V15_MASTER_DATA_TARGETS.businessesExpandedTotal, 200);
+  assert.equal(V15_MASTER_DATA_TARGETS.servicesExpandedTotal, 150);
+  assert.equal(V15_MASTER_DATA_TARGETS.officesExpandedTotal, 100);
+  assert.equal(V15_MASTER_DATA_TARGETS.tradeOpportunitiesTotal, 50);
+  assert.equal(V15_MASTER_DATA_TARGETS.eventsExpandedTotal, 30);
+
+  assert.equal(new Set(V15_PRODUCTS_EXPANSION.map((p) => p.id)).size, V15_PRODUCTS_EXPANSION.length);
+  assert.equal(new Set(V15_BUSINESSES_EXPANSION.map((b) => b.id)).size, V15_BUSINESSES_EXPANSION.length);
+  assert.equal(new Set(V15_SERVICES_EXPANSION.map((s) => s.id)).size, V15_SERVICES_EXPANSION.length);
+  assert.equal(new Set(V15_OFFICES_EXPANSION.map((o) => o.id)).size, V15_OFFICES_EXPANSION.length);
+  assert.equal(new Set(V15_TRADE_OPPORTUNITIES_50.map((t) => t.id)).size, 50);
+  assert.equal(new Set(V15_EVENTS_EXPANSION.map((e) => e.id)).size, V15_EVENTS_EXPANSION.length);
+
+  assert.ok(V15_BUSINESSES_EXPANSION.every((b) => b.isDemo && b.verificationStatus === 'DEMO_UNVERIFIED'));
+  assert.ok(V15_PRODUCTS_EXPANSION.every((p) => p.isDemo && p.classification === 'DEMO'));
+  assert.ok(V15_SERVICES_EXPANSION.every((s) => s.isDemo && s.classification === 'DEMO'));
+});
+
+test('V15.0 Router parses /tools/:slug, /pillars, /business-360, /business-360/:slug, and /admin-center', () => {
+  assert.equal(parseRoute('/tools/selling-price-calculator').name, 'tool_detail');
+  assert.equal(parseRoute('/tools/selling-price-calculator').param, 'selling-price-calculator');
+  assert.equal(parseRoute('/ko/tools/vat-calculator').urlLocale, 'ko');
+  assert.equal(parseRoute('/pillars').name, 'pillars');
+  assert.equal(parseRoute('/business-360').name, 'business_360');
+  assert.equal(parseRoute('/business-360/demo-business-vn-001').name, 'business_360_detail');
+  assert.equal(parseRoute('/admin-center').name, 'admin_center');
 });
 
 runAsyncTests();

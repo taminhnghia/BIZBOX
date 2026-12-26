@@ -40,12 +40,12 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V14.0 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 V15.0 smoke tests against: ${BASE_URL}\n`);
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 14.0.0-demo', health.json?.version === '14.0.0-demo', `got ${health.json?.version}`);
+  check('Health reports version 15.0.0-demo', health.json?.version === '15.0.0-demo', `got ${health.json?.version}`);
   check('Health reports 5 supportedLocales (vi/en/zh/ja/ko)', Array.isArray(health.json?.supportedLocales) && health.json.supportedLocales.length === 5, `got ${JSON.stringify(health.json?.supportedLocales)}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check('Health reports databaseConnected: false', health.json?.databaseConnected === false, `got ${health.json?.databaseConnected}`);
@@ -201,7 +201,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '14.0.0-demo' &&
+      commerceRes.json?.version === '15.0.0-demo' &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -319,6 +319,30 @@ async function run() {
   const payosStatusRes = await fetchJson('/api/v1/payments/payos-link');
   check('GET /api/v1/payments/payos-link returns 200 with liveEnabled: false', payosStatusRes.status === 200 && payosStatusRes.json?.liveEnabled === false, `status=${payosStatusRes.status}`);
 
+  // 10g. V15.0 Tools Catalog & Ecosystem Summary APIs
+  const toolsCatalogRes = await fetchJson('/api/v1/tools/catalog');
+  check(
+    'GET /api/v1/tools/catalog returns 60 business tools across 6 categories',
+    toolsCatalogRes.status === 200 &&
+      toolsCatalogRes.json?.version === '15.0.0' &&
+      toolsCatalogRes.json?.count === 60 &&
+      Array.isArray(toolsCatalogRes.json?.categories) &&
+      toolsCatalogRes.json.categories.length === 6 &&
+      Array.isArray(toolsCatalogRes.json?.tools) &&
+      toolsCatalogRes.json.tools.length === 60,
+    `status=${toolsCatalogRes.status} count=${toolsCatalogRes.json?.count}`
+  );
+  const v15SummaryRes = await fetchJson('/api/v1/v15/ecosystem-summary');
+  check(
+    'GET /api/v1/v15/ecosystem-summary returns 18 pillars, 30 admin modules, 60 tools',
+    v15SummaryRes.status === 200 &&
+      v15SummaryRes.json?.version === '15.0.0' &&
+      v15SummaryRes.json?.pillarsCount === 18 &&
+      v15SummaryRes.json?.adminModulesCount === 30 &&
+      v15SummaryRes.json?.toolsCount === 60,
+    `status=${v15SummaryRes.status} pillars=${v15SummaryRes.json?.pillarsCount} admin=${v15SummaryRes.json?.adminModulesCount} tools=${v15SummaryRes.json?.toolsCount}`
+  );
+
   // 11. Missing API endpoint must return JSON 404
   const missingApi = await fetchJson('/api/v1/nonexistent-endpoint');
   check('GET /api/v1/nonexistent-endpoint returns 404 JSON (not HTML)', missingApi.status === 404 && missingApi.contentType.includes('application/json') && !missingApi.text.trim().startsWith('<!doctype'));
@@ -419,6 +443,12 @@ async function run() {
     '/ko/',
     '/ko/vn-korea',
     '/ko/global-directory',
+    '/tools',
+    '/tools/selling-price-calculator',
+    '/pillars',
+    '/business-360',
+    '/business-360/roar-coffee-roastery',
+    '/admin-center',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

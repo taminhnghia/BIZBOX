@@ -252,6 +252,15 @@ const IntegrationControlCenterView = lazy(() =>
 const AuthPortalView = lazy(() =>
   import('./modules/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
 );
+const PillarsHubView = lazy(() =>
+  import('./modules/PillarsHubView').then((m) => ({ default: m.PillarsHubView }))
+);
+const Business360ProfileView = lazy(() =>
+  import('./modules/Business360ProfileView').then((m) => ({ default: m.Business360ProfileView }))
+);
+const AdminCenter30View = lazy(() =>
+  import('./modules/AdminCenter30View').then((m) => ({ default: m.AdminCenter30View }))
+);
 
 function RouteSkeleton() {
   return (
@@ -390,6 +399,8 @@ function WorkspaceShell() {
         return <BusinessCenterView />;
       case 'tools':
         return <ToolsCenterView />;
+      case 'tool_detail':
+        return <ToolsCenterView toolSlug={route.param} />;
       case 'ai':
         return <AiHubView />;
       case 'pricing':
@@ -610,6 +621,14 @@ function WorkspaceShell() {
         return <AuthPortalView initialMode="forgot" />;
       case 'auth_callback':
         return <AuthPortalView initialMode="callback" />;
+      case 'pillars':
+        return <PillarsHubView />;
+      case 'business_360':
+        return <Business360ProfileView />;
+      case 'business_360_detail':
+        return <Business360ProfileView slug={route.param} />;
+      case 'admin_center':
+        return <AdminCenter30View />;
       case 'not_found':
       default:
         return <NotFoundView />;

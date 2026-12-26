@@ -98,6 +98,9 @@ import {
   DEMO_GLOBAL_COMPANIES,
   filterGlobalCompanies,
 } from './src/lib/vnKoreaConnectEngine.ts';
+import { ALL_TOOLS, TOOL_CATEGORIES, TOOL_CATEGORY_LABELS } from './src/lib/toolsEngine.ts';
+import { ADMIN_MODULE_GROUPS_30, BUSINESS_PILLARS_18 } from './src/data/v15EcosystemMeta.ts';
+import { V15_MASTER_DATA_TARGETS } from './src/data/v15MasterData.ts';
 
 dotenv.config();
 
@@ -151,7 +154,7 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
     extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
@@ -163,11 +166,46 @@ app.get('/api/v1/integrations/control', (_req: Request, res: Response) => {
   const mode = getAppMode();
   const services = buildIntegrationRegistry();
   res.json({
-    version: '14.0.0',
+    version: '15.0.0',
     mode,
     secretsExposed: false,
     count: services.length,
     services,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/v1/tools/catalog', (_req: Request, res: Response) => {
+  res.json({
+    version: '15.0.0',
+    count: ALL_TOOLS.length,
+    categories: TOOL_CATEGORIES.map((id) => ({ id, label: TOOL_CATEGORY_LABELS[id] })),
+    tools: ALL_TOOLS.map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      category: t.category,
+      title: t.title,
+      shortDesc: t.shortDesc,
+      formula: t.formula,
+      relatedIds: t.relatedIds,
+    })),
+  });
+});
+
+app.get('/api/v1/v15/ecosystem-summary', (_req: Request, res: Response) => {
+  res.json({
+    version: '15.0.0',
+    mode: getAppMode(),
+    pillarsCount: BUSINESS_PILLARS_18.length,
+    adminModulesCount: ADMIN_MODULE_GROUPS_30.length,
+    toolsCount: ALL_TOOLS.length,
+    masterDataTargets: V15_MASTER_DATA_TARGETS,
+    pillars: BUSINESS_PILLARS_18.map((p) => ({
+      id: p.id,
+      code: p.code,
+      primaryRoute: p.primaryRoute,
+      status: p.status,
+    })),
     timestamp: new Date().toISOString(),
   });
 });
@@ -301,7 +339,7 @@ app.get('/api/v1/readiness', (_req: Request, res: Response) => {
   const pricing = auditCatalogPricingParity();
   const persistence = getDurablePersistenceBundle(envCheck.mode);
   res.json({
-    version: '14.0.0',
+    version: '15.0.0',
     mode: envCheck.mode,
     envValid: envCheck.valid,
     allowDemoFallback: envCheck.allowDemoFallback,
@@ -323,7 +361,7 @@ app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
 app.get('/api/v1/i18n/parity', (_req: Request, res: Response) => {
   const report = validateTranslationParity();
   res.json({
-    version: '14.0.0',
+    version: '15.0.0',
     defaultLocale: 'vi',
     supportedLocales: SUPPORTED_LOCALES.map((code) => ({
       code,
@@ -357,7 +395,7 @@ app.get('/api/v1/international/vn-korea', (req: Request, res: Response) => {
     verificationStatus,
   });
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     isDemo: true,
     exchangeRatesFabricated: false,
@@ -491,7 +529,7 @@ app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
   }
   const state = buildInitialDemoCommerceState('org-demo-default');
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     isDemo: true,
     note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
@@ -516,7 +554,7 @@ app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
     validation: validateRealWorldRecord(rec),
   }));
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
     snapshot,
@@ -544,7 +582,7 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
   });
   const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     nonMlmEnforced: true,
     trustScoresFabricated: false,
@@ -573,7 +611,7 @@ app.get('/api/v1/office/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     isDemo: true,
     paymentEnabled: false,
@@ -606,7 +644,7 @@ app.get('/api/v1/trust/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     isDemo: true,
     calculationVersion: TRUST_V2_CALC_VERSION,
@@ -633,7 +671,7 @@ app.get('/api/v1/events/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     isDemo: true,
     medicalRecordsAllowed: false,
@@ -663,7 +701,7 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
     ? computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION)
     : null;
   res.json({
-    version: '14.0.0-demo',
+    version: '15.0.0-demo',
     mode,
     isDemo: true,
     simulatedOnly: true,

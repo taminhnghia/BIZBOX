@@ -161,6 +161,11 @@ export type RouteName =
   | 'register'
   | 'forgot_password'
   | 'auth_callback'
+  | 'tool_detail'
+  | 'pillars'
+  | 'business_360'
+  | 'business_360_detail'
+  | 'admin_center'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -297,6 +302,9 @@ export function parseRoute(pathname: string): ParsedRoute {
       login: 'login',
       register: 'register',
       'forgot-password': 'forgot_password',
+      pillars: 'pillars',
+      'business-360': 'business_360',
+      'admin-center': 'admin_center',
     };
     if (simple[first]) return { name: simple[first], pathname: clean, urlLocale };
     return { name: 'not_found', pathname: clean, urlLocale };
@@ -352,6 +360,8 @@ export function parseRoute(pathname: string): ParsedRoute {
       if (slug === 'supply-chains') return { name: 'insights_supply_chains', pathname: clean };
     }
     if (first === 'auth' && slug === 'callback') return { name: 'auth_callback', pathname: clean, urlLocale };
+    if (first === 'tools') return { name: 'tool_detail', pathname: clean, param: slug, urlLocale };
+    if (first === 'business-360') return { name: 'business_360_detail', pathname: clean, param: slug, urlLocale };
   }
 
   if (parts.length === 3 && second && parts[2]) {
@@ -382,7 +392,7 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
-  const base = 'BIZBOX 360 V14.0';
+  const base = 'BIZBOX 360 V15.0';
   const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
   const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
   const v14Labels: Record<Locale, {
@@ -489,6 +499,31 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
       title: `${v14m.authCallback} | ${base}`,
       description: v14m.authCallbackDesc,
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: v14m.authCallback, path: '/auth/callback' }],
+    },
+    tool_detail: {
+      title: `${route.param || 'Tool'} | ${base}`,
+      description: 'BIZBOX Tools V15.0 — 60 free business utilities connected to commerce.',
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'BIZBOX Tools', path: '/tools' }, { label: route.param || '', path: route.pathname }],
+    },
+    pillars: {
+      title: `18 Business Pillars | ${base}`,
+      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V15.0.',
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: '18 Pillars', path: '/pillars' }],
+    },
+    business_360: {
+      title: `Business 360 | ${base}`,
+      description: 'Comprehensive business profiles with shareable links and QR codes.',
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'Business 360', path: '/business-360' }],
+    },
+    business_360_detail: {
+      title: `${route.param || 'Business 360'} | ${base}`,
+      description: 'Public Business 360 profile (demo unverified record).',
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'Business 360', path: '/business-360' }, { label: route.param || '', path: route.pathname }],
+    },
+    admin_center: {
+      title: `Administration Center (30) | ${base}`,
+      description: '30 ecosystem governance and administration function groups.',
+      breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'Admin Center', path: '/admin-center' }],
     },
     vn_korea: {
       title: seo.vnKoreaTitle,

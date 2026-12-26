@@ -18,6 +18,10 @@ import {
   V14_PRICING_MODEL_LABELS,
   type V14ServicePricingModel,
 } from '../data/v14CatalogBulk300';
+import {
+  V15_PRODUCTS_EXPANSION,
+  V15_SERVICES_EXPANSION,
+} from '../data/v15MasterData';
 import type { Locale } from '../data/types';
 
 interface Props {
@@ -29,7 +33,8 @@ type ActiveTab = 'products' | 'services' | 'businesses';
 
 const PAGE_SIZE = 24;
 
-const ALL_V14_PRODUCTS = [...V14_EXPANDED_PRODUCTS, ...V14_BULK_PRODUCTS];
+const ALL_V14_PRODUCTS = [...V14_EXPANDED_PRODUCTS, ...V14_BULK_PRODUCTS, ...V15_PRODUCTS_EXPANSION];
+const ALL_V14_SERVICES = [...V14_BULK_SERVICES, ...V15_SERVICES_EXPANSION];
 
 const COPY: Record<
   Locale,
@@ -111,7 +116,7 @@ const COPY: Record<
     showingOf: (shown, total) => `Đang hiển thị ${shown} / ${total}`,
   },
   en: {
-    eyebrow: 'V14.0 Expanded Dataset · Demo records',
+    eyebrow: 'V15.0 Expanded Dataset · Demo records',
     titleProducts: 'Expanded B2B product catalog',
     titleServices: 'Expanded B2B services catalog',
     titleBusinesses: 'Expanded businesses & service providers',
@@ -307,7 +312,7 @@ export function V14ExpandedCatalogSection({ mode, defaultChannel }: Props) {
 
   const filteredServices = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return V14_BULK_SERVICES.filter((s) => {
+    return ALL_V14_SERVICES.filter((s) => {
       if (sectorFilter !== 'all' && s.sector !== sectorFilter) return false;
       if (pricingFilter !== 'all' && s.pricingModel !== pricingFilter) return false;
       if (corridorFilter !== 'all' && s.corridor !== corridorFilter) return false;
@@ -407,7 +412,7 @@ export function V14ExpandedCatalogSection({ mode, defaultChannel }: Props) {
                     activeTab === 'services' ? 'bg-white text-[#101828]' : 'text-[#667085]'
                   }`}
                 >
-                  <Briefcase className="w-3.5 h-3.5" /> {c.tabServices} ({V14_BULK_SERVICES.length})
+                  <Briefcase className="w-3.5 h-3.5" /> {c.tabServices} ({ALL_V14_SERVICES.length})
                 </button>
               )}
               {availableTabs.includes('businesses') && (
