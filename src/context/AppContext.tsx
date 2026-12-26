@@ -67,7 +67,9 @@ import type {
 } from '../data/types';
 import { TRANSLATIONS, type TranslationDict } from '../lib/i18n';
 import { LOCALE_METADATA, isSupportedLocale } from '../lib/i18nEngine';
-import { CATALOG_VERSION, dbAdapter, type SnapshotImportResult } from '../lib/db/adapter';
+import { CATALOG_VERSION, dbAdapter, supabaseRepo, type SnapshotImportResult } from '../lib/db/adapter';
+import { isDemoMode } from '../lib/runtimeMode';
+import { useAuth } from './AuthContext';
 import {
   attachOfferToProduct,
   bulkSetProductStatus,
@@ -104,6 +106,54 @@ const DEFAULT_PARTNER_DRAFT: PartnerDraft = {
   savedAt: new Date().toISOString(),
 };
 
+const EMPTY_ORGANIZATION: Organization = {
+  id: '',
+  name: '',
+  taxCode: '',
+  city: '',
+  type: 'SME',
+  branches: [],
+  departments: [],
+  monthlyBudgetVnd: 0,
+  usedBudgetVnd: 0,
+  planId: '',
+};
+
+const EMPTY_PARTNER_DRAFT: PartnerDraft = {
+  companyName: '',
+  taxCode: '',
+  supplierType: 'Authorized Distributor',
+  categories: [],
+  serviceAreas: '',
+  invoicePolicy: '',
+  warrantyPolicy: '',
+  brandAuthRef: '',
+  status: 'draft',
+  savedAt: '',
+};
+
+const EMPTY_SELLER_ONBOARDING: SellerOnboardingDraft = {
+  ...DEFAULT_SELLER_ONBOARDING,
+  companyName: '',
+  taxCode: '',
+  contactName: '',
+  phone: '',
+  email: '',
+  address: '',
+  description: '',
+  activities: [],
+  categories: [],
+  serviceAreas: '',
+  verificationDocRef: '',
+  brandAuthRef: '',
+  storeName: '',
+  storeTagline: '',
+  deliveryPolicy: '',
+  warrantyPolicy: '',
+  status: 'draft',
+  savedAt: '',
+};
+
 const INITIAL_DYNAMIC_CATALOG: DynamicCatalogState = {
   version: CATALOG_VERSION,
   updatedAt: new Date().toISOString(),
@@ -114,6 +164,69 @@ const INITIAL_DYNAMIC_CATALOG: DynamicCatalogState = {
   services: SEED_SERVICES.map((s) => ({ ...s, status: 'approved' as CatalogApprovalStatus })),
   spaces: SEED_SPACES.map((s) => ({ ...s, status: 'approved' as CatalogApprovalStatus })),
   rentals: SEED_RENTALS.map((r) => ({ ...r, status: 'approved' as CatalogApprovalStatus })),
+};
+
+const EMPTY_DYNAMIC_CATALOG: DynamicCatalogState = {
+  version: CATALOG_VERSION,
+  updatedAt: '',
+  brands: [],
+  manufacturers: [],
+  sellers: [],
+  products: [],
+  services: [],
+  spaces: [],
+  rentals: [],
+};
+
+function mapOrgType(raw?: string | null): Organization['type'] {
+  if (raw === 'manufacturer') return 'Manufacturer';
+  if (raw === 'enterprise') return 'Enterprise';
+  if (raw === 'startup') return 'Startup';
+  if (raw === 'operator') return 'Operator';
+  return 'SME';
+}
+
+function mapRoleCodeToUiRole(roleCode: string): UserRoleId {
+  switch (roleCode) {
+    case 'platform_admin':
+      return 'platform_admin';
+    case 'super_admin':
+      return 'super_admin';
+    case 'business_owner':
+    case 'org_admin':
+      return 'business_owner';
+    case 'procurement_employee':
+    case 'business_buyer':
+      return 'procurement_officer';
+    case 'manufacturer':
+      return 'manufacturer';
+    case 'distributor':
+      return 'authorized_distributor';
+    case 'service_provider':
+      return 'service_provider';
+    case 'property_owner':
+      return 'property_owner';
+    case 'broker':
+      return 'property_broker';
+    case 'supplier':
+      return 'trading_company';
+    default:
+      return 'individual_customer';
+  }
+}
+
+const DEMO_NOTIFICATIONS: NotificationItem[] = [
+  { id: 'n1', title: 'RFQ-2026-041 đã nhận 3 báo giá kín mới (DEMO)', time: '10 phút trước', read: false },
+  { id: 'n2', title: 'Điều hòa Daikin #2 đến hạn bảo trì ngày 12/01/2027', time: '2 giờ trước', read: false },
+  { id: 'n3', title: 'Mua chung Giấy A4 Quận 1 đạt 74% ngưỡng tối thiểu', time: 'Hôm nay', read: true },
+];
+
+const DEMO_VERIFY_STATUS_MAP: Record<string, 'verified' | 'pending' | 'rejected'> = {
+  'sel-ergo-official': 'verified',
+  'sel-anphat-factory': 'verified',
+  'sel-hanoi-trading': 'pending',
+  'sel-saigon-dist': 'verified',
+  'sel-circular': 'pending',
 };
 
 const NAV_TO_PATH: Record<NavSection, string> = {
@@ -280,6 +393,9 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const demo = isDemoMode();
+
   const [route, setRoute] = useState<ParsedRoute>(() => parseRoute(window.location.pathname));
   const [locale, setLocaleState] = useState<Locale>(() => {
     const initial = parseRoute(window.location.pathname);
@@ -297,18 +413,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dbAdapter.get<string>('timeZone', 'Asia/Ho_Chi_Minh')
   );
   const [globalSearch, setGlobalSearch] = useState('');
-  const [searchHistory, setSearchHistory] = useState<string[]>(() => dbAdapter.get<string[]>('searchHistory', []));
-  const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() => dbAdapter.get<string[]>('recentlyViewed', ['prod-chair-e9']));
-  const [organizations] = useState<Organization[]>(SEED_ORGANIZATIONS);
-  const [activeOrgId, setActiveOrgIdState] = useState<string>(() =>
-    dbAdapter.get<string>('orgId', SEED_ORGANIZATIONS[0].id)
+  const [searchHistory, setSearchHistory] = useState<string[]>(() =>
+    demo ? dbAdapter.get<string[]>('searchHistory', []) : []
   );
-  const [activeRole, setActiveRoleState] = useState<UserRoleId>(() =>
-    dbAdapter.get<UserRoleId>('role', 'procurement_officer')
+  const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() =>
+    demo ? dbAdapter.get<string[]>('recentlyViewed', ['prod-chair-e9']) : []
+  );
+  const [demoOrganizations] = useState<Organization[]>(() => (demo ? SEED_ORGANIZATIONS : []));
+  const [demoActiveOrgId, setDemoActiveOrgIdState] = useState<string>(() =>
+    demo ? dbAdapter.get<string>('orgId', SEED_ORGANIZATIONS[0].id) : ''
+  );
+  const [demoActiveRole, setDemoActiveRoleState] = useState<UserRoleId>(() =>
+    demo ? dbAdapter.get<UserRoleId>('role', 'procurement_officer') : 'individual_customer'
   );
 
   // Organization-isolated carts map
   const [cartsByOrg, setCartsByOrg] = useState<Record<string, CartItem[]>>(() => {
+    if (!demo) return {};
     const savedMap = dbAdapter.get<Record<string, CartItem[]> | null>('cartsByOrg', null);
     if (savedMap && typeof savedMap === 'object') return savedMap;
     const legacyCart = dbAdapter.get<CartItem[]>('cart', []);
@@ -317,63 +438,83 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [cartOpen, setCartOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>(() => dbAdapter.get<string[]>('favs', ['prod-chair-e9']));
-  const [allOrders, setAllOrders] = useState<ParentOrder[]>(() => dbAdapter.get<ParentOrder[]>('orders', []));
-  const [rfqs, setRfqs] = useState<RfqRequest[]>(() => dbAdapter.get<RfqRequest[]>('rfqs', SEED_RFQS));
-  const [bookings, setBookings] = useState<ServiceBooking[]>(() => dbAdapter.get<ServiceBooking[]>('bookings', []));
-  const [rentalOrders, setRentalOrders] = useState<RentalOrder[]>(() => dbAdapter.get<RentalOrder[]>('rentals', []));
-  const [viewings, setViewings] = useState<ViewingAppointment[]>(() => dbAdapter.get<ViewingAppointment[]>('viewings', []));
-  const [groupBuys, setGroupBuys] = useState<GroupBuyCampaign[]>(() => dbAdapter.get<GroupBuyCampaign[]>('groupBuys', SEED_GROUP_BUYS));
-  const [recurring, setRecurring] = useState<RecurringContract[]>(() => dbAdapter.get<RecurringContract[]>('recurring', SEED_RECURRING));
-  const [assets, setAssets] = useState<AssetItem[]>(() => dbAdapter.get<AssetItem[]>('assets', SEED_ASSETS));
-  const [pricingPolicies, setPricingPolicies] = useState<PricingPolicy[]>(() => dbAdapter.get<PricingPolicy[]>('policies', SEED_PRICING_POLICIES));
-  const [financialYears] = useState<FinancialYearAssumption[]>(SEED_FINANCIAL_YEARS);
-  const [featureFlags, setFeatureFlags] = useState<FeatureFlag[]>(() => dbAdapter.get<FeatureFlag[]>('flags', SEED_FEATURE_FLAGS));
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => dbAdapter.get<AuditLogEntry[]>('audit', SEED_AUDIT_LOGS));
-  const [partnerDraft, setPartnerDraft] = useState<PartnerDraft>(() => dbAdapter.get<PartnerDraft>('partnerDraft', DEFAULT_PARTNER_DRAFT));
+  const [favorites, setFavorites] = useState<string[]>(() =>
+    demo ? dbAdapter.get<string[]>('favs', ['prod-chair-e9']) : []
+  );
+  const [allOrders, setAllOrders] = useState<ParentOrder[]>(() =>
+    demo ? dbAdapter.get<ParentOrder[]>('orders', []) : []
+  );
+  const [rfqs, setRfqs] = useState<RfqRequest[]>(() =>
+    demo ? dbAdapter.get<RfqRequest[]>('rfqs', SEED_RFQS) : []
+  );
+  const [bookings, setBookings] = useState<ServiceBooking[]>(() =>
+    demo ? dbAdapter.get<ServiceBooking[]>('bookings', []) : []
+  );
+  const [rentalOrders, setRentalOrders] = useState<RentalOrder[]>(() =>
+    demo ? dbAdapter.get<RentalOrder[]>('rentals', []) : []
+  );
+  const [viewings, setViewings] = useState<ViewingAppointment[]>(() =>
+    demo ? dbAdapter.get<ViewingAppointment[]>('viewings', []) : []
+  );
+  const [groupBuys, setGroupBuys] = useState<GroupBuyCampaign[]>(() =>
+    demo ? dbAdapter.get<GroupBuyCampaign[]>('groupBuys', SEED_GROUP_BUYS) : []
+  );
+  const [recurring, setRecurring] = useState<RecurringContract[]>(() =>
+    demo ? dbAdapter.get<RecurringContract[]>('recurring', SEED_RECURRING) : []
+  );
+  const [assets, setAssets] = useState<AssetItem[]>(() =>
+    demo ? dbAdapter.get<AssetItem[]>('assets', SEED_ASSETS) : []
+  );
+  const [pricingPolicies, setPricingPolicies] = useState<PricingPolicy[]>(() =>
+    demo ? dbAdapter.get<PricingPolicy[]>('policies', SEED_PRICING_POLICIES) : []
+  );
+  const [financialYears] = useState<FinancialYearAssumption[]>(() => (demo ? SEED_FINANCIAL_YEARS : []));
+  const [featureFlags, setFeatureFlags] = useState<FeatureFlag[]>(() =>
+    demo ? dbAdapter.get<FeatureFlag[]>('flags', SEED_FEATURE_FLAGS) : []
+  );
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() =>
+    demo ? dbAdapter.get<AuditLogEntry[]>('audit', SEED_AUDIT_LOGS) : []
+  );
+  const [partnerDraft, setPartnerDraft] = useState<PartnerDraft>(() =>
+    demo ? dbAdapter.get<PartnerDraft>('partnerDraft', DEFAULT_PARTNER_DRAFT) : EMPTY_PARTNER_DRAFT
+  );
 
   // V3 State
   const [sellerOnboarding, setSellerOnboarding] = useState<SellerOnboardingDraft>(() =>
-    dbAdapter.get<SellerOnboardingDraft>('sellerOnboarding', DEFAULT_SELLER_ONBOARDING)
+    demo ? dbAdapter.get<SellerOnboardingDraft>('sellerOnboarding', DEFAULT_SELLER_ONBOARDING) : EMPTY_SELLER_ONBOARDING
   );
   const [storefrontConfigs, setStorefrontConfigs] = useState<StorefrontConfig[]>(() =>
-    dbAdapter.get<StorefrontConfig[]>('storefrontConfigs', SEED_STOREFRONTS)
+    demo ? dbAdapter.get<StorefrontConfig[]>('storefrontConfigs', SEED_STOREFRONTS) : []
   );
   const [dynamicCatalog, setDynamicCatalog] = useState<DynamicCatalogState>(() =>
-    dbAdapter.get<DynamicCatalogState>('dynamicCatalog', INITIAL_DYNAMIC_CATALOG)
+    demo ? dbAdapter.get<DynamicCatalogState>('dynamicCatalog', INITIAL_DYNAMIC_CATALOG) : EMPTY_DYNAMIC_CATALOG
   );
   const [allProcurementRequests, setAllProcurementRequests] = useState<ProcurementRequest[]>(() =>
-    dbAdapter.get<ProcurementRequest[]>('procurementRequests', SEED_PROCUREMENT_REQUESTS)
+    demo ? dbAdapter.get<ProcurementRequest[]>('procurementRequests', SEED_PROCUREMENT_REQUESTS) : []
   );
   const [allSavedPurchaseLists, setAllSavedPurchaseLists] = useState<SavedPurchaseList[]>(() =>
-    dbAdapter.get<SavedPurchaseList[]>('savedPurchaseLists', SEED_SAVED_PURCHASE_LISTS)
+    demo ? dbAdapter.get<SavedPurchaseList[]>('savedPurchaseLists', SEED_SAVED_PURCHASE_LISTS) : []
   );
   const [allProjectRooms, setAllProjectRooms] = useState<ProjectRoom[]>(() =>
-    dbAdapter.get<ProjectRoom[]>('projectRooms', SEED_PROJECT_ROOMS)
+    demo ? dbAdapter.get<ProjectRoom[]>('projectRooms', SEED_PROJECT_ROOMS) : []
   );
   const [distributionOpps, setDistributionOpps] = useState<DistributionOpportunity[]>(() =>
-    dbAdapter.get<DistributionOpportunity[]>('distributionOpps', SEED_DISTRIBUTION_OPPS)
+    demo ? dbAdapter.get<DistributionOpportunity[]>('distributionOpps', SEED_DISTRIBUTION_OPPS) : []
   );
   const [allAffiliateRecords, setAllAffiliateRecords] = useState<AffiliateRecord[]>(() =>
-    dbAdapter.get<AffiliateRecord[]>('affiliateRecords', SEED_AFFILIATE_RECORDS)
+    demo ? dbAdapter.get<AffiliateRecord[]>('affiliateRecords', SEED_AFFILIATE_RECORDS) : []
   );
   const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>(() =>
-    dbAdapter.get<AdCampaign[]>('adCampaigns', SEED_AD_CAMPAIGNS)
+    demo ? dbAdapter.get<AdCampaign[]>('adCampaigns', SEED_AD_CAMPAIGNS) : []
   );
-  const [buildingNotices] = useState<BuildingNotice[]>(SEED_BUILDING_NOTICES);
+  const [buildingNotices] = useState<BuildingNotice[]>(() => (demo ? SEED_BUILDING_NOTICES : []));
 
-  const [verifyStatusMap, setVerifyStatusMap] = useState<Record<string, 'verified' | 'pending' | 'rejected'>>({
-    'sel-ergo-official': 'verified',
-    'sel-anphat-factory': 'verified',
-    'sel-hanoi-trading': 'pending',
-    'sel-saigon-dist': 'verified',
-    'sel-circular': 'pending',
-  });
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    { id: 'n1', title: 'RFQ-2026-041 đã nhận 3 báo giá kín mới (DEMO)', time: '10 phút trước', read: false },
-    { id: 'n2', title: 'Điều hòa Daikin #2 đến hạn bảo trì ngày 12/01/2027', time: '2 giờ trước', read: false },
-    { id: 'n3', title: 'Mua chung Giấy A4 Quận 1 đạt 74% ngưỡng tối thiểu', time: 'Hôm nay', read: true },
-  ]);
+  const [verifyStatusMap, setVerifyStatusMap] = useState<Record<string, 'verified' | 'pending' | 'rejected'>>(() =>
+    demo ? DEMO_VERIFY_STATUS_MAP : {}
+  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
+    demo ? DEMO_NOTIFICATIONS : []
+  );
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // History API sync
@@ -425,12 +566,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  // Derived orgs & active role strictly from Supabase Auth memberships outside DEMO_MODE
+  const organizations = useMemo<Organization[]>(() => {
+    if (demo) return demoOrganizations;
+    return auth.memberships.map((m) => ({
+      id: m.org_id,
+      name: m.organization?.trading_name || m.organization?.legal_name || m.org_id,
+      taxCode: m.organization?.tax_id || '',
+      city: m.organization?.country_code || '',
+      type: mapOrgType(m.organization?.org_type),
+      branches: [],
+      departments: [],
+      monthlyBudgetVnd: 0,
+      usedBudgetVnd: 0,
+      planId: '',
+    }));
+  }, [demo, demoOrganizations, auth.memberships]);
+
+  const activeOrgId = demo ? demoActiveOrgId : (auth.activeOrgId ?? '');
+  const activeRole: UserRoleId = demo ? demoActiveRole : mapRoleCodeToUiRole(auth.effectiveRoleCode);
+
   const logAudit = useCallback(
     (action: string, target: string, detail: string) => {
+      const actor = demo ? 'Tài khoản Demo BIZBOX' : auth.displayName || auth.user?.email || 'Authenticated User';
       const entry: AuditLogEntry = {
         id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         timestamp: new Date().toISOString(),
-        actor: 'Tài khoản Demo BIZBOX',
+        actor,
         role: activeRole,
         action,
         target,
@@ -438,69 +600,283 @@ export function AppProvider({ children }: { children: ReactNode }) {
       };
       setAuditLogs((prev) => [entry, ...prev].slice(0, 120));
     },
-    [activeRole]
+    [demo, auth.displayName, auth.user?.email, activeRole]
   );
 
-  // Persist to Schema v3 localStorage
+  // Sync UI preferences always; persist business keys ONLY in DEMO_MODE
   useEffect(() => { dbAdapter.set('locale', locale); }, [locale]);
   useEffect(() => { dbAdapter.set('displayCurrency', displayCurrency); }, [displayCurrency]);
   useEffect(() => { dbAdapter.set('countryCode', countryCode); }, [countryCode]);
   useEffect(() => { dbAdapter.set('timeZone', timeZone); }, [timeZone]);
-  useEffect(() => { dbAdapter.set('orgId', activeOrgId); }, [activeOrgId]);
-  useEffect(() => { dbAdapter.set('role', activeRole); }, [activeRole]);
-  useEffect(() => { dbAdapter.set('cartsByOrg', cartsByOrg); }, [cartsByOrg]);
-  useEffect(() => { dbAdapter.set('favs', favorites); }, [favorites]);
-  useEffect(() => { dbAdapter.set('orders', allOrders); }, [allOrders]);
-  useEffect(() => { dbAdapter.set('rfqs', rfqs); }, [rfqs]);
-  useEffect(() => { dbAdapter.set('bookings', bookings); }, [bookings]);
-  useEffect(() => { dbAdapter.set('rentals', rentalOrders); }, [rentalOrders]);
-  useEffect(() => { dbAdapter.set('viewings', viewings); }, [viewings]);
-  useEffect(() => { dbAdapter.set('groupBuys', groupBuys); }, [groupBuys]);
-  useEffect(() => { dbAdapter.set('recurring', recurring); }, [recurring]);
-  useEffect(() => { dbAdapter.set('assets', assets); }, [assets]);
-  useEffect(() => { dbAdapter.set('policies', pricingPolicies); }, [pricingPolicies]);
-  useEffect(() => { dbAdapter.set('flags', featureFlags); }, [featureFlags]);
-  useEffect(() => { dbAdapter.set('audit', auditLogs); }, [auditLogs]);
-  useEffect(() => { dbAdapter.set('partnerDraft', partnerDraft); }, [partnerDraft]);
-  useEffect(() => { dbAdapter.set('sellerOnboarding', sellerOnboarding); }, [sellerOnboarding]);
-  useEffect(() => { dbAdapter.set('storefrontConfigs', storefrontConfigs); }, [storefrontConfigs]);
-  useEffect(() => { dbAdapter.set('dynamicCatalog', dynamicCatalog); }, [dynamicCatalog]);
-  useEffect(() => { dbAdapter.set('procurementRequests', allProcurementRequests); }, [allProcurementRequests]);
-  useEffect(() => { dbAdapter.set('savedPurchaseLists', allSavedPurchaseLists); }, [allSavedPurchaseLists]);
-  useEffect(() => { dbAdapter.set('projectRooms', allProjectRooms); }, [allProjectRooms]);
-  useEffect(() => { dbAdapter.set('distributionOpps', distributionOpps); }, [distributionOpps]);
-  useEffect(() => { dbAdapter.set('affiliateRecords', allAffiliateRecords); }, [allAffiliateRecords]);
-  useEffect(() => { dbAdapter.set('adCampaigns', adCampaigns); }, [adCampaigns]);
-  useEffect(() => { dbAdapter.set('recentlyViewed', recentlyViewed); }, [recentlyViewed]);
-  useEffect(() => { dbAdapter.set('searchHistory', searchHistory); }, [searchHistory]);
+  useEffect(() => { if (demo) dbAdapter.set('orgId', demoActiveOrgId); }, [demo, demoActiveOrgId]);
+  useEffect(() => { if (demo) dbAdapter.set('role', demoActiveRole); }, [demo, demoActiveRole]);
+  useEffect(() => { if (demo) dbAdapter.set('cartsByOrg', cartsByOrg); }, [demo, cartsByOrg]);
+  useEffect(() => { if (demo) dbAdapter.set('favs', favorites); }, [demo, favorites]);
+  useEffect(() => { if (demo) dbAdapter.set('orders', allOrders); }, [demo, allOrders]);
+  useEffect(() => { if (demo) dbAdapter.set('rfqs', rfqs); }, [demo, rfqs]);
+  useEffect(() => { if (demo) dbAdapter.set('bookings', bookings); }, [demo, bookings]);
+  useEffect(() => { if (demo) dbAdapter.set('rentals', rentalOrders); }, [demo, rentalOrders]);
+  useEffect(() => { if (demo) dbAdapter.set('viewings', viewings); }, [demo, viewings]);
+  useEffect(() => { if (demo) dbAdapter.set('groupBuys', groupBuys); }, [demo, groupBuys]);
+  useEffect(() => { if (demo) dbAdapter.set('recurring', recurring); }, [demo, recurring]);
+  useEffect(() => { if (demo) dbAdapter.set('assets', assets); }, [demo, assets]);
+  useEffect(() => { if (demo) dbAdapter.set('policies', pricingPolicies); }, [demo, pricingPolicies]);
+  useEffect(() => { if (demo) dbAdapter.set('flags', featureFlags); }, [demo, featureFlags]);
+  useEffect(() => { if (demo) dbAdapter.set('audit', auditLogs); }, [demo, auditLogs]);
+  useEffect(() => { if (demo) dbAdapter.set('partnerDraft', partnerDraft); }, [demo, partnerDraft]);
+  useEffect(() => { if (demo) dbAdapter.set('sellerOnboarding', sellerOnboarding); }, [demo, sellerOnboarding]);
+  useEffect(() => { if (demo) dbAdapter.set('storefrontConfigs', storefrontConfigs); }, [demo, storefrontConfigs]);
+  useEffect(() => { if (demo) dbAdapter.set('dynamicCatalog', dynamicCatalog); }, [demo, dynamicCatalog]);
+  useEffect(() => { if (demo) dbAdapter.set('procurementRequests', allProcurementRequests); }, [demo, allProcurementRequests]);
+  useEffect(() => { if (demo) dbAdapter.set('savedPurchaseLists', allSavedPurchaseLists); }, [demo, allSavedPurchaseLists]);
+  useEffect(() => { if (demo) dbAdapter.set('projectRooms', allProjectRooms); }, [demo, allProjectRooms]);
+  useEffect(() => { if (demo) dbAdapter.set('distributionOpps', distributionOpps); }, [demo, distributionOpps]);
+  useEffect(() => { if (demo) dbAdapter.set('affiliateRecords', allAffiliateRecords); }, [demo, allAffiliateRecords]);
+  useEffect(() => { if (demo) dbAdapter.set('adCampaigns', adCampaigns); }, [demo, adCampaigns]);
+  useEffect(() => { if (demo) dbAdapter.set('recentlyViewed', recentlyViewed); }, [demo, recentlyViewed]);
+  useEffect(() => { if (demo) dbAdapter.set('searchHistory', searchHistory); }, [demo, searchHistory]);
 
-  const activeOrg = organizations.find((o) => o.id === activeOrgId) ?? organizations[0];
-  const activeRoleLabel = USER_ROLES.find((r) => r.id === activeRole)?.label ?? activeRole;
+  // Clear all in-memory business/org data immediately on logout in CONNECTED_STAGING / PRODUCTION_MODE
+  useEffect(() => {
+    if (demo || auth.loading) return;
+    if (!auth.isAuthenticated) {
+      setCartsByOrg({});
+      setAllOrders([]);
+      setNotifications([]);
+      setAllProcurementRequests([]);
+      setAllSavedPurchaseLists([]);
+      setAllProjectRooms([]);
+      setAllAffiliateRecords([]);
+      setBookings([]);
+      setRentalOrders([]);
+      setViewings([]);
+      setFavorites([]);
+      setRecentlyViewed([]);
+      setSearchHistory([]);
+      setAuditLogs([]);
+      setPartnerDraft(EMPTY_PARTNER_DRAFT);
+      setSellerOnboarding(EMPTY_SELLER_ONBOARDING);
+    }
+  }, [demo, auth.loading, auth.isAuthenticated]);
+
+  // Load real RLS-enforced public catalog from Supabase when outside DEMO_MODE
+  const authToken = auth.getAccessToken();
+  const authIsAuthenticated = auth.isAuthenticated;
+  useEffect(() => {
+    if (demo || !supabaseRepo.isConfigured()) return;
+    let cancelled = false;
+    const loadPublicCatalog = async () => {
+      const [prodRes, svcRes, officeRes] = await Promise.all([
+        supabaseRepo.listApprovedProducts(authToken),
+        supabaseRepo.listApprovedServices(authToken),
+        supabaseRepo.listAvailableOffices(authToken),
+      ]);
+      if (cancelled) return;
+      const mappedProducts = (prodRes.data ?? []).map((p) => ({
+        id: p.id,
+        slug: p.slug || p.id,
+        name: p.title_i18n?.[locale] || p.title_i18n?.vi || p.title_i18n?.en || p.sku,
+        category: p.category_id || 'General',
+        brandId: p.org_id,
+        manufacturerId: p.org_id,
+        unit: 'unit',
+        shortSpec: p.description_i18n?.[locale] || p.description_i18n?.vi || '',
+        imageUrl: Array.isArray(p.image_paths) && p.image_paths[0] ? p.image_paths[0] : undefined,
+        visualTone: 'bg-[#F2F4F7]',
+        tags: [p.channel],
+        status: 'approved' as CatalogApprovalStatus,
+        offers: [
+          {
+            id: `off-${p.id}`,
+            productId: p.id,
+            sellerId: p.supplier_id || p.org_id,
+            channel: (['mall', 'factory', 'trading', 'clearance'].includes(p.channel) ? p.channel : 'mall') as CanonicalProduct['offers'][number]['channel'],
+            sku: p.sku,
+            unitPriceVnd: Number(p.base_price_vnd || 0),
+            tiers: [],
+            moq: Math.max(1, Number(p.moq || 1)),
+            stockQty: 0,
+            fulfillmentParty: '',
+            invoiceIssuer: '',
+            warrantyProvider: '',
+            warrantyMonths: 0,
+            deliveryFeeVnd: 0,
+            estimatedDeliveryDays: '',
+            returnPolicy: '',
+          },
+        ],
+      }));
+      const mappedServices = (svcRes.data ?? []).map((s) => ({
+        id: s.id,
+        name: s.title_i18n?.[locale] || s.title_i18n?.vi || s.title_i18n?.en || s.slug,
+        category: s.category_id || 'Services',
+        providerId: s.org_id,
+        providerName: '',
+        pricingMode: 'quotation_required' as const,
+        basePriceVnd: Number(s.base_price_vnd || 0),
+        unitLabel: '',
+        serviceAreas: Array.isArray(s.service_areas) ? s.service_areas : [],
+        slaNote: '',
+        warrantyNote: '',
+        supportsEmergency: false,
+        capacityPerDay: 0,
+        description: '',
+        status: 'approved' as CatalogApprovalStatus,
+      }));
+      const mappedSpaces = (officeRes.data ?? []).map((o) => ({
+        id: o.id,
+        title: o.title,
+        type: 'Traditional Office' as const,
+        district: '',
+        city: o.city || '',
+        address: '',
+        areaM2: 0,
+        capacityPeople: 0,
+        rentPerM2Vnd: 0,
+        monthlyRentVnd: Number(o.monthly_rent_vnd || 0),
+        managementFeeVnd: 0,
+        depositMonths: 0,
+        utilitiesNote: '',
+        parkingFeeVnd: 0,
+        minLeaseMonths: 0,
+        fitOutCondition: '',
+        availableDate: '',
+        instantBooking: false,
+        amenities: [],
+        listingOwner: o.org_id,
+        contractingParty: o.org_id,
+        brokerAuthorized: false,
+        duplicateCheckStatus: 'Unique' as const,
+        mapX: 50,
+        mapY: 50,
+        status: 'approved' as CatalogApprovalStatus,
+      }));
+      setDynamicCatalog({
+        version: CATALOG_VERSION,
+        updatedAt: new Date().toISOString(),
+        brands: [],
+        manufacturers: [],
+        sellers: [],
+        products: mappedProducts,
+        services: mappedServices,
+        spaces: mappedSpaces,
+        rentals: [],
+      });
+    };
+    void loadPublicCatalog();
+    return () => {
+      cancelled = true;
+    };
+  }, [demo, authToken, locale]);
+
+  // Load authenticated user notifications, org orders & procurement requests via RLS
+  useEffect(() => {
+    if (demo || !authIsAuthenticated || !authToken || !supabaseRepo.isConfigured()) return;
+    let cancelled = false;
+    const loadPrivateData = async () => {
+      const notifRes = await supabaseRepo.listMyNotifications(authToken);
+      if (!cancelled && notifRes.ok && Array.isArray(notifRes.data)) {
+        setNotifications(
+          notifRes.data.map((n) => ({
+            id: n.id,
+            title: n.title,
+            time: n.created_at,
+            read: Boolean(n.read_at),
+          }))
+        );
+      }
+      if (activeOrgId) {
+        const [ordRes, prRes] = await Promise.all([
+          supabaseRepo.listOrgOrders(activeOrgId, authToken),
+          supabaseRepo.listOrgProcurementRequests(activeOrgId, authToken),
+        ]);
+        if (!cancelled && ordRes.ok && Array.isArray(ordRes.data)) {
+          setAllOrders(
+            ordRes.data.map((o) => ({
+              id: o.id,
+              idempotencyKey: o.id,
+              orgId: o.buyer_org_id,
+              createdAt: o.created_at,
+              totalGmvVnd: Number(o.total_vnd || 0),
+              totalDeliveryVnd: 0,
+              totalCommissionVnd: 0,
+              requiresApproval: o.status === 'pending_approval',
+              approvalStatus: o.status === 'pending_approval' ? 'pending' : 'not_required',
+              invoiceCompany: '',
+              invoiceTaxCode: '',
+              note: '',
+              subOrders: [],
+              demoOnly: true,
+            }))
+          );
+        }
+        if (!cancelled && prRes.ok && Array.isArray(prRes.data)) {
+          setAllProcurementRequests(
+            prRes.data.map((r) => ({
+              id: String(r.id || ''),
+              orgId: String(r.org_id || activeOrgId),
+              branchId: String(r.branch_id || ''),
+              department: String(r.department || ''),
+              costCenter: String(r.cost_center || ''),
+              title: String(r.title || ''),
+              totalEstimatedVnd: Number(r.total_estimated_vnd || 0),
+              budgetLimitVnd: Number(r.budget_limit_vnd || 0),
+              itemsSummary: String(r.items_summary || ''),
+              status: String(r.status || 'draft') as ProcurementStatus,
+              emergency: Boolean(r.emergency),
+              createdBy: String(r.created_by || ''),
+              createdAt: String(r.created_at || ''),
+              notes: [],
+              history: [],
+            }))
+          );
+        }
+      }
+    };
+    void loadPrivateData();
+    return () => {
+      cancelled = true;
+    };
+  }, [demo, authIsAuthenticated, authToken, activeOrgId]);
+
+  const activeOrg = useMemo<Organization>(() => {
+    if (organizations.length === 0) return EMPTY_ORGANIZATION;
+    return organizations.find((o) => o.id === activeOrgId) ?? organizations[0];
+  }, [organizations, activeOrgId]);
+
+  const activeRoleLabel = useMemo(() => {
+    if (!demo && !auth.isAuthenticated) return '';
+    return USER_ROLES.find((r) => r.id === activeRole)?.label ?? activeRole;
+  }, [demo, auth.isAuthenticated, activeRole]);
 
   const setActiveOrgId = (id: string) => {
-    setActiveOrgIdState(id);
+    if (!demo) {
+      auth.setActiveOrgId(id || null);
+      return;
+    }
+    setDemoActiveOrgIdState(id);
     const org = organizations.find((o) => o.id === id);
     logAudit('ORG_SWITCH_DEMO', id, `Chuyển tổ chức DEMO sang ${org?.name ?? id} (cô lập giỏ hàng/đơn hàng/PR/dự án phía client)`);
     toast(`Đã chuyển sang tổ chức: ${org?.name ?? id} (dữ liệu đã cô lập theo tổ chức)`, 'info');
   };
 
-  // Org-scoped projections (client-side demo isolation)
-  const cart = useMemo(() => cartsByOrg[activeOrg.id] ?? [], [cartsByOrg, activeOrg.id]);
-  const orders = useMemo(() => allOrders.filter((o) => o.orgId === activeOrg.id), [allOrders, activeOrg.id]);
+  // Org-scoped projections (client-side isolation in DEMO, RLS-backed in production)
+  const cart = useMemo(() => (activeOrg.id ? (cartsByOrg[activeOrg.id] ?? []) : (cartsByOrg.__personal__ ?? [])), [cartsByOrg, activeOrg.id]);
+  const orders = useMemo(() => (activeOrg.id ? allOrders.filter((o) => o.orgId === activeOrg.id) : allOrders), [allOrders, activeOrg.id]);
   const procurementRequests = useMemo(
-    () => allProcurementRequests.filter((p) => p.orgId === activeOrg.id),
+    () => (activeOrg.id ? allProcurementRequests.filter((p) => p.orgId === activeOrg.id) : []),
     [allProcurementRequests, activeOrg.id]
   );
   const savedPurchaseLists = useMemo(
-    () => allSavedPurchaseLists.filter((l) => l.orgId === activeOrg.id),
+    () => (activeOrg.id ? allSavedPurchaseLists.filter((l) => l.orgId === activeOrg.id) : []),
     [allSavedPurchaseLists, activeOrg.id]
   );
   const projectRooms = useMemo(
-    () => allProjectRooms.filter((r) => r.orgId === activeOrg.id),
+    () => (activeOrg.id ? allProjectRooms.filter((r) => r.orgId === activeOrg.id) : []),
     [allProjectRooms, activeOrg.id]
   );
   const affiliateRecords = useMemo(
-    () => allAffiliateRecords.filter((a) => a.orgId === activeOrg.id),
+    () => (activeOrg.id ? allAffiliateRecords.filter((a) => a.orgId === activeOrg.id) : []),
     [allAffiliateRecords, activeOrg.id]
   );
 
@@ -514,9 +890,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       services: dynamicCatalog.services.filter((s) => !s.status || s.status === 'approved'),
       spaces: dynamicCatalog.spaces.filter((s) => !s.status || s.status === 'approved'),
       rentals: dynamicCatalog.rentals.filter((r) => !r.status || r.status === 'approved'),
-      setupTemplates: SEED_SETUP_TEMPLATES,
+      setupTemplates: demo ? SEED_SETUP_TEMPLATES : [],
     }),
-    [dynamicCatalog]
+    [dynamicCatalog, demo]
   );
 
   const setLocale = (loc: Locale) => {
@@ -540,16 +916,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setActiveRole = (role: UserRoleId) => {
-    setActiveRoleState(role);
+    if (!demo) {
+      toast('Không thể tự thay đổi vai trò trong môi trường PRODUCTION / STAGING.', 'warning');
+      return;
+    }
+    setDemoActiveRoleState(role);
     const label = USER_ROLES.find((r) => r.id === role)?.label ?? role;
     logAudit('ROLE_SWITCH_DEMO', role, `Chuyển vai trò trải nghiệm sang ${label}`);
     toast(`Đã chuyển vai trò DEMO: ${label}`, 'info');
   };
 
   const updateCurrentOrgCart = (updater: (prev: CartItem[]) => CartItem[]) => {
+    const key = activeOrg.id || '__personal__';
     setCartsByOrg((prev) => ({
       ...prev,
-      [activeOrg.id]: updater(prev[activeOrg.id] ?? []),
+      [key]: updater(prev[key] ?? []),
     }));
   };
 
@@ -636,9 +1017,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let localSyntheticMode = false;
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const accessToken = auth.getAccessToken();
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
       const res = await fetch('/api/v1/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           idempotencyKey,
           currency: 'VND',
@@ -654,8 +1040,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (typeof data?.requiresApproval === 'boolean') requiresApproval = data.requiresApproval;
       } else {
         const err = await res.json().catch(() => ({}));
-        // Only allow explicit demo-only simulation when a Seller-Studio-created offer doesn't exist in the static server registry
-        if (res.status === 404 && err.code === 'OFFER_NOT_FOUND' && cart.some((c) => c.offerId.startsWith('off-local-'))) {
+        if (demo && res.status === 404 && err.code === 'OFFER_NOT_FOUND' && cart.some((c) => c.offerId.startsWith('off-local-'))) {
           localSyntheticMode = true;
           toast('Chào bán vừa tạo tại không gian nhà cung cấp chưa đồng bộ máy chủ — đã xử lý bằng mô phỏng cục bộ.', 'info');
         } else {
@@ -664,6 +1049,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch {
+      if (!demo) {
+        toast('Không kết nối được máy chủ. Không cho phép tạo đơn hàng cục bộ trong môi trường production.', 'warning');
+        return null;
+      }
       localSyntheticMode = true;
       toast('Không kết nối được máy chủ — đang mô phỏng đơn hàng cục bộ.', 'info');
     }
@@ -1078,6 +1467,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const resetDemoData = () => {
+    if (!demo) {
+      const msg: Record<Locale, string> = {
+        vi: 'Tính năng đặt lại dữ liệu mẫu chỉ khả dụng trong môi trường trình diễn.',
+        en: 'Resetting sample data is only available in preview mode.',
+        zh: '重置示例数据仅在演示环境中可用。',
+        ja: 'サンプルデータのリセットはデモ環境でのみ利用可能です。',
+        ko: '샘플 데이터 초기화는 데모 환경에서만 사용할 수 있습니다.',
+      };
+      toast(msg[locale] || msg.vi, 'warning');
+      return;
+    }
     dbAdapter.resetAllDemoData();
     setCartsByOrg({});
     setAllOrders([]);

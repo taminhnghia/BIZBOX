@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Building2, Lock, LogIn, LogOut, Mail, ShieldCheck, User, UserPlus } from 'lucide-react';
+import { Building2, CheckCircle2, Lock, LogIn, LogOut, Mail, RefreshCw, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import type { Locale } from '../data/types';
 import {
   buildSupabaseGoogleOAuthUrl,
-  fetchServerAuthConfig,
   getLocalClientSupabaseConfig,
-  getStoredSupabaseSession,
-  saveStoredSupabaseSession,
-  supabaseGetCurrentUser,
-  supabasePasswordReset,
-  supabasePasswordSignIn,
-  supabasePasswordSignUp,
-  supabaseSignOut,
-  type ClientAuthConfig,
-  type StoredSupabaseSession,
 } from '../lib/supabaseClient';
 
 export type AuthPortalMode = 'login' | 'register' | 'forgot' | 'callback';
@@ -58,6 +49,14 @@ const COPY: Record<
     modeLabel: string;
     roleGuardNote: string;
     backHome: string;
+    emailVerified: string;
+    emailUnverified: string;
+    resendBtn: string;
+    resendSent: string;
+    newPasswordLabel: string;
+    updatePasswordBtn: string;
+    passwordUpdated: string;
+    prodNote: string;
   }
 > = {
   vi: {
@@ -97,6 +96,14 @@ const COPY: Record<
     modeLabel: 'Chế độ vận hành',
     roleGuardNote: 'Tài khoản mới không bao giờ tự động được cấp quyền quản trị nền tảng.',
     backHome: 'Quay về trang chủ',
+    emailVerified: 'Đã xác minh email',
+    emailUnverified: 'Chưa xác minh email',
+    resendBtn: 'Gửi lại email xác minh',
+    resendSent: 'Đã gửi lại liên kết xác minh tới email của bạn.',
+    newPasswordLabel: 'Mật khẩu mới',
+    updatePasswordBtn: 'Cập nhật mật khẩu',
+    passwordUpdated: 'Đã cập nhật mật khẩu thành công.',
+    prodNote: 'Hệ thống đang vận hành ở chế độ thực tế với xác thực Supabase Auth và chính sách bảo mật RLS.',
   },
   en: {
     eyebrow: 'BIZBOX 360 · Unified Account',
@@ -135,6 +142,14 @@ const COPY: Record<
     modeLabel: 'Runtime mode',
     roleGuardNote: 'New registrations never self-assign platform administrator privileges.',
     backHome: 'Return to homepage',
+    emailVerified: 'Email verified',
+    emailUnverified: 'Email not verified',
+    resendBtn: 'Resend verification email',
+    resendSent: 'Verification email sent.',
+    newPasswordLabel: 'New password',
+    updatePasswordBtn: 'Update password',
+    passwordUpdated: 'Password updated successfully.',
+    prodNote: 'Running in production mode with Supabase Auth and database Row-Level Security.',
   },
   zh: {
     eyebrow: 'BIZBOX 360 · 统一账户',
@@ -173,6 +188,14 @@ const COPY: Record<
     modeLabel: '运行模式',
     roleGuardNote: '新注册账户绝不会自动获得平台管理员权限。',
     backHome: '返回首页',
+    emailVerified: '邮箱已验证',
+    emailUnverified: '邮箱未验证',
+    resendBtn: '重新发送验证邮件',
+    resendSent: '验证邮件已重新发送。',
+    newPasswordLabel: '新密码',
+    updatePasswordBtn: '更新密码',
+    passwordUpdated: '密码已成功更新。',
+    prodNote: '系统当前运行于生产模式，启用 Supabase Auth 与数据库行级安全策略。',
   },
   ja: {
     eyebrow: 'BIZBOX 360 · 統合アカウント',
@@ -211,6 +234,14 @@ const COPY: Record<
     modeLabel: '稼働モード',
     roleGuardNote: '新規登録ではプラットフォーム管理者権限は付与されません。',
     backHome: 'ホームへ戻る',
+    emailVerified: 'メール認証済み',
+    emailUnverified: 'メール未認証',
+    resendBtn: '確認メールを再送信',
+    resendSent: '確認メールを再送信しました。',
+    newPasswordLabel: '新しいパスワード',
+    updatePasswordBtn: 'パスワードを更新',
+    passwordUpdated: 'パスワードを更新しました。',
+    prodNote: 'Supabase Auth と RLS による本番モードで稼働中です。',
   },
   ko: {
     eyebrow: 'BIZBOX 360 · 통합 계정',
@@ -249,28 +280,35 @@ const COPY: Record<
     modeLabel: '실행 모드',
     roleGuardNote: '신규 가입 계정에 플랫폼 관리자 권한이 자동으로 부여되지 않습니다.',
     backHome: '홈으로 돌아가기',
+    emailVerified: '이메일 인증 완료',
+    emailUnverified: '이메일 미인증',
+    resendBtn: '인증 메일 재발송',
+    resendSent: '인증 메일을 다시 보냈습니다.',
+    newPasswordLabel: '새 비밀번호',
+    updatePasswordBtn: '비밀번호 변경',
+    passwordUpdated: '비밀번호가 성공적으로 변경되었습니다.',
+    prodNote: 'Supabase Auth 및 RLS 보안 정책이 적용된 운영 모드입니다.',
   },
 };
 
 export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPortalMode }) {
   const { locale, navigate, toast } = useApp();
+  const auth = useAuth();
   const tx = COPY[locale];
-  const [config, setConfig] = useState<ClientAuthConfig | null>(null);
-  const [session, setSession] = useState<StoredSupabaseSession | null>(() => getStoredSupabaseSession());
   const [accountType, setAccountType] = useState<'individual' | 'business'>('individual');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [taxCode, setTaxCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [isRecoveryCallback, setIsRecoveryCallback] = useState(false);
   const [callbackStatus, setCallbackStatus] = useState<'pending' | 'ok' | 'error'>('pending');
   const [callbackDetail, setCallbackDetail] = useState<string>('');
   const localCfg = getLocalClientSupabaseConfig();
-
-  useEffect(() => {
-    void fetchServerAuthConfig().then(setConfig);
-  }, []);
+  const config = auth.authConfig;
 
   useEffect(() => {
     if (initialMode !== 'callback') return;
@@ -278,6 +316,7 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
     const hashParams = new URLSearchParams(hash);
     const searchParams = new URLSearchParams(window.location.search);
     const errorDesc = hashParams.get('error_description') || searchParams.get('error_description');
+    const cbType = hashParams.get('type') || searchParams.get('type');
     if (errorDesc) {
       setCallbackStatus('error');
       setCallbackDetail(errorDesc);
@@ -285,20 +324,15 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
       return;
     }
     const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token') || undefined;
     const expiresIn = Number(hashParams.get('expires_in') || 3600);
     if (accessToken) {
       window.history.replaceState({}, document.title, window.location.pathname);
-      void supabaseGetCurrentUser(accessToken).then((user) => {
-        if (user.ok) {
-          const next: StoredSupabaseSession = {
-            accessToken,
-            email: user.email,
-            expiresAt: Date.now() + expiresIn * 1000,
-          };
-          saveStoredSupabaseSession(next);
-          setSession(next);
+      if (cbType === 'recovery') setIsRecoveryCallback(true);
+      void auth.completeOAuthCallback(accessToken, refreshToken, expiresIn).then((res) => {
+        if (res.ok) {
           setCallbackStatus('ok');
-          setCallbackDetail(user.email || '');
+          setCallbackDetail(res.email || '');
         } else {
           setCallbackStatus('error');
           setCallbackDetail(tx.callbackError);
@@ -308,33 +342,27 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
     }
     setCallbackStatus('error');
     setCallbackDetail(tx.callbackNote);
-  }, [initialMode, tx.callbackError, tx.callbackNote]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialMode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!config?.supabaseConfigured || !localCfg.configured) {
-      toast(config?.supabaseConfigured && !localCfg.configured ? tx.browserKeysNote : tx.notConfigured, 'info');
+    if (!auth.supabaseConfigured || !localCfg.configured) {
+      toast(auth.supabaseConfigured && !localCfg.configured ? tx.browserKeysNote : tx.notConfigured, 'info');
       return;
     }
     setSubmitting(true);
     try {
       if (initialMode === 'login') {
-        const res = await supabasePasswordSignIn({ email, password });
-        if (!res.ok || !res.accessToken) {
+        const res = await auth.signIn(email, password);
+        if (!res.ok) {
           toast(res.message || tx.notConfigured, 'warning');
         } else {
-          const next: StoredSupabaseSession = {
-            accessToken: res.accessToken,
-            email: email.trim(),
-            expiresAt: Date.now() + 3600 * 1000,
-          };
-          saveStoredSupabaseSession(next);
-          setSession(next);
           toast(tx.signedIn, 'success');
-          navigate('/command-center');
+          navigate('/account');
         }
       } else if (initialMode === 'register') {
-        const res = await supabasePasswordSignUp({
+        const res = await auth.signUp({
           email,
           password,
           fullName,
@@ -346,7 +374,7 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
         if (!res.ok) toast(res.message || tx.notConfigured, 'warning');
         else toast(tx.signUpSent, 'success');
       } else if (initialMode === 'forgot') {
-        const res = await supabasePasswordReset(email);
+        const res = await auth.resetPassword(email);
         if (!res.ok) toast(res.message || tx.notConfigured, 'warning');
         else toast(tx.resetSent, 'success');
       }
@@ -355,10 +383,39 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
     }
   };
 
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) return;
+    setSubmitting(true);
+    try {
+      const res = await auth.updatePassword(newPassword);
+      if (!res.ok) toast(res.message || tx.callbackError, 'warning');
+      else {
+        toast(tx.passwordUpdated, 'success');
+        setNewPassword('');
+        setIsRecoveryCallback(false);
+        navigate('/account');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResending(true);
+    try {
+      const res = await auth.resendVerification();
+      if (!res.ok) toast(res.message || tx.notConfigured, 'warning');
+      else toast(tx.resendSent, 'success');
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleSignOut = async () => {
-    await supabaseSignOut(session?.accessToken);
-    setSession(null);
+    await auth.signOut();
     toast(tx.signedOut, 'info');
+    navigate('/');
   };
 
   const handleGoogle = () => {
@@ -393,24 +450,41 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
           )}
         </div>
 
-        {session && (
-          <div className="p-3 bg-[#ECFDF3] border border-[#ABEFC6] rounded-lg text-xs text-[#067647] flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="font-semibold">{tx.activeSession}</p>
-              {session.email && <p className="truncate">{session.email}</p>}
+        {auth.isAuthenticated && (
+          <div className="p-3 bg-[#ECFDF3] border border-[#ABEFC6] rounded-lg text-xs text-[#067647] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold">{tx.activeSession}</p>
+                <p className="truncate">{auth.displayName || auth.user?.email}</p>
+                <p className="inline-flex items-center gap-1 text-[11px] mt-0.5">
+                  <CheckCircle2 className="w-3 h-3" />
+                  {auth.isEmailVerified ? tx.emailVerified : tx.emailUnverified}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="h-8 px-3 bg-white border border-[#067647]/30 rounded text-xs font-medium text-[#067647] inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                {tx.signOutBtn}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="h-8 px-3 bg-white border border-[#067647]/30 rounded text-xs font-medium text-[#067647] inline-flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              {tx.signOutBtn}
-            </button>
+            {!auth.isEmailVerified && (
+              <button
+                type="button"
+                disabled={resending}
+                onClick={() => void handleResendVerification()}
+                className="h-7 px-2.5 bg-white border border-[#067647]/40 rounded text-[11px] font-medium text-[#067647] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className="w-3 h-3" />
+                {tx.resendBtn}
+              </button>
+            )}
           </div>
         )}
 
-        {!config?.supabaseConfigured ? (
+        {!auth.supabaseConfigured ? (
           <div className="p-3 bg-[#FFF4E5] border border-[#FEDF89] rounded-lg text-xs text-[#B54708] flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{tx.notConfigured}</span>
@@ -428,13 +502,38 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
               {callbackStatus === 'ok' ? tx.callbackOk : callbackStatus === 'error' ? tx.callbackError : tx.callbackNote}
             </p>
             {callbackDetail && <p className="text-[11px] text-[#667085]">{callbackDetail}</p>}
-            <button
-              type="button"
-              onClick={() => navigate(callbackStatus === 'ok' ? '/command-center' : '/')}
-              className="h-10 px-5 bg-[#155EEF] text-white font-semibold rounded-md cursor-pointer"
-            >
-              {tx.backHome}
-            </button>
+            {callbackStatus === 'ok' && isRecoveryCallback ? (
+              <form onSubmit={handleUpdatePassword} className="space-y-3 text-left pt-2">
+                <label className="block space-y-1">
+                  <span className="font-medium text-[#344054] inline-flex items-center gap-1">
+                    <Lock className="w-3.5 h-3.5" /> {tx.newPasswordLabel}
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full h-10 px-3 border border-[#D0D5DD] rounded-md"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full h-10 bg-[#155EEF] text-white font-semibold rounded-md cursor-pointer disabled:opacity-60"
+                >
+                  {tx.updatePasswordBtn}
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate(callbackStatus === 'ok' ? '/account' : '/')}
+                className="h-10 px-5 bg-[#155EEF] text-white font-semibold rounded-md cursor-pointer"
+              >
+                {tx.backHome}
+              </button>
+            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
@@ -569,7 +668,7 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
         </div>
 
         <div className="space-y-1.5 text-[11px] text-[#667085] bg-[#F5F7FA] border border-[#E4E7EC] rounded-lg p-3">
-          <p>{tx.demoNote}</p>
+          <p>{auth.mode === 'PRODUCTION_MODE' ? tx.prodNote : tx.demoNote}</p>
           <p>{tx.roleGuardNote}</p>
           <p>{tx.mfaNote}</p>
         </div>

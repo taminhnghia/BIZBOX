@@ -66,6 +66,7 @@ import {
 } from '../lib/bizbox360Engine';
 import { validateSnapshotEnvelope } from '../lib/dataFoundation';
 import { slugify } from '../lib/router';
+import { isDemoMode } from '../lib/runtimeMode';
 
 export const BIZBOX_360_STORAGE_KEY = 'bizbox_v9_360_state';
 export const BIZBOX_360_SCHEMA_VERSION = 10;
@@ -93,7 +94,41 @@ interface Bizbox360State {
   storageWarning: string | null;
 }
 
+const EMPTY_FUND_POLICY: FundPolicyVersion = {
+  version: 'v0',
+  effectiveDate: '',
+  approvedBy: '',
+  rates: { F01: 0, F02: 0, F03: 0, F04: 0, F05: 0, F06: 0, F07: 0, F08: 0 },
+  notes: '',
+};
+
+function buildEmptyState(): Bizbox360State {
+  return {
+    schemaVersion: BIZBOX_360_SCHEMA_VERSION,
+    trustRecords: [],
+    trustAppeals: [],
+    rewardsLedger: [],
+    rewardCatalog: [],
+    achievements: [],
+    fundCategories: [],
+    fundPolicy: EMPTY_FUND_POLICY,
+    revenueAllocations: [],
+    fundProposals: [],
+    supportPrograms: [],
+    events: [],
+    eventRegistrations: [],
+    campaigns: [],
+    volunteerShifts: [],
+    contributions: [],
+    awards: [],
+    interlinks: [],
+    auditEvents: [],
+    storageWarning: null,
+  };
+}
+
 function buildInitialState(): Bizbox360State {
+  if (!isDemoMode()) return buildEmptyState();
   return {
     schemaVersion: BIZBOX_360_SCHEMA_VERSION,
     trustRecords: SEED_TRUST_RECORDS,
@@ -130,6 +165,7 @@ function buildInitialState(): Bizbox360State {
 }
 
 function loadMigratedState(): Bizbox360State {
+  if (!isDemoMode()) return buildEmptyState();
   if (typeof window === 'undefined') return buildInitialState();
   try {
     const raw = window.localStorage.getItem(BIZBOX_360_STORAGE_KEY);
@@ -211,6 +247,7 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Bizbox360State>(() => loadMigratedState());
 
   useEffect(() => {
+    if (!isDemoMode()) return;
     try {
       const { storageWarning: _ignore, ...persistable } = state;
       window.localStorage.setItem(BIZBOX_360_STORAGE_KEY, JSON.stringify(persistable));
@@ -877,6 +914,7 @@ export function Bizbox360Provider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetBizbox360Demo = useCallback(() => {
+    if (!isDemoMode()) return;
     setState(buildInitialState());
     try {
       window.localStorage.removeItem(BIZBOX_360_STORAGE_KEY);

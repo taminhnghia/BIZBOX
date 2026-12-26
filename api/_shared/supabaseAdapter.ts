@@ -168,6 +168,7 @@ export interface VerifiedSupabaseUser {
   email: string | null;
   emailConfirmedAt: string | null;
   provider: string;
+  appRole?: string | null;
 }
 
 export const V14_AUTH_SQL_BLUEPRINTS = {
@@ -214,9 +215,16 @@ export async function verifySupabaseAccessToken(
       id?: string;
       email?: string | null;
       email_confirmed_at?: string | null;
-      app_metadata?: { provider?: string };
+      app_metadata?: { provider?: string; bizbox_role?: string; role?: string };
     };
     if (!raw.id) return { ok: false, status: 401, error: 'TOKEN_USER_ID_MISSING' };
+    const candidateRole =
+      (typeof raw.app_metadata?.bizbox_role === 'string' && raw.app_metadata.bizbox_role.trim()) ||
+      (typeof raw.app_metadata?.role === 'string' &&
+      raw.app_metadata.role !== 'authenticated' &&
+      raw.app_metadata.role !== 'anon'
+        ? raw.app_metadata.role.trim()
+        : null);
     return {
       ok: true,
       status: 200,
@@ -225,6 +233,7 @@ export async function verifySupabaseAccessToken(
         email: raw.email ?? null,
         emailConfirmedAt: raw.email_confirmed_at ?? null,
         provider: raw.app_metadata?.provider || 'email',
+        appRole: candidateRole,
       },
     };
   } catch {

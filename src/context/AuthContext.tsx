@@ -1,0 +1,540 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  getEffectiveRuntimeMode,
+  isDemoMode,
+  type ClientRuntimeMode,
+} from '../lib/runtimeMode';
+import { dbAdapter } from '../lib/db/adapter';
+import {
+  fetchServerAuthConfig,
+  getLocalClientSupabaseConfig,
+  getStoredSupabaseSession,
+  saveStoredSupabaseSession,
+  supabaseEnsureUserProfile,
+  supabaseFetchActiveMemberships,
+  supabaseGetCurrentUser,
+  supabasePasswordReset,
+  supabasePasswordSignIn,
+  supabasePasswordSignUp,
+  supabaseRefreshSession,
+  supabaseResendVerificationEmail,
+  supabaseRestUpdate,
+  supabaseSignOut,
+  supabaseUpdatePassword,
+  type ClientAuthConfig,
+  type StoredSupabaseSession,
+  type SupabaseAuthUser,
+  type V14ActiveMembership,
+  type V14UserProfile,
+} from '../lib/supabaseClient';
+
+export type WorkspaceKey =
+  | 'account'
+  | 'orders'
+  | 'bookings'
+  | 'messages'
+  | 'buyer'
+  | 'seller'
+  | 'company_studio'
+  | 'command_center'
+  | 'inbox'
+  | 'crm'
+  | 'ads'
+  | 'affiliate'
+  | 'admin'
+  | 'admin_data'
+  | 'governance'
+  | 'readiness'
+  | 'integrations'
+  | 'revenue_fund';
+
+const LOGOUT_SYNC_KEY = 'bizbox_v20_auth_logout_ts';
+const ACTIVE_ORG_SESSION_KEY = 'bizbox_active_org_id_v20';
+
+const PLATFORM_ADMIN_ROLES = new Set(['platform_admin', 'super_admin']);
+const FINANCE_ADMIN_ROLES = new Set(['finance_admin', 'platform_admin', 'super_admin']);
+const DATA_ADMIN_ROLES = new Set(['data_steward', 'moderator', 'platform_admin', 'super_admin']);
+const ORG_ADMIN_ROLES = new Set(['business_owner', 'org_admin', 'platform_admin', 'super_admin']);
+const SELLER_ROLES = new Set([
+  'supplier',
+  'manufacturer',
+  'distributor',
+  'service_provider',
+  'property_owner',
+  'broker',
+  'business_owner',
+  'org_admin',
+  'platform_admin',
+  'super_admin',
+]);
+const BUYER_ROLES = new Set([
+  'business_buyer',
+  'procurement_employee',
+  'business_owner',
+  'org_admin',
+  'platform_admin',
+  'super_admin',
+]);
+
+export interface AuthContextValue {
+  loading: boolean;
+  mode: ClientRuntimeMode;
+  authConfig: ClientAuthConfig | null;
+  supabaseConfigured: boolean;
+  isAuthenticated: boolean;
+  isEmailVerified: boolean;
+  session: StoredSupabaseSession | null;
+  user: SupabaseAuthUser | null;
+  profile: V14UserProfile | null;
+  memberships: V14ActiveMembership[];
+  activeOrgId: string | null;
+  activeMembership: V14ActiveMembership | null;
+  /** Strictly server-verified role code from active membership or app_metadata. Never auto-assigns admin/owner. */
+  effectiveRoleCode: string;
+  displayName: string;
+  isPlatformAdmin: boolean;
+  isOrgAdmin: boolean;
+  setActiveOrgId: (orgId: string | null) => void;
+  canAccessWorkspace: (workspace: WorkspaceKey) => boolean;
+  signIn: (email: string, password: string) => Promise<{ ok: boolean; message?: string; errorCode?: string }>;
+  signUp: (input: {
+    email: string;
+    password: string;
+    fullName: string;
+    locale: string;
+    accountType?: 'individual' | 'business';
+    organizationName?: string;
+    taxCode?: string;
+  }) => Promise<{ ok: boolean; message?: string; errorCode?: string; needsEmailVerification?: boolean }>;
+  signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<{ ok: boolean; message?: string }>;
+  updatePassword: (newPassword: string) => Promise<{ ok: boolean; message?: string }>;
+  resendVerification: (email?: string) => Promise<{ ok: boolean; message?: string }>;
+  updateProfile: (patch: { full_name?: string; phone?: string; preferred_locale?: string; country_code?: string; time_zone?: string }) => Promise<{ ok: boolean; message?: string }>;
+  completeOAuthCallback: (accessToken: string, refreshToken?: string, expiresIn?: number) => Promise<{ ok: boolean; email?: string; error?: string }>;
+  refreshAuthState: () => Promise<void>;
+  getAccessToken: () => string | null;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function extractAppMetadataRole(user: SupabaseAuthUser | null): string | null {
+  if (!user) return null;
+  const bizboxRole = user.appMetadata?.bizbox_role;
+  if (typeof bizboxRole === 'string' && bizboxRole.trim()) return bizboxRole.trim();
+  const appRole = user.appMetadata?.role;
+  if (typeof appRole === 'string' && appRole.trim() && appRole !== 'authenticated' && appRole !== 'anon') {
+    return appRole.trim();
+  }
+  return null;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [loading, setLoading] = useState(true);
+  const [authConfig, setAuthConfig] = useState<ClientAuthConfig | null>(null);
+  const [mode, setMode] = useState<ClientRuntimeMode>(() => getEffectiveRuntimeMode());
+  const [session, setSession] = useState<StoredSupabaseSession | null>(null);
+  const [user, setUser] = useState<SupabaseAuthUser | null>(null);
+  const [profile, setProfile] = useState<V14UserProfile | null>(null);
+  const [memberships, setMemberships] = useState<V14ActiveMembership[]>([]);
+  const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
+
+  const localCfg = getLocalClientSupabaseConfig();
+
+  const clearLocalAuthState = useCallback(() => {
+    saveStoredSupabaseSession(null);
+    setSession(null);
+    setUser(null);
+    setProfile(null);
+    setMemberships([]);
+    setActiveOrgIdState(null);
+    if (!isDemoMode()) {
+      dbAdapter.clearBusinessLocalCache();
+    }
+    try {
+      window.sessionStorage.removeItem(ACTIVE_ORG_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const hydrateAuthenticatedUser = useCallback(
+    async (activeSession: StoredSupabaseSession, knownUser?: SupabaseAuthUser) => {
+      let verifiedUser = knownUser;
+      if (!verifiedUser) {
+        const res = await supabaseGetCurrentUser(activeSession.accessToken);
+        if (!res.ok || !res.user) {
+          if (activeSession.refreshToken) {
+            const refreshed = await supabaseRefreshSession(activeSession.refreshToken);
+            if (refreshed.ok && refreshed.session && refreshed.user) {
+              saveStoredSupabaseSession(refreshed.session);
+              setSession(refreshed.session);
+              verifiedUser = refreshed.user;
+              activeSession = refreshed.session;
+            } else {
+              clearLocalAuthState();
+              return false;
+            }
+          } else {
+            clearLocalAuthState();
+            return false;
+          }
+        } else {
+          verifiedUser = res.user;
+        }
+      }
+
+      const normalizedSession: StoredSupabaseSession = {
+        ...activeSession,
+        userId: verifiedUser.id,
+        email: verifiedUser.email ?? activeSession.email,
+        emailConfirmedAt: verifiedUser.emailConfirmedAt,
+      };
+      saveStoredSupabaseSession(normalizedSession);
+      setSession(normalizedSession);
+      setUser(verifiedUser);
+
+      // Load real profile & active memberships via RLS-enforced PostgREST
+      const [profileRes, activeMems] = await Promise.all([
+        supabaseEnsureUserProfile(verifiedUser, normalizedSession.accessToken),
+        supabaseFetchActiveMemberships(verifiedUser.id, normalizedSession.accessToken),
+      ]);
+
+      setProfile(profileRes.ok ? profileRes.data : null);
+      setMemberships(activeMems);
+
+      let storedOrg: string | null = null;
+      try {
+        storedOrg = window.sessionStorage.getItem(ACTIVE_ORG_SESSION_KEY);
+      } catch {
+        storedOrg = null;
+      }
+      if (storedOrg && activeMems.some((m) => m.org_id === storedOrg)) {
+        setActiveOrgIdState(storedOrg);
+      } else if (activeMems.length > 0) {
+        const firstOrg = activeMems[0].org_id;
+        setActiveOrgIdState(firstOrg);
+        try {
+          window.sessionStorage.setItem(ACTIVE_ORG_SESSION_KEY, firstOrg);
+        } catch {
+          // ignore
+        }
+      } else {
+        setActiveOrgIdState(null);
+      }
+      return true;
+    },
+    [clearLocalAuthState]
+  );
+
+  // Initial boot: fetch server auth config (locks runtime mode fail-closed) + restore real session if valid
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      const cfg = await fetchServerAuthConfig();
+      if (cancelled) return;
+      setAuthConfig(cfg);
+      setMode(cfg.mode);
+
+      const stored = getStoredSupabaseSession();
+      if (stored?.accessToken) {
+        const isExpired = stored.expiresAt && stored.expiresAt <= Date.now() + 15_000;
+        if (isExpired && stored.refreshToken) {
+          const refreshed = await supabaseRefreshSession(stored.refreshToken);
+          if (!cancelled && refreshed.ok && refreshed.session) {
+            await hydrateAuthenticatedUser(refreshed.session, refreshed.user);
+          } else if (!cancelled) {
+            clearLocalAuthState();
+          }
+        } else if (!isExpired) {
+          await hydrateAuthenticatedUser(stored);
+        } else {
+          clearLocalAuthState();
+        }
+      }
+      if (!cancelled) setLoading(false);
+    };
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [clearLocalAuthState, hydrateAuthenticatedUser]);
+
+  // Cross-tab logout sync
+  useEffect(() => {
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === LOGOUT_SYNC_KEY) {
+        clearLocalAuthState();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [clearLocalAuthState]);
+
+  const setActiveOrgId = useCallback(
+    (orgId: string | null) => {
+      if (!orgId) {
+        setActiveOrgIdState(null);
+        try {
+          window.sessionStorage.removeItem(ACTIVE_ORG_SESSION_KEY);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      // Strictly only permit switching to an org where the user holds an ACTIVE membership!
+      const valid = memberships.some((m) => m.org_id === orgId && m.status === 'active');
+      if (!valid) return;
+      setActiveOrgIdState(orgId);
+      try {
+        window.sessionStorage.setItem(ACTIVE_ORG_SESSION_KEY, orgId);
+      } catch {
+        // ignore
+      }
+    },
+    [memberships]
+  );
+
+  const activeMembership = useMemo(
+    () => memberships.find((m) => m.org_id === activeOrgId && m.status === 'active') ?? null,
+    [memberships, activeOrgId]
+  );
+
+  const appMetadataRole = useMemo(() => extractAppMetadataRole(user), [user]);
+
+  const effectiveRoleCode = useMemo(() => {
+    if (!user) return 'public_visitor';
+    if (appMetadataRole && PLATFORM_ADMIN_ROLES.has(appMetadataRole)) return appMetadataRole;
+    if (activeMembership?.role_code) return activeMembership.role_code;
+    if (appMetadataRole) return appMetadataRole;
+    // Never auto-assign business_owner / org_admin / platform_admin!
+    return 'individual_user';
+  }, [user, appMetadataRole, activeMembership]);
+
+  const isPlatformAdmin = useMemo(
+    () =>
+      Boolean(
+        user &&
+          ((appMetadataRole && PLATFORM_ADMIN_ROLES.has(appMetadataRole)) ||
+            memberships.some((m) => m.status === 'active' && PLATFORM_ADMIN_ROLES.has(m.role_code)))
+      ),
+    [user, appMetadataRole, memberships]
+  );
+
+  const isOrgAdmin = useMemo(
+    () => Boolean(user && (isPlatformAdmin || (activeMembership && ORG_ADMIN_ROLES.has(activeMembership.role_code)))),
+    [user, isPlatformAdmin, activeMembership]
+  );
+
+  const canAccessWorkspace = useCallback(
+    (workspace: WorkspaceKey): boolean => {
+      if (!user) return false;
+      if (isPlatformAdmin) return true;
+      const role = activeMembership?.role_code ?? effectiveRoleCode;
+      switch (workspace) {
+        case 'account':
+        case 'orders':
+        case 'bookings':
+        case 'messages':
+        case 'inbox':
+          return true;
+        case 'buyer':
+        case 'command_center':
+        case 'crm':
+        case 'affiliate':
+          return memberships.length > 0 && (BUYER_ROLES.has(role) || SELLER_ROLES.has(role));
+        case 'seller':
+        case 'company_studio':
+        case 'ads':
+          return memberships.length > 0 && SELLER_ROLES.has(role);
+        case 'integrations':
+          return ORG_ADMIN_ROLES.has(role);
+        case 'revenue_fund':
+          return FINANCE_ADMIN_ROLES.has(role);
+        case 'admin_data':
+          return DATA_ADMIN_ROLES.has(role);
+        case 'admin':
+        case 'governance':
+        case 'readiness':
+          return false;
+        default:
+          return false;
+      }
+    },
+    [user, isPlatformAdmin, activeMembership, effectiveRoleCode, memberships.length]
+  );
+
+  const displayName = useMemo(() => {
+    if (!user) return '';
+    if (profile?.full_name?.trim()) return profile.full_name.trim();
+    const metaName = typeof user.userMetadata?.full_name === 'string' ? user.userMetadata.full_name.trim() : '';
+    if (metaName) return metaName;
+    return user.email || '';
+  }, [user, profile]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const res = await supabasePasswordSignIn({ email, password });
+      if (!res.ok || !res.session) {
+        return { ok: false, errorCode: res.errorCode, message: res.message };
+      }
+      await hydrateAuthenticatedUser(res.session, res.user);
+      return { ok: true };
+    },
+    [hydrateAuthenticatedUser]
+  );
+
+  const signUp = useCallback(
+    async (input: {
+      email: string;
+      password: string;
+      fullName: string;
+      locale: string;
+      accountType?: 'individual' | 'business';
+      organizationName?: string;
+      taxCode?: string;
+    }) => {
+      const res = await supabasePasswordSignUp({
+        ...input,
+        redirectTo: `${window.location.origin}/auth/callback`,
+      });
+      if (!res.ok) {
+        return { ok: false, errorCode: res.errorCode, message: res.message };
+      }
+      if (res.session) {
+        await hydrateAuthenticatedUser(res.session);
+      }
+      return { ok: true, needsEmailVerification: res.needsEmailVerification };
+    },
+    [hydrateAuthenticatedUser]
+  );
+
+  const signOut = useCallback(async () => {
+    const token = session?.accessToken;
+    clearLocalAuthState();
+    try {
+      window.localStorage.setItem(LOGOUT_SYNC_KEY, String(Date.now()));
+    } catch {
+      // ignore
+    }
+    await supabaseSignOut(token);
+  }, [session?.accessToken, clearLocalAuthState]);
+
+  const resetPassword = useCallback(async (email: string) => {
+    return supabasePasswordReset(email, `${window.location.origin}/auth/callback`);
+  }, []);
+
+  const updatePassword = useCallback(
+    async (newPassword: string) => {
+      if (!session?.accessToken) return { ok: false, message: 'Authentication required.' };
+      return supabaseUpdatePassword(newPassword, session.accessToken);
+    },
+    [session?.accessToken]
+  );
+
+  const resendVerification = useCallback(
+    async (email?: string) => {
+      const targetEmail = (email || user?.email || '').trim();
+      if (!targetEmail) return { ok: false, message: 'Email address is required.' };
+      return supabaseResendVerificationEmail(targetEmail, `${window.location.origin}/auth/callback`);
+    },
+    [user?.email]
+  );
+
+  const updateProfile = useCallback(
+    async (patch: {
+      full_name?: string;
+      phone?: string;
+      preferred_locale?: string;
+      country_code?: string;
+      time_zone?: string;
+    }) => {
+      if (!user || !session?.accessToken) return { ok: false, message: 'Authentication required.' };
+      const res = await supabaseRestUpdate<V14UserProfile>(
+        'v14_user_profiles',
+        `id=eq.${encodeURIComponent(user.id)}`,
+        patch,
+        session.accessToken
+      );
+      if (!res.ok) return { ok: false, message: res.error || 'Failed to update profile.' };
+      if (res.data) setProfile(res.data);
+      return { ok: true };
+    },
+    [user, session?.accessToken]
+  );
+
+  const completeOAuthCallback = useCallback(
+    async (accessToken: string, refreshToken?: string, expiresIn = 3600) => {
+      const next: StoredSupabaseSession = {
+        accessToken,
+        refreshToken,
+        expiresAt: Date.now() + expiresIn * 1000,
+      };
+      const verified = await supabaseGetCurrentUser(accessToken);
+      if (!verified.ok || !verified.user) {
+        return { ok: false, error: 'INVALID_CALLBACK_TOKEN' };
+      }
+      await hydrateAuthenticatedUser(next, verified.user);
+      return { ok: true, email: verified.user.email ?? undefined };
+    },
+    [hydrateAuthenticatedUser]
+  );
+
+  const refreshAuthState = useCallback(async () => {
+    const stored = getStoredSupabaseSession();
+    if (!stored?.accessToken) {
+      clearLocalAuthState();
+      return;
+    }
+    await hydrateAuthenticatedUser(stored);
+  }, [clearLocalAuthState, hydrateAuthenticatedUser]);
+
+  const getAccessToken = useCallback(() => session?.accessToken ?? null, [session?.accessToken]);
+
+  const value: AuthContextValue = {
+    loading,
+    mode,
+    authConfig,
+    supabaseConfigured: Boolean(authConfig?.supabaseConfigured || localCfg.configured),
+    isAuthenticated: Boolean(user && session?.accessToken),
+    isEmailVerified: Boolean(user?.emailConfirmedAt),
+    session,
+    user,
+    profile,
+    memberships,
+    activeOrgId,
+    activeMembership,
+    effectiveRoleCode,
+    displayName,
+    isPlatformAdmin,
+    isOrgAdmin,
+    setActiveOrgId,
+    canAccessWorkspace,
+    signIn,
+    signUp,
+    signOut,
+    resetPassword,
+    updatePassword,
+    resendVerification,
+    updateProfile,
+    completeOAuthCallback,
+    refreshAuthState,
+    getAccessToken,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}

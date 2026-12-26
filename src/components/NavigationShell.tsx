@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Camera,
@@ -7,6 +7,7 @@ import {
   Heart,
   Home,
   LayoutGrid,
+  LogOut,
   MapPin,
   Menu,
   Mic,
@@ -19,6 +20,8 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth, type WorkspaceKey } from '../context/AuthContext';
+import { isDemoMode } from '../lib/runtimeMode';
 import { LOCALE_OPTIONS } from '../lib/i18n';
 import { USER_ROLES } from '../data/seed';
 import { PRODUCT_CATEGORIES_V4 } from '../data/catalogV4';
@@ -31,7 +34,6 @@ import { BRAND_ASSETS } from '../lib/brandAssets';
 import { NAV_SHELL_COPY } from '../lib/navI18n';
 import { getRoleGroupLabel, getRoleLabel } from '../lib/statusLabels';
 import { getLocalizedCityHubLabel, getLocalizedProductCategoryName } from '../lib/demoDataI18n';
-import { fetchServerAuthConfig, type ClientAuthConfig } from '../lib/supabaseClient';
 import type { NavSection } from '../data/types';
 
 export function AppHeader() {
@@ -63,6 +65,10 @@ export function AppHeader() {
     toast,
   } = useApp();
 
+  const auth = useAuth();
+  const demo = isDemoMode();
+  const isSignedIn = auth.isAuthenticated;
+
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -75,26 +81,95 @@ export function AppHeader() {
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageMetaInfo, setImageMetaInfo] = useState<string | null>(null);
   const [imageMatches, setImageMatches] = useState<{ title: string; subtitle: string; path: string }[]>([]);
-  const [authConfig, setAuthConfig] = useState<ClientAuthConfig | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    void fetchServerAuthConfig().then(setAuthConfig);
-  }, []);
-
-  const canSwitchDemoRole = authConfig ? authConfig.demoRoleSwitchAllowed && authConfig.mode === 'DEMO_MODE' : false;
+  const canSwitchDemoRole = demo && Boolean(auth.authConfig?.demoRoleSwitchAllowed && auth.mode === 'DEMO_MODE');
   const authCopy =
     locale === 'en'
-      ? { signIn: 'Sign in', register: 'Register', roleLocked: 'Demo role switching is disabled in connected environments.' }
+      ? {
+          signIn: 'Sign in',
+          register: 'Register',
+          signOut: 'Sign out',
+          signedOutToast: 'Signed out successfully.',
+          personalAccount: 'Personal account',
+          noNotifications: 'No notifications yet.',
+          roleLocked: 'Role is managed by your verified membership.',
+          stagingBar: 'CONNECTED_STAGING · Live database connection active (live payments locked)',
+          prodBar: 'BIZBOX 360 · Verified B2B Business Ecosystem',
+        }
       : locale === 'zh'
-      ? { signIn: '登录', register: '注册', roleLocked: '连接环境中已禁用演示角色切换。' }
+      ? {
+          signIn: '登录',
+          register: '注册',
+          signOut: '退出登录',
+          signedOutToast: '已退出当前会话。',
+          personalAccount: '个人账户',
+          noNotifications: '暂无通知。',
+          roleLocked: '角色由已验证的企业成员身份决定。',
+          stagingBar: 'CONNECTED_STAGING · 已连接真实数据库（实盘支付已锁定）',
+          prodBar: 'BIZBOX 360 · 国际企业商业生态平台',
+        }
       : locale === 'ja'
-      ? { signIn: 'ログイン', register: '新規登録', roleLocked: '接続環境ではデモ役割切替は無効です。' }
+      ? {
+          signIn: 'ログイン',
+          register: '新規登録',
+          signOut: 'ログアウト',
+          signedOutToast: 'ログアウトしました。',
+          personalAccount: '個人アカウント',
+          noNotifications: '通知はありません。',
+          roleLocked: '役割は認証済み組織メンバーシップで管理されます。',
+          stagingBar: 'CONNECTED_STAGING · 実データベース接続中（実決済ロック中）',
+          prodBar: 'BIZBOX 360 · 法人ビジネスエコシステム',
+        }
       : locale === 'ko'
-      ? { signIn: '로그인', register: '회원가입', roleLocked: '연결 환경에서는 체험 역할 전환이 비활성화됩니다.' }
-      : { signIn: 'Đăng nhập', register: 'Đăng ký', roleLocked: 'Đã tắt chuyển vai trò mẫu trong môi trường kết nối thật.' };
+      ? {
+          signIn: '로그인',
+          register: '회원가입',
+          signOut: '로그아웃',
+          signedOutToast: '로그아웃되었습니다.',
+          personalAccount: '개인 계정',
+          noNotifications: '알림이 없습니다.',
+          roleLocked: '역할은 인증된 조직 멤버십으로 관리됩니다.',
+          stagingBar: 'CONNECTED_STAGING · 실제 데이터베이스 연결됨 (실결제 잠금)',
+          prodBar: 'BIZBOX 360 · B2B 비즈니스 생태계',
+        }
+      : {
+          signIn: 'Đăng nhập',
+          register: 'Đăng ký',
+          signOut: 'Đăng xuất',
+          signedOutToast: 'Đã đăng xuất khỏi tài khoản.',
+          personalAccount: 'Tài khoản cá nhân',
+          noNotifications: 'Chưa có thông báo nào.',
+          roleLocked: 'Vai trò được xác thực theo tư cách thành viên doanh nghiệp.',
+          stagingBar: 'CONNECTED_STAGING · Đang kết nối cơ sở dữ liệu thật (đã khóa thanh toán thật)',
+          prodBar: 'BIZBOX 360 · Hệ sinh thái doanh nghiệp & giao thương B2B',
+        };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const userInitials = useMemo(() => {
+    const src = (auth.displayName || auth.user?.email || '').trim();
+    if (!src) return 'U';
+    const parts = src.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    return src.slice(0, 2).toUpperCase();
+  }, [auth.displayName, auth.user?.email]);
+
+  const handleHeaderSignOut = async () => {
+    setAccountOpen(false);
+    setMobileMenuOpen(false);
+    setNotifOpen(false);
+    await auth.signOut();
+    toast(authCopy.signedOutToast, 'info');
+    navigate('/');
+  };
+
+  const allowWorkspaceLink = (ws?: WorkspaceKey) => {
+    if (demo) return true;
+    if (!isSignedIn) return false;
+    if (!ws) return true;
+    return auth.canAccessWorkspace(ws);
+  };
+
+  const unreadCount = isSignedIn || demo ? notifications.filter((n) => !n.read).length : 0;
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
   const searchHits = useMemo(
@@ -211,8 +286,12 @@ export function AppHeader() {
         { label: nc.labels.atlas, path: '/atlas' },
         { label: nc.labels.nearMe, path: '/near-me' },
         { label: nc.labels.search, path: '/search' },
-        { label: nc.labels.companyOnboarding, path: '/company-onboarding' },
-        { label: nc.labels.companyStudio, path: '/company-studio' },
+        ...(allowWorkspaceLink('company_studio')
+          ? [
+              { label: nc.labels.companyOnboarding, path: '/company-onboarding' },
+              { label: nc.labels.companyStudio, path: '/company-studio' },
+            ]
+          : []),
       ],
     },
     {
@@ -284,47 +363,69 @@ export function AppHeader() {
         { label: nc.labels.awards, path: '/awards' },
       ],
     },
-    {
-      id: 'workspace',
-      label: navShort.workspace,
-      path: '/command-center',
-      alignRight: true,
-      items: [
-        { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
-        { label: nc.labels.commandCenter, path: '/command-center' },
-        { label: nc.labels.inbox, path: '/inbox' },
-        { label: nc.labels.approvals, path: '/approvals' },
-        { label: t.nav.business, path: '/business' },
-        { label: nc.labels.buyer, path: '/buyer' },
-        { label: nc.labels.seller, path: '/seller' },
-        { label: nc.labels.crm, path: '/crm' },
-        { label: nc.labels.rewards, path: '/rewards' },
-        { label: nc.labels.fund, path: '/fund' },
-        { label: nc.labels.integrations, path: '/integrations' },
-        {
-          label:
-            locale === 'en'
-              ? 'Integration Control'
-              : locale === 'zh'
-              ? '集成控制中心'
-              : locale === 'ja'
-              ? '連携制御センター'
-              : locale === 'ko'
-              ? '연동 제어 센터'
-              : 'Kiểm soát tích hợp',
-          path: '/integration-control',
-        },
-        { label: nc.labels.entitlements, path: '/entitlements' },
-        { label: nc.labels.insights, path: '/insights' },
-        { label: nc.labels.templates, path: '/templates' },
-        { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
-        { label: nc.labels.adminData, path: '/admin/data' },
-        { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
-        { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
-        { label: nc.labels.governance, path: '/governance' },
-        { label: t.nav.admin, path: '/admin' },
-      ],
-    },
+    ...(demo || isSignedIn
+      ? (() => {
+          const wsItems: { label: string; path: string }[] = [];
+          if (allowWorkspaceLink('revenue_fund')) wsItems.push({ label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' });
+          if (allowWorkspaceLink('command_center')) wsItems.push({ label: nc.labels.commandCenter, path: '/command-center' });
+          if (allowWorkspaceLink('inbox')) wsItems.push({ label: nc.labels.inbox, path: '/inbox' });
+          if (allowWorkspaceLink('buyer')) {
+            wsItems.push({ label: nc.labels.approvals, path: '/approvals' });
+            wsItems.push({ label: t.nav.business, path: '/business' });
+            wsItems.push({ label: nc.labels.buyer, path: '/buyer' });
+          }
+          if (allowWorkspaceLink('seller')) wsItems.push({ label: nc.labels.seller, path: '/seller' });
+          if (allowWorkspaceLink('crm')) wsItems.push({ label: nc.labels.crm, path: '/crm' });
+          if (allowWorkspaceLink('account')) {
+            wsItems.push({ label: nc.labels.rewards, path: '/rewards' });
+            wsItems.push({ label: nc.labels.fund, path: '/fund' });
+            wsItems.push({ label: nc.labels.insights, path: '/insights' });
+            wsItems.push({ label: nc.labels.templates, path: '/templates' });
+            wsItems.push({ label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' });
+          }
+          if (allowWorkspaceLink('integrations')) {
+            wsItems.push({ label: nc.labels.integrations, path: '/integrations' });
+            wsItems.push({
+              label:
+                locale === 'en'
+                  ? 'Integration Control'
+                  : locale === 'zh'
+                  ? '集成控制中心'
+                  : locale === 'ja'
+                  ? '連携制御センター'
+                  : locale === 'ko'
+                  ? '연동 제어 센터'
+                  : 'Kiểm soát tích hợp',
+              path: '/integration-control',
+            });
+            wsItems.push({ label: nc.labels.entitlements, path: '/entitlements' });
+          }
+          if (allowWorkspaceLink('admin_data')) {
+            wsItems.push({ label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' });
+            wsItems.push({ label: nc.labels.adminData, path: '/admin/data' });
+          }
+          if (allowWorkspaceLink('readiness')) {
+            wsItems.push({ label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' });
+          }
+          if (allowWorkspaceLink('governance')) {
+            wsItems.push({ label: nc.labels.governance, path: '/governance' });
+          }
+          if (allowWorkspaceLink('admin')) {
+            wsItems.push({ label: t.nav.admin, path: '/admin' });
+          }
+          return wsItems.length > 0
+            ? [
+                {
+                  id: 'workspace',
+                  label: navShort.workspace,
+                  path: wsItems[0].path,
+                  alignRight: true,
+                  items: wsItems,
+                },
+              ]
+            : [];
+        })()
+      : []),
   ];
 
   const go = (path: string) => {
@@ -452,10 +553,16 @@ export function AppHeader() {
 
   return (
     <>
-      {/* Slim disclosure banner */}
+      {/* Slim runtime / disclosure banner */}
       <div className="bg-[#101828] text-white text-xs py-1.5 px-4">
         <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-4">
-          <p className="truncate">{t.demoBanner}</p>
+          <p className="truncate">
+            {auth.mode === 'DEMO_MODE'
+              ? t.demoBanner
+              : auth.mode === 'CONNECTED_STAGING'
+              ? authCopy.stagingBar
+              : authCopy.prodBar}
+          </p>
           <div className="hidden sm:flex items-center gap-3 shrink-0">
             <span className="text-white/70">{displayCurrency} · {timeZone}</span>
             <select
@@ -618,7 +725,7 @@ export function AppHeader() {
             )}
           </div>
 
-          {/* Header actions */}
+          {/* Header actions — Strict V20 Auth visibility */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
@@ -629,59 +736,71 @@ export function AppHeader() {
               {t.nav.ai}
             </button>
 
-            <button
-              type="button"
-              onClick={() => go('/favorites')}
-              className="hidden sm:inline-flex items-center justify-center w-9 h-9 text-[#475467] hover:text-[#101828] hover:bg-[#F5F7FA] rounded-md transition-colors relative cursor-pointer"
-              title={nc.tooltips.favorites}
-              aria-label={nc.aria.favorites}
-            >
-              <Heart className="w-4 h-4" />
-              {favorites.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#FF7500]" />
-              )}
-            </button>
+            {isSignedIn && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => go('/favorites')}
+                  className="hidden sm:inline-flex items-center justify-center w-9 h-9 text-[#475467] hover:text-[#101828] hover:bg-[#F5F7FA] rounded-md transition-colors relative cursor-pointer"
+                  title={nc.tooltips.favorites}
+                  aria-label={nc.aria.favorites}
+                >
+                  <Heart className="w-4 h-4" />
+                  {favorites.length > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#FF7500]" />
+                  )}
+                </button>
 
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((v) => !v);
-                  setAccountOpen(false);
-                }}
-                className="inline-flex items-center justify-center w-9 h-9 text-[#475467] hover:text-[#101828] hover:bg-[#F5F7FA] rounded-md transition-colors relative cursor-pointer"
-                aria-label={nc.aria.notifications}
-              >
-                <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[#FF7500] text-white text-[10px] font-semibold rounded flex items-center justify-center tabular-nums">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E7EC]">
-                    <span className="text-sm font-semibold text-[#101828]">{nc.notifications.title}</span>
-                    <button
-                      type="button"
-                      onClick={markAllNotificationsRead}
-                      className="text-xs text-[#155EEF] hover:underline cursor-pointer"
-                    >
-                      {nc.notifications.markRead}
-                    </button>
-                  </div>
-                  <div className="divide-y divide-[#E4E7EC] max-h-72 overflow-y-auto">
-                    {notifications.map((n) => (
-                      <div key={n.id} className={`px-4 py-3 text-xs ${n.read ? 'text-[#667085]' : 'text-[#101828] bg-[#F5F7FA]/60'}`}>
-                        <p className="font-medium leading-snug">{n.title}</p>
-                        <p className="text-[11px] text-[#667085] mt-1">{n.time}</p>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen((v) => !v);
+                      setAccountOpen(false);
+                    }}
+                    className="inline-flex items-center justify-center w-9 h-9 text-[#475467] hover:text-[#101828] hover:bg-[#F5F7FA] rounded-md transition-colors relative cursor-pointer"
+                    aria-label={nc.aria.notifications}
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[#FF7500] text-white text-[10px] font-semibold rounded flex items-center justify-center tabular-nums">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50">
+                      <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E7EC]">
+                        <span className="text-sm font-semibold text-[#101828]">{nc.notifications.title}</span>
+                        {notifications.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={markAllNotificationsRead}
+                            className="text-xs text-[#155EEF] hover:underline cursor-pointer"
+                          >
+                            {nc.notifications.markRead}
+                          </button>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                      <div className="divide-y divide-[#E4E7EC] max-h-72 overflow-y-auto">
+                        {notifications.length === 0 ? (
+                          <div className="px-4 py-6 text-center text-xs text-[#667085]">
+                            {authCopy.noNotifications}
+                          </div>
+                        ) : (
+                          notifications.map((n) => (
+                            <div key={n.id} className={`px-4 py-3 text-xs ${n.read ? 'text-[#667085]' : 'text-[#101828] bg-[#F5F7FA]/60'}`}>
+                              <p className="font-medium leading-snug">{n.title}</p>
+                              <p className="text-[11px] text-[#667085] mt-1">{n.time}</p>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
 
             <button
               type="button"
@@ -694,169 +813,171 @@ export function AppHeader() {
               <span className="font-mono tabular-nums text-[#FF7500]">{cartCount}</span>
             </button>
 
-            <div className="hidden md:flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => go('/login')}
-                className="h-9 px-2.5 text-xs font-medium text-[#101828] border border-[#D0D5DD] rounded-md hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {authCopy.signIn}
-              </button>
-              <button
-                type="button"
-                onClick={() => go('/register')}
-                className="h-9 px-2.5 text-xs font-semibold bg-[#155EEF] text-white rounded-md hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {authCopy.register}
-              </button>
-            </div>
+            {!isSignedIn ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => go('/login')}
+                  className="h-9 px-2.5 text-xs font-medium text-[#101828] border border-[#D0D5DD] rounded-md hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {authCopy.signIn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go('/register')}
+                  className="h-9 px-2.5 text-xs font-semibold bg-[#155EEF] text-white rounded-md hover:bg-[#104BC4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {authCopy.register}
+                </button>
+              </div>
+            ) : (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountOpen((v) => !v);
+                    setNotifOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 h-9 px-2.5 border border-[#D0D5DD] rounded-md text-xs font-medium text-[#101828] hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  aria-label={nc.aria.orgSwitcher}
+                >
+                  <span className="w-6 h-6 rounded-full bg-[#155EEF] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                    {userInitials}
+                  </span>
+                  <span className="hidden lg:inline max-w-[128px] truncate">
+                    {auth.displayName || auth.user?.email}
+                  </span>
+                </button>
+                {accountOpen && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50 p-4 space-y-4">
+                    <div className="flex items-center gap-3 pb-3 border-b border-[#E4E7EC]">
+                      <span className="w-10 h-10 rounded-full bg-[#155EEF] text-white text-sm font-bold flex items-center justify-center shrink-0">
+                        {userInitials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#101828] truncate">
+                          {auth.displayName || auth.user?.email}
+                        </p>
+                        {auth.user?.email && auth.displayName && (
+                          <p className="text-[11px] text-[#667085] truncate">{auth.user.email}</p>
+                        )}
+                        <p className="text-[11px] text-[#155EEF] font-medium truncate">
+                          {auth.activeMembership?.organization?.trading_name ||
+                            auth.activeMembership?.organization?.legal_name ||
+                            authCopy.personalAccount}
+                          {localizedActiveRoleLabel ? ` · ${localizedActiveRoleLabel}` : ''}
+                        </p>
+                      </div>
+                    </div>
 
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountOpen((v) => !v);
-                  setNotifOpen(false);
-                }}
-                className="inline-flex items-center gap-1.5 h-9 px-2.5 border border-[#D0D5DD] rounded-md text-xs font-medium text-[#101828] hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                aria-label={nc.aria.orgSwitcher}
-              >
-                <img
-                  src={BRAND_ASSETS.avatar}
-                  alt={activeOrg.name}
-                  width={24}
-                  height={24}
-                  referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded-full object-cover shrink-0 border border-[#E4E7EC]"
-                />
-                <span className="hidden lg:inline max-w-[116px] truncate">{localizedActiveRoleLabel}</span>
-              </button>
-              {accountOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E4E7EC] rounded-lg shadow-lg z-50 p-4 space-y-4">
-                  <div className="flex items-center gap-3 pb-3 border-b border-[#E4E7EC]">
-                    <img
-                      src={BRAND_ASSETS.avatar}
-                      alt={activeOrg.name}
-                      width={40}
-                      height={40}
-                      referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-full object-cover shrink-0 border border-[#E4E7EC]"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#101828] truncate">{activeOrg.name}</p>
-                      <p className="text-[11px] text-[#667085] truncate">{localizedActiveRoleLabel}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#101828] mb-1.5">
-                      {nc.account.orgLabel}
-                    </label>
-                    <select
-                      value={activeOrg.id}
-                      onChange={(e) => setActiveOrgId(e.target.value)}
-                      className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
-                    >
-                      {organizations.map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {canSwitchDemoRole ? (
-                    <div>
-                      <label className="block text-xs font-semibold text-[#101828] mb-1.5">
-                        {nc.account.roleLabel(USER_ROLES.length)}
-                      </label>
-                      <select
-                        value={activeRole}
-                        onChange={(e) => setActiveRole(e.target.value as typeof activeRole)}
-                        className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
-                      >
-                        {USER_ROLES.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            [{getRoleGroupLabel(r.group, locale)}] {getRoleLabel(r.id, locale)}
-                          </option>
-                        ))}
-                      </select>
-                      <p className="text-[11px] text-[#667085] mt-1">{nc.account.roleNote}</p>
-                    </div>
-                  ) : (
-                    <div className="p-2.5 rounded-md bg-[#F5F7FA] border border-[#E4E7EC] text-[11px] text-[#475467]">
-                      {authCopy.roleLocked}
-                    </div>
-                  )}
-                  <div className="pt-2 border-t border-[#E4E7EC] space-y-2">
-                    <p className="text-[11px] font-semibold text-[#667085]">{nc.account.switchWorkspace}</p>
-                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                      {[
-                        { label: v122.pillars.space, path: '/office-space' },
-                        { label: v122.pillars.trust, path: '/trust-v2' },
-                        { label: v122.pillars.community, path: '/community-events' },
-                        { label: v122.pillars.bi, path: '/revenue-fund' },
-                        { label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
-                        { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
-                        { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
-                        { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
-                        { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
-                        { label: nc.labels.buyer, path: '/buyer' },
-                        { label: nc.labels.seller, path: '/seller' },
-                        { label: nc.labels.brands, path: '/brands' },
-                        { label: nc.labels.building, path: '/building' },
-                        { label: nc.labels.projectRoom, path: '/project-room' },
-                        { label: nc.labels.affiliate, path: '/affiliate' },
-                        { label: nc.labels.ads, path: '/ads' },
-                        { label: nc.labels.adminTower, path: '/admin' },
-                      ].map((ws) => (
-                        <button
-                          key={ws.path}
-                          type="button"
-                          onClick={() => {
-                            go(ws.path);
-                            setAccountOpen(false);
-                          }}
-                          className="h-7 px-2 border border-[#E4E7EC] rounded text-left font-medium text-[#101828] hover:border-[#155EEF] truncate cursor-pointer"
+                    {organizations.length > 0 && (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#101828] mb-1.5">
+                          {nc.account.orgLabel}
+                        </label>
+                        <select
+                          value={activeOrg.id}
+                          onChange={(e) => setActiveOrgId(e.target.value)}
+                          className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
                         >
-                          {ws.label}
-                        </button>
-                      ))}
+                          {organizations.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {canSwitchDemoRole ? (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#101828] mb-1.5">
+                          {nc.account.roleLabel(USER_ROLES.length)}
+                        </label>
+                        <select
+                          value={activeRole}
+                          onChange={(e) => setActiveRole(e.target.value as typeof activeRole)}
+                          className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
+                        >
+                          {USER_ROLES.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              [{getRoleGroupLabel(r.group, locale)}] {getRoleLabel(r.id, locale)}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-[11px] text-[#667085] mt-1">{nc.account.roleNote}</p>
+                      </div>
+                    ) : (
+                      <div className="p-2.5 rounded-md bg-[#F5F7FA] border border-[#E4E7EC] text-[11px] text-[#475467]">
+                        {authCopy.roleLocked}
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-[#E4E7EC] space-y-2">
+                      <p className="text-[11px] font-semibold text-[#667085]">{nc.account.switchWorkspace}</p>
+                      <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                        {[
+                          { label: nc.labels.commandCenter, path: '/command-center', ws: 'command_center' as WorkspaceKey },
+                          { label: nc.labels.buyer, path: '/buyer', ws: 'buyer' as WorkspaceKey },
+                          { label: nc.labels.seller, path: '/seller', ws: 'seller' as WorkspaceKey },
+                          { label: nc.labels.affiliate, path: '/affiliate', ws: 'affiliate' as WorkspaceKey },
+                          { label: nc.labels.ads, path: '/ads', ws: 'ads' as WorkspaceKey },
+                          { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund', ws: 'revenue_fund' as WorkspaceKey },
+                          { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition', ws: 'admin_data' as WorkspaceKey },
+                          { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness', ws: 'readiness' as WorkspaceKey },
+                          { label: nc.labels.adminTower, path: '/admin', ws: 'admin' as WorkspaceKey },
+                        ]
+                          .filter((ws) => allowWorkspaceLink(ws.ws))
+                          .map((ws) => (
+                            <button
+                              key={ws.path}
+                              type="button"
+                              onClick={() => {
+                                go(ws.path);
+                                setAccountOpen(false);
+                              }}
+                              className="h-7 px-2 border border-[#E4E7EC] rounded text-left font-medium text-[#101828] hover:border-[#155EEF] truncate cursor-pointer"
+                            >
+                              {ws.label}
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#E4E7EC] grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          go('/orders');
+                          setAccountOpen(false);
+                        }}
+                        className="h-8 text-xs font-medium border border-[#D0D5DD] rounded hover:bg-[#F5F7FA] cursor-pointer"
+                      >
+                        {nc.account.orders}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          go('/account');
+                          setAccountOpen(false);
+                        }}
+                        className="h-8 text-xs font-medium bg-[#155EEF] text-white rounded hover:bg-[#104BC4] cursor-pointer"
+                      >
+                        {nc.account.account}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleHeaderSignOut()}
+                        className="h-8 text-xs font-medium border border-[#FECACA] text-[#B42318] rounded hover:bg-[#FEF2F2] inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <LogOut className="w-3 h-3" />
+                        {authCopy.signOut}
+                      </button>
                     </div>
                   </div>
-                  <div className="pt-2 border-t border-[#E4E7EC] grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        go('/login');
-                        setAccountOpen(false);
-                      }}
-                      className="h-8 text-xs font-medium border border-[#D0D5DD] rounded hover:bg-[#F5F7FA] cursor-pointer"
-                    >
-                      {locale === 'en' ? 'Sign in' : locale === 'zh' ? '登录' : locale === 'ja' ? 'ログイン' : locale === 'ko' ? '로그인' : 'Đăng nhập'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        go('/orders');
-                        setAccountOpen(false);
-                      }}
-                      className="h-8 text-xs font-medium border border-[#D0D5DD] rounded hover:bg-[#F5F7FA] cursor-pointer"
-                    >
-                      {nc.account.orders}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        go('/account');
-                        setAccountOpen(false);
-                      }}
-                      className="h-8 text-xs font-medium bg-[#155EEF] text-white rounded hover:bg-[#104BC4] cursor-pointer"
-                    >
-                      {nc.account.account}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             <button
               type="button"
@@ -1007,41 +1128,45 @@ export function AppHeader() {
                     { label: t.nav.officeSpace || v122.pillars.space, path: '/office-space' },
                     { label: t.nav.trustV2 || v122.pillars.trust, path: '/trust-v2' },
                     { label: t.nav.communityEvents || v122.pillars.community, path: '/community-events' },
-                    { label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' },
+                    ...(allowWorkspaceLink('revenue_fund') ? [{ label: t.nav.revenueFund || v122.pillars.bi, path: '/revenue-fund' }] : []),
                     { label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
-                    { label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
+                    ...(allowWorkspaceLink('admin_data') ? [{ label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' }] : []),
                     { label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
-                    { label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
-                    { label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
-                    {
-                      label:
-                        locale === 'en'
-                          ? 'Integration Control'
-                          : locale === 'zh'
-                          ? '集成控制中心'
-                          : locale === 'ja'
-                          ? '連携制御センター'
-                          : locale === 'ko'
-                          ? '연동 제어 센터'
-                          : 'Kiểm soát tích hợp',
-                      path: '/integration-control',
-                    },
+                    ...(allowWorkspaceLink('account') ? [{ label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' }] : []),
+                    ...(allowWorkspaceLink('readiness') ? [{ label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' }] : []),
+                    ...(allowWorkspaceLink('integrations')
+                      ? [
+                          {
+                            label:
+                              locale === 'en'
+                                ? 'Integration Control'
+                                : locale === 'zh'
+                                ? '集成控制中心'
+                                : locale === 'ja'
+                                ? '連携制御センター'
+                                : locale === 'ko'
+                                ? '연동 제어 센터'
+                                : 'Kiểm soát tích hợp',
+                            path: '/integration-control',
+                          },
+                        ]
+                      : []),
                     { label: nc.labels.matching, path: '/matching' },
-                    { label: nc.labels.governance, path: '/governance' },
+                    ...(allowWorkspaceLink('governance') ? [{ label: nc.labels.governance, path: '/governance' }] : []),
                     { label: nc.labels.industries, path: '/industries' },
                     { label: nc.labels.universe, path: '/universe' },
                     { label: nc.labels.brands, path: '/brands' },
                     { label: nc.labels.geography, path: '/geography' },
                     { label: nc.labels.insights, path: '/insights' },
                     { label: nc.labels.templates, path: '/templates' },
-                    { label: nc.labels.adminData, path: '/admin/data' },
-                    { label: nc.labels.commandCenter, path: '/command-center' },
-                    { label: nc.labels.inbox, path: '/inbox' },
+                    ...(allowWorkspaceLink('admin_data') ? [{ label: nc.labels.adminData, path: '/admin/data' }] : []),
+                    ...(allowWorkspaceLink('command_center') ? [{ label: nc.labels.commandCenter, path: '/command-center' }] : []),
+                    ...(allowWorkspaceLink('inbox') ? [{ label: nc.labels.inbox, path: '/inbox' }] : []),
                     { label: nc.labels.search, path: '/search' },
                     { label: nc.labels.trust, path: '/trust' },
                     { label: nc.labels.events, path: '/events' },
                     { label: nc.labels.community, path: '/community' },
-                    { label: nc.labels.adminTower, path: '/admin' },
+                    ...(allowWorkspaceLink('admin') ? [{ label: nc.labels.adminTower, path: '/admin' }] : []),
                   ].map((l) => (
                     <button
                       key={l.path}
@@ -1086,16 +1211,56 @@ export function AppHeader() {
                 {t.searchCta}
               </button>
             </form>
+            {!isSignedIn ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => go('/login')}
+                  className="h-10 px-3 text-xs font-semibold rounded-md border border-[#D0D5DD] text-[#101828]"
+                >
+                  {authCopy.signIn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go('/register')}
+                  className="h-10 px-3 text-xs font-semibold rounded-md bg-[#155EEF] text-white"
+                >
+                  {authCopy.register}
+                </button>
+              </div>
+            ) : (
+              <div className="p-3 rounded-lg bg-[#F5F7FA] border border-[#E4E7EC] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#101828] truncate">
+                    {auth.displayName || auth.user?.email}
+                  </p>
+                  <p className="text-[11px] text-[#667085] truncate">
+                    {auth.activeMembership?.organization?.trading_name ||
+                      auth.activeMembership?.organization?.legal_name ||
+                      authCopy.personalAccount}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleHeaderSignOut()}
+                  className="h-8 px-2.5 text-xs font-medium border border-[#FECACA] text-[#B42318] bg-white rounded inline-flex items-center gap-1 shrink-0"
+                >
+                  <LogOut className="w-3 h-3" />
+                  {authCopy.signOut}
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2">
               {[
-                { id: 'home' as NavSection, label: nc.labels.commandCenter, path: '/command-center' },
-                { id: 'home' as NavSection, label: nc.labels.inbox, path: '/inbox' },
+                ...(allowWorkspaceLink('command_center') ? [{ id: 'home' as NavSection, label: nc.labels.commandCenter, path: '/command-center' }] : []),
+                ...(allowWorkspaceLink('inbox') ? [{ id: 'home' as NavSection, label: nc.labels.inbox, path: '/inbox' }] : []),
                 { id: 'home' as NavSection, label: nc.labels.search, path: '/search' },
-                { id: 'home' as NavSection, label: nc.labels.integrations, path: '/integrations' },
-                { id: 'home' as NavSection, label: nc.labels.entitlements, path: '/entitlements' },
+                ...(allowWorkspaceLink('integrations') ? [{ id: 'home' as NavSection, label: nc.labels.integrations, path: '/integrations' }] : []),
+                ...(allowWorkspaceLink('integrations') ? [{ id: 'home' as NavSection, label: nc.labels.entitlements, path: '/entitlements' }] : []),
                 { id: 'home' as NavSection, label: nc.labels.trust, path: '/trust' },
-                { id: 'home' as NavSection, label: nc.labels.rewards, path: '/rewards' },
-                { id: 'home' as NavSection, label: nc.labels.fund, path: '/fund' },
+                ...(allowWorkspaceLink('account') ? [{ id: 'home' as NavSection, label: nc.labels.rewards, path: '/rewards' }] : []),
+                ...(allowWorkspaceLink('account') ? [{ id: 'home' as NavSection, label: nc.labels.fund, path: '/fund' }] : []),
                 { id: 'home' as NavSection, label: nc.labels.events, path: '/events' },
                 { id: 'home' as NavSection, label: nc.labels.megaDay, path: '/mega-day' },
                 { id: 'home' as NavSection, label: nc.labels.community, path: '/community' },
@@ -1108,8 +1273,10 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: nc.labels.contactSpheres, path: '/contact-spheres' },
                 { id: 'home' as NavSection, label: nc.labels.powerTeams, path: '/power-teams' },
                 { id: 'home' as NavSection, label: nc.labels.clubs, path: '/clubs' },
-                ...primaryDesktopNav,
-                ...secondaryDesktopLinks.map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })),
+                ...primaryDesktopNav.filter((p) => p.id !== 'business' || allowWorkspaceLink('buyer')),
+                ...secondaryDesktopLinks
+                  .filter((s) => s.path !== '/revenue-fund' || allowWorkspaceLink('revenue_fund'))
+                  .map((s) => ({ id: 'home' as NavSection, label: s.label, path: s.path })),
                 { id: 'home' as NavSection, label: nc.labels.industries, path: '/industries' },
                 { id: 'home' as NavSection, label: nc.labels.universe, path: '/universe' },
                 { id: 'home' as NavSection, label: nc.labels.brands, path: '/brands' },
@@ -1120,39 +1287,33 @@ export function AppHeader() {
                 { id: 'home' as NavSection, label: nc.labels.templates, path: '/templates' },
                 { id: 'home' as NavSection, label: nc.labels.insights, path: '/insights' },
                 { id: 'home' as NavSection, label: t.nav.commerce || v122.pillars.trade, path: '/commerce' },
-                { id: 'home' as NavSection, label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' },
+                ...(allowWorkspaceLink('admin_data') ? [{ id: 'home' as NavSection, label: t.nav.dataAcquisition || nc.labels.adminData, path: '/data-acquisition' }] : []),
                 { id: 'home' as NavSection, label: t.nav.networkGrowth || v122.pillars.network, path: '/network-growth' },
-                { id: 'home' as NavSection, label: nc.labels.adminData, path: '/admin/data' },
-                { id: 'home' as NavSection, label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' },
-                { id: 'home' as NavSection, label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' },
-                {
-                  id: 'home' as NavSection,
-                  label:
-                    locale === 'en'
-                      ? 'Integration Control'
-                      : locale === 'zh'
-                      ? '集成控制中心'
-                      : locale === 'ja'
-                      ? '連携制御センター'
-                      : locale === 'ko'
-                      ? '연동 제어 센터'
-                      : 'Kiểm soát tích hợp',
-                  path: '/integration-control',
-                },
-                {
-                  id: 'home' as NavSection,
-                  label: authCopy.signIn,
-                  path: '/login',
-                },
-                {
-                  id: 'home' as NavSection,
-                  label: authCopy.register,
-                  path: '/register',
-                },
+                ...(allowWorkspaceLink('admin_data') ? [{ id: 'home' as NavSection, label: nc.labels.adminData, path: '/admin/data' }] : []),
+                ...(allowWorkspaceLink('account') ? [{ id: 'home' as NavSection, label: t.nav.superId || I18N_MESSAGES[locale].authentication.superId, path: '/super-id' }] : []),
+                ...(allowWorkspaceLink('readiness') ? [{ id: 'home' as NavSection, label: t.nav.readiness || I18N_MESSAGES[locale].administration.readiness, path: '/readiness' }] : []),
+                ...(allowWorkspaceLink('integrations')
+                  ? [
+                      {
+                        id: 'home' as NavSection,
+                        label:
+                          locale === 'en'
+                            ? 'Integration Control'
+                            : locale === 'zh'
+                            ? '集成控制中心'
+                            : locale === 'ja'
+                            ? '連携制御センター'
+                            : locale === 'ko'
+                            ? '연동 제어 센터'
+                            : 'Kiểm soát tích hợp',
+                        path: '/integration-control',
+                      },
+                    ]
+                  : []),
                 { id: 'home' as NavSection, label: nc.labels.matching, path: '/matching' },
-                { id: 'home' as NavSection, label: nc.labels.governance, path: '/governance' },
-                { id: 'home' as NavSection, label: t.nav.admin, path: '/admin' },
-                { id: 'home' as NavSection, label: nc.labels.account, path: '/account' },
+                ...(allowWorkspaceLink('governance') ? [{ id: 'home' as NavSection, label: nc.labels.governance, path: '/governance' }] : []),
+                ...(allowWorkspaceLink('admin') ? [{ id: 'home' as NavSection, label: t.nav.admin, path: '/admin' }] : []),
+                ...(allowWorkspaceLink('account') ? [{ id: 'home' as NavSection, label: nc.labels.account, path: '/account' }] : []),
               ].map((item) => (
                 <button
                   key={item.path}
@@ -1247,14 +1408,16 @@ export function AppHeader() {
 
 export function MobileBottomNav() {
   const { t, locale, activeNav, navigate } = useApp();
+  const auth = useAuth();
   const nc = NAV_SHELL_COPY[locale] ?? NAV_SHELL_COPY.vi;
+  const allowAccount = isDemoMode() || auth.isAuthenticated;
 
   const items: { id: string; label: string; icon: typeof Home; path: string; active: boolean }[] = [
     { id: 'home', label: t.mobileNav.home, icon: Home, path: '/', active: activeNav === 'home' },
     { id: 'explore', label: t.mobileNav.explore, icon: Compass, path: '/shopping', active: ['mall', 'factory', 'shopping', 'services', 'space', 'rental', 'clearance'].includes(activeNav) },
     { id: 'ai', label: t.mobileNav.ai, icon: Sparkles, path: '/ai', active: activeNav === 'ai' },
-    { id: 'activity', label: t.mobileNav.activity, icon: ClipboardList, path: '/orders', active: false },
-    { id: 'account', label: t.mobileNav.account, icon: User, path: '/account', active: activeNav === 'business' },
+    { id: 'activity', label: t.mobileNav.activity, icon: ClipboardList, path: allowAccount ? '/orders' : '/login', active: false },
+    { id: 'account', label: t.mobileNav.account, icon: User, path: allowAccount ? '/account' : '/login', active: activeNav === 'business' },
   ];
 
   return (

@@ -1,14 +1,24 @@
 /**
- * BIZBOX V3.0 Repository & Database Adapter Abstraction
+ * BIZBOX V20 — Repository & Database Adapter Abstraction
  *
- * - Schema v3 (`bizbox_v3_*`) with safe migration from v1 and v2.
- * - Runtime schema validation on snapshot imports (rejects unsupported schema versions & invalid records).
- * - Reports partial import failures honestly and never reports success when writes fail.
- * - Optional IndexedDB wrapper for larger synthetic datasets.
- * - Explicitly separates DEMO_MODE (LocalDemoAdapter) from CONNECTED_MODE.
+ * Strictly separates:
+ * - DEMO_MODE: LocalDemoAdapter (browser localStorage schema v3, synthetic data allowed).
+ * - CONNECTED_STAGING / PRODUCTION_MODE: SupabaseProductionAdapter (real RLS-enforced
+ *   Supabase PostgREST repositories; ZERO localStorage business writes, ZERO demo fallback).
  */
-export const APP_MODE: 'DEMO_MODE' | 'CONNECTED_MODE' =
-  import.meta.env.VITE_APP_MODE === 'CONNECTED_MODE' ? 'CONNECTED_MODE' : 'DEMO_MODE';
+import {
+  getEffectiveRuntimeMode,
+  isDemoMode,
+  type ClientRuntimeMode,
+} from '../runtimeMode';
+import {
+  getLocalClientSupabaseConfig,
+  supabaseRestInsert,
+  supabaseRestSelect,
+  type PostgrestResult,
+} from '../supabaseClient';
+
+export const APP_MODE: ClientRuntimeMode = getEffectiveRuntimeMode();
 
 export const DEMO_SCHEMA_VERSION = 3;
 export const CATALOG_VERSION = '2026.12.v3';
@@ -18,8 +28,23 @@ const V2_PREFIX = 'bizbox_v2_';
 const V1_PREFIX = 'bizbox_v1_';
 const VERSION_KEY = `${STORAGE_PREFIX}schema_version`;
 
+/**
+ * In CONNECTED_STAGING / PRODUCTION_MODE, ONLY pure UI display preferences may
+ * be cached in browser localStorage. Business records (orders, orgs, role,
+ * products, rfqs, bookings, audit logs, etc.) are strictly forbidden in localStorage.
+ */
+const UI_PREFERENCE_KEYS = new Set([
+  'locale',
+  'displayCurrency',
+  'countryCode',
+  'timeZone',
+]);
+
 const ALLOWED_SNAPSHOT_KEYS = new Set([
   'locale',
+  'displayCurrency',
+  'countryCode',
+  'timeZone',
   'orgId',
   'role',
   'cart',
@@ -76,11 +101,13 @@ const ARRAY_KEYS = new Set([
 ]);
 
 export interface AdapterDiagnostics {
-  requestedMode: 'DEMO_MODE' | 'CONNECTED_MODE';
-  effectiveMode: 'DEMO_MODE';
-  engine: 'LocalDemoAdapter';
-  databaseConnected: false;
+  requestedMode: ClientRuntimeMode;
+  effectiveMode: ClientRuntimeMode;
+  engine: 'LocalDemoAdapter' | 'SupabaseProductionAdapter';
+  databaseConnected: boolean;
   connectedModeReady: boolean;
+  localStorageBusinessWritesBlocked: boolean;
+  demoFallbackAllowed: boolean;
   warning?: string;
   schemaVersion: number;
   catalogVersion: string;
@@ -105,7 +132,7 @@ function validateRecordValue(key: string, value: unknown): { ok: boolean; reason
     return { ok: false, reason: 'Key is not in allowlist' };
   }
   if (key === 'locale') {
-    return ['vi', 'en', 'zh', 'ja'].includes(String(value))
+    return ['vi', 'en', 'zh', 'ja', 'ko'].includes(String(value))
       ? { ok: true }
       : { ok: false, reason: 'Unsupported locale value' };
   }
@@ -125,7 +152,156 @@ function validateRecordValue(key: string, value: unknown): { ok: boolean; reason
   return { ok: true };
 }
 
-class LocalDemoAdapter {
+export interface SupabaseCatalogProductRow {
+  id: string;
+  org_id: string;
+  supplier_id: string | null;
+  category_id: string | null;
+  sku: string;
+  slug: string;
+  channel: string;
+  title_i18n: Record<string, string>;
+  description_i18n: Record<string, string>;
+  base_price_vnd: number;
+  vat_rate_pct: number;
+  moq: number;
+  image_paths: string[];
+  moderation_status: string;
+}
+
+export interface SupabaseServiceListingRow {
+  id: string;
+  org_id: string;
+  category_id: string | null;
+  slug: string;
+  title_i18n: Record<string, string>;
+  pricing_model: string;
+  base_price_vnd: number | null;
+  service_areas: string[];
+  moderation_status: string;
+}
+
+export interface SupabaseOfficeListingRow {
+  id: string;
+  org_id: string;
+  slug: string;
+  title: string;
+  status: string;
+  monthly_rent_vnd: number | null;
+  city: string | null;
+}
+
+export interface SupabaseNotificationRow {
+  id: string;
+  title: string;
+  body: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface SupabaseOrderRow {
+  id: string;
+  buyer_org_id: string;
+  seller_org_id: string | null;
+  status: string;
+  total_vnd: number | null;
+  currency: string;
+  created_at: string;
+}
+
+export class SupabaseProductionAdapter {
+  isConfigured(): boolean {
+    return getLocalClientSupabaseConfig().configured;
+  }
+
+  async listApprovedProducts(accessToken?: string | null): Promise<PostgrestResult<SupabaseCatalogProductRow[]>> {
+    return supabaseRestSelect<SupabaseCatalogProductRow>(
+      'v14_products',
+      'select=id,org_id,supplier_id,category_id,sku,slug,channel,title_i18n,description_i18n,base_price_vnd,vat_rate_pct,moq,image_paths,moderation_status&moderation_status=eq.approved&order=updated_at.desc&limit=100',
+      accessToken
+    );
+  }
+
+  async listApprovedServices(accessToken?: string | null): Promise<PostgrestResult<SupabaseServiceListingRow[]>> {
+    return supabaseRestSelect<SupabaseServiceListingRow>(
+      'v14_service_listings',
+      'select=id,org_id,category_id,slug,title_i18n,pricing_model,base_price_vnd,service_areas,moderation_status&moderation_status=eq.approved&order=updated_at.desc&limit=100',
+      accessToken
+    );
+  }
+
+  async listAvailableOffices(accessToken?: string | null): Promise<PostgrestResult<SupabaseOfficeListingRow[]>> {
+    return supabaseRestSelect<SupabaseOfficeListingRow>(
+      'v14_office_listings',
+      'select=id,org_id,slug,title,status,monthly_rent_vnd,city&status=eq.available&order=updated_at.desc&limit=100',
+      accessToken
+    );
+  }
+
+  async listMyNotifications(accessToken: string): Promise<PostgrestResult<SupabaseNotificationRow[]>> {
+    if (!accessToken) return { ok: true, data: [], status: 200 };
+    return supabaseRestSelect<SupabaseNotificationRow>(
+      'v14_notifications',
+      'select=id,title,body,read_at,created_at&order=created_at.desc&limit=50',
+      accessToken
+    );
+  }
+
+  async listOrgOrders(orgId: string, accessToken: string): Promise<PostgrestResult<SupabaseOrderRow[]>> {
+    if (!accessToken || !orgId) return { ok: true, data: [], status: 200 };
+    return supabaseRestSelect<SupabaseOrderRow>(
+      'v14_orders',
+      `select=id,buyer_org_id,seller_org_id,status,total_vnd,currency,created_at&or=(buyer_org_id.eq.${encodeURIComponent(orgId)},seller_org_id.eq.${encodeURIComponent(orgId)})&order=created_at.desc&limit=100`,
+      accessToken
+    );
+  }
+
+  async listOrgProcurementRequests(orgId: string, accessToken: string): Promise<PostgrestResult<Record<string, unknown>[]>> {
+    if (!accessToken || !orgId) return { ok: true, data: [], status: 200 };
+    return supabaseRestSelect<Record<string, unknown>>(
+      'v14_procurement_requests',
+      `select=*&org_id=eq.${encodeURIComponent(orgId)}&order=created_at.desc&limit=100`,
+      accessToken
+    );
+  }
+
+  async listPublicEvents(accessToken?: string | null): Promise<PostgrestResult<Record<string, unknown>[]>> {
+    return supabaseRestSelect<Record<string, unknown>>(
+      'v14_community_events',
+      'select=*&status=in.(published,ongoing,completed)&order=created_at.desc&limit=50',
+      accessToken
+    );
+  }
+
+  async createOrganization(
+    payload: { slug: string; legal_name: string; tax_id?: string; org_type?: string; created_by: string },
+    accessToken: string
+  ): Promise<PostgrestResult<{ id: string; slug: string; legal_name: string }>> {
+    return supabaseRestInsert(
+      'v14_organizations',
+      {
+        slug: payload.slug,
+        legal_name: payload.legal_name,
+        tax_id: payload.tax_id || null,
+        org_type: payload.org_type || 'business',
+        verification_status: 'unverified',
+        created_by: payload.created_by,
+      },
+      accessToken
+    );
+  }
+
+  async createDraftProcurementRequest(
+    payload: Record<string, unknown>,
+    accessToken: string
+  ): Promise<PostgrestResult<Record<string, unknown>>> {
+    return supabaseRestInsert('v14_procurement_requests', payload, accessToken);
+  }
+}
+
+export const supabaseRepo = new SupabaseProductionAdapter();
+
+class BizboxDataAdapter {
   private lastQuotaError = false;
   private storageAvailable = true;
   private indexedDbAvailable = false;
@@ -133,7 +309,7 @@ class LocalDemoAdapter {
   constructor() {
     this.storageAvailable = this.checkStorage();
     this.indexedDbAvailable = typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined';
-    if (this.storageAvailable) {
+    if (this.storageAvailable && isDemoMode()) {
       this.migrateIfNeeded();
     }
   }
@@ -180,8 +356,14 @@ class LocalDemoAdapter {
     }
   }
 
+  private isKeyAllowedInCurrentMode(key: string): boolean {
+    if (isDemoMode()) return true;
+    return UI_PREFERENCE_KEYS.has(key);
+  }
+
   get<T>(key: string, fallback: T): T {
     if (!this.storageAvailable) return fallback;
+    if (!this.isKeyAllowedInCurrentMode(key)) return fallback;
     try {
       const raw = window.localStorage.getItem(STORAGE_PREFIX + key);
       if (!raw) return fallback;
@@ -198,6 +380,7 @@ class LocalDemoAdapter {
 
   set<T>(key: string, value: T): boolean {
     if (!this.storageAvailable) return false;
+    if (!this.isKeyAllowedInCurrentMode(key)) return false;
     try {
       window.localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
       this.lastQuotaError = false;
@@ -217,6 +400,28 @@ class LocalDemoAdapter {
     }
   }
 
+  /**
+   * Clears cached business/org state in browser storage (used on logout in production).
+   * Preserves pure UI preferences (locale, displayCurrency, countryCode, timeZone).
+   */
+  clearBusinessLocalCache(): void {
+    if (!this.storageAvailable) return;
+    const toDelete: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith(STORAGE_PREFIX)) {
+        const shortKey = k.slice(STORAGE_PREFIX.length);
+        if (!UI_PREFERENCE_KEYS.has(shortKey)) toDelete.push(k);
+      } else if (k.startsWith('bizbox_v7_') || k.startsWith('bizbox_v9_')) {
+        toDelete.push(k);
+      }
+    }
+    for (const k of toDelete) {
+      window.localStorage.removeItem(k);
+    }
+  }
+
   estimateBytesUsed(): number {
     if (!this.storageAvailable) return 0;
     let total = 0;
@@ -231,6 +436,18 @@ class LocalDemoAdapter {
   }
 
   exportSnapshot(): string {
+    const mode = getEffectiveRuntimeMode();
+    if (mode !== 'DEMO_MODE') {
+      return JSON.stringify(
+        {
+          app: 'BIZBOX',
+          mode,
+          error: 'Local demo snapshots are disabled outside DEMO_MODE. Use /api/v1/account/export for authenticated exports.',
+        },
+        null,
+        2
+      );
+    }
     const snapshot: Record<string, unknown> = {
       app: 'BIZBOX',
       schemaVersion: DEMO_SCHEMA_VERSION,
@@ -304,6 +521,15 @@ class LocalDemoAdapter {
   }
 
   importSnapshot(jsonText: string): SnapshotImportResult {
+    if (!isDemoMode()) {
+      return {
+        ok: false,
+        importedKeys: 0,
+        rejectedKeys: [],
+        failedWrites: [],
+        error: 'Local snapshot import is disabled in CONNECTED_STAGING / PRODUCTION_MODE.',
+      };
+    }
     if (!this.storageAvailable) {
       return {
         ok: false,
@@ -346,7 +572,6 @@ class LocalDemoAdapter {
       }
     }
 
-    // Never report success if all writes failed or none were imported
     if (failedWrites.length > 0 || imported === 0) {
       return {
         ok: false,
@@ -383,23 +608,27 @@ class LocalDemoAdapter {
     for (const k of toDelete) {
       window.localStorage.removeItem(k);
     }
-    window.localStorage.setItem(VERSION_KEY, String(DEMO_SCHEMA_VERSION));
+    if (isDemoMode()) {
+      window.localStorage.setItem(VERSION_KEY, String(DEMO_SCHEMA_VERSION));
+    }
   }
 
   getDiagnostics(): AdapterDiagnostics {
-    const supabaseConfigured = Boolean(
-      import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
-    );
-    const misconfiguredConnected = APP_MODE === 'CONNECTED_MODE';
+    const mode = getEffectiveRuntimeMode();
+    const supabaseConfigured = getLocalClientSupabaseConfig().configured;
+    const connectedMode = mode !== 'DEMO_MODE';
     return {
-      requestedMode: APP_MODE,
-      effectiveMode: 'DEMO_MODE',
-      engine: 'LocalDemoAdapter',
-      databaseConnected: false,
+      requestedMode: mode,
+      effectiveMode: mode,
+      engine: connectedMode ? 'SupabaseProductionAdapter' : 'LocalDemoAdapter',
+      databaseConnected: connectedMode && supabaseConfigured,
       connectedModeReady: supabaseConfigured,
-      warning: misconfiguredConnected
-        ? 'CONNECTED_MODE was requested, but no live database client is active in this build. Running safely in DEMO_MODE (LocalDemoAdapter) with connected writes disabled.'
-        : undefined,
+      localStorageBusinessWritesBlocked: connectedMode,
+      demoFallbackAllowed: !connectedMode,
+      warning:
+        connectedMode && !supabaseConfigured
+          ? `${mode} is active, but VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are missing. Demo fallback is strictly disabled.`
+          : undefined,
       schemaVersion: DEMO_SCHEMA_VERSION,
       catalogVersion: CATALOG_VERSION,
       timezone: 'Asia/Ho_Chi_Minh',
@@ -412,16 +641,14 @@ class LocalDemoAdapter {
   }
 }
 
-export const dbAdapter = new LocalDemoAdapter();
+export const dbAdapter = new BizboxDataAdapter();
 
 export function getConnectionDiagnostics(): AdapterDiagnostics {
   return dbAdapter.getDiagnostics();
 }
 
-/**
- * Lightweight IndexedDB helper for larger synthetic datasets (e.g., imported catalogs/snapshots).
- */
 export async function idbSaveLargeDataset(key: string, payload: unknown): Promise<boolean> {
+  if (!isDemoMode()) return false;
   if (typeof window === 'undefined' || !window.indexedDB) return false;
   return new Promise((resolve) => {
     try {
@@ -453,6 +680,7 @@ export async function idbSaveLargeDataset(key: string, payload: unknown): Promis
 }
 
 export async function idbLoadLargeDataset<T>(key: string): Promise<T | null> {
+  if (!isDemoMode()) return null;
   if (typeof window === 'undefined' || !window.indexedDB) return null;
   return new Promise((resolve) => {
     try {

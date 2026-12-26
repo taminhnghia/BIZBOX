@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
+import { AuthProvider } from './context/AuthContext';
 import { EcosystemProvider } from './context/EcosystemContext';
 import { Bizbox360Provider } from './context/Bizbox360Context';
+import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppHeader, MobileBottomNav } from './components/NavigationShell';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
@@ -367,9 +369,9 @@ function WorkspaceShell() {
       case 'demand':
         return <DemandExchangeView />;
       case 'seller':
-        return <SellerStudioView />;
+        return <ProtectedRoute workspace="seller"><SellerStudioView /></ProtectedRoute>;
       case 'buyer':
-        return <BuyerStudioView />;
+        return <ProtectedRoute workspace="buyer"><BuyerStudioView /></ProtectedRoute>;
       case 'brands':
         return <BrandEncyclopediaView mode="all" />;
       case 'brands_by_industry':
@@ -383,23 +385,23 @@ function WorkspaceShell() {
       case 'distribution':
         return <DistributionMarketplaceView />;
       case 'founding_partner':
-        return <FoundingPartnerView />;
+        return <ProtectedRoute workspace="account"><FoundingPartnerView /></ProtectedRoute>;
       case 'building':
         return <BuildingMarketplaceView />;
       case 'project_room':
-        return <ProjectRoomView />;
+        return <ProtectedRoute workspace="buyer"><ProjectRoomView /></ProtectedRoute>;
       case 'affiliate':
-        return <AffiliateCenterView />;
+        return <ProtectedRoute workspace="affiliate"><AffiliateCenterView /></ProtectedRoute>;
       case 'ads':
-        return <AdvertisingCenterView />;
+        return <ProtectedRoute workspace="ads"><AdvertisingCenterView /></ProtectedRoute>;
       case 'solutions':
         return <SegmentSolutionsView segment={route.param || 'startups'} />;
       case 'demo_tour':
         return <DemoTourView />;
       case 'partner':
-        return <PartnerView />;
+        return <ProtectedRoute workspace="account"><PartnerView /></ProtectedRoute>;
       case 'business':
-        return <BusinessCenterView />;
+        return <ProtectedRoute workspace="buyer"><BusinessCenterView /></ProtectedRoute>;
       case 'tools':
         return <ToolsCenterView />;
       case 'tool_detail':
@@ -409,17 +411,17 @@ function WorkspaceShell() {
       case 'pricing':
         return <PricingView />;
       case 'account':
-        return <AccountDataView />;
+        return <ProtectedRoute workspace="account"><AccountDataView /></ProtectedRoute>;
       case 'orders':
-        return <OrdersPageView />;
+        return <ProtectedRoute workspace="orders"><OrdersPageView /></ProtectedRoute>;
       case 'bookings':
-        return <BookingsPageView />;
+        return <ProtectedRoute workspace="bookings"><BookingsPageView /></ProtectedRoute>;
       case 'favorites':
-        return <FavoritesPageView />;
+        return <ProtectedRoute workspace="account"><FavoritesPageView /></ProtectedRoute>;
       case 'messages':
-        return <MessagesPageView />;
+        return <ProtectedRoute workspace="messages"><MessagesPageView /></ProtectedRoute>;
       case 'admin':
-        return <AdminView />;
+        return <ProtectedRoute workspace="admin"><AdminView /></ProtectedRoute>;
       case 'help':
         return <HelpPageView />;
       case 'journal':
@@ -437,9 +439,9 @@ function WorkspaceShell() {
       case 'company':
         return <CompanyShowroomView slug={route.param || ''} />;
       case 'company_onboarding':
-        return <CompanyOnboardingView />;
+        return <ProtectedRoute workspace="company_studio"><CompanyOnboardingView /></ProtectedRoute>;
       case 'company_studio':
-        return <CompanyStudioView />;
+        return <ProtectedRoute workspace="company_studio"><CompanyStudioView /></ProtectedRoute>;
       case 'trade':
         return <TradeEventsView initialTab="trade" />;
       case 'events':
@@ -504,23 +506,23 @@ function WorkspaceShell() {
       case 'interlink':
         return <InterlinkExplorerView />;
       case 'inbox':
-        return <InboxActivityView initialTab="inbox" />;
+        return <ProtectedRoute workspace="inbox"><InboxActivityView initialTab="inbox" /></ProtectedRoute>;
       case 'activity':
-        return <InboxActivityView initialTab="activity" />;
+        return <ProtectedRoute workspace="inbox"><InboxActivityView initialTab="activity" /></ProtectedRoute>;
       case 'tasks':
-        return <InboxActivityView initialTab="tasks" />;
+        return <ProtectedRoute workspace="inbox"><InboxActivityView initialTab="tasks" /></ProtectedRoute>;
       case 'approvals':
-        return <InboxActivityView initialTab="approvals" />;
+        return <ProtectedRoute workspace="buyer"><InboxActivityView initialTab="approvals" /></ProtectedRoute>;
       case 'notifications':
-        return <InboxActivityView initialTab="notifications" />;
+        return <ProtectedRoute workspace="inbox"><InboxActivityView initialTab="notifications" /></ProtectedRoute>;
       case 'command_center':
-        return <CommandCenterView />;
+        return <ProtectedRoute workspace="command_center"><CommandCenterView /></ProtectedRoute>;
       case 'search':
         return <SearchResultsView />;
       case 'integrations':
-        return <IntegrationsEntitlementsView initialTab="integrations" />;
+        return <ProtectedRoute workspace="integrations"><IntegrationsEntitlementsView initialTab="integrations" /></ProtectedRoute>;
       case 'entitlements':
-        return <IntegrationsEntitlementsView initialTab="entitlements" />;
+        return <ProtectedRoute workspace="integrations"><IntegrationsEntitlementsView initialTab="entitlements" /></ProtectedRoute>;
       case 'exhibitions':
         return <TradeEventsView initialTab="exhibitions" />;
       case 'network':
@@ -533,7 +535,7 @@ function WorkspaceShell() {
       case 'meetings':
         return <NetworkClubsView initialTab="meetings" />;
       case 'crm':
-        return <NetworkClubsView initialTab="crm" />;
+        return <ProtectedRoute workspace="crm"><NetworkClubsView initialTab="crm" /></ProtectedRoute>;
       case 'contact_spheres':
         return <SpheresPowerTeamsView initialTab="contact" />;
       case 'product_spheres':
@@ -569,15 +571,15 @@ function WorkspaceShell() {
       case 'templates':
         return <AtlasDirectoriesView initialTab="templates" />;
       case 'admin_data':
-        return <AdminDataStudioView initialTab="overview" />;
+        return <ProtectedRoute workspace="admin_data"><AdminDataStudioView initialTab="overview" /></ProtectedRoute>;
       case 'admin_data_import':
-        return <AdminDataStudioView initialTab="import" />;
+        return <ProtectedRoute workspace="admin_data"><AdminDataStudioView initialTab="import" /></ProtectedRoute>;
       case 'admin_data_quality':
-        return <AdminDataStudioView initialTab="quality" />;
+        return <ProtectedRoute workspace="admin_data"><AdminDataStudioView initialTab="quality" /></ProtectedRoute>;
       case 'admin_data_sources':
-        return <AdminDataStudioView initialTab="sources" />;
+        return <ProtectedRoute workspace="admin_data"><AdminDataStudioView initialTab="sources" /></ProtectedRoute>;
       case 'admin_data_review':
-        return <AdminDataStudioView initialTab="review" />;
+        return <ProtectedRoute workspace="admin_data"><AdminDataStudioView initialTab="review" /></ProtectedRoute>;
       case 'insights':
         return <BusinessInsightsView initialTab="overview" />;
       case 'insights_industries':
@@ -591,15 +593,15 @@ function WorkspaceShell() {
       case 'matching':
         return <MatchingHubView />;
       case 'governance':
-        return <GovernanceSecurityView />;
+        return <ProtectedRoute workspace="governance"><GovernanceSecurityView /></ProtectedRoute>;
       case 'super_id':
-        return <SuperIdOnboardingView />;
+        return <ProtectedRoute workspace="account"><SuperIdOnboardingView /></ProtectedRoute>;
       case 'readiness':
-        return <ReadinessConsoleView />;
+        return <ProtectedRoute workspace="readiness"><ReadinessConsoleView /></ProtectedRoute>;
       case 'commerce':
         return <B2BCommerceView />;
       case 'data_acquisition':
-        return <DataAcquisitionView />;
+        return <ProtectedRoute workspace="admin_data"><DataAcquisitionView /></ProtectedRoute>;
       case 'network_growth':
         return <NetworkGrowthView />;
       case 'office_space':
@@ -609,13 +611,13 @@ function WorkspaceShell() {
       case 'community_events':
         return <CommunityImpactV2View />;
       case 'revenue_fund':
-        return <RevenueFundV2View />;
+        return <ProtectedRoute workspace="revenue_fund"><RevenueFundV2View /></ProtectedRoute>;
       case 'vn_korea':
         return <InternationalConnectView initialTab="vn_korea" />;
       case 'global_directory':
         return <InternationalConnectView initialTab="directory" />;
       case 'integration_control':
-        return <IntegrationControlCenterView />;
+        return <ProtectedRoute workspace="integrations"><IntegrationControlCenterView /></ProtectedRoute>;
       case 'login':
         return <AuthPortalView initialMode="login" />;
       case 'register':
@@ -631,7 +633,7 @@ function WorkspaceShell() {
       case 'business_360_detail':
         return <Business360ProfileView slug={route.param} />;
       case 'admin_center':
-        return <AdminCenter30View />;
+        return <ProtectedRoute workspace="admin"><AdminCenter30View /></ProtectedRoute>;
       case 'workflows':
         return <SmartWorkflowsView />;
       case 'not_found':
@@ -660,12 +662,14 @@ function WorkspaceShell() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <EcosystemProvider>
-        <Bizbox360Provider>
-          <WorkspaceShell />
-        </Bizbox360Provider>
-      </EcosystemProvider>
-    </AppProvider>
+    <AuthProvider>
+      <AppProvider>
+        <EcosystemProvider>
+          <Bizbox360Provider>
+            <WorkspaceShell />
+          </Bizbox360Provider>
+        </EcosystemProvider>
+      </AppProvider>
+    </AuthProvider>
   );
 }

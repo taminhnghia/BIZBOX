@@ -46,6 +46,7 @@ import type {
 } from '../data/ecosystemTypes';
 import { detectDuplicateReferral } from '../lib/ecosystemEngine';
 import { slugify } from '../lib/router';
+import { isDemoMode } from '../lib/runtimeMode';
 
 const STORAGE_KEY = 'bizbox_v7_ecosystem_v1';
 
@@ -91,7 +92,37 @@ const DEFAULT_DRAFT: CompanyOnboardingDraft = {
   status: 'draft',
 };
 
+function buildEmptyState(): EcosystemState {
+  return {
+    companies: [],
+    contactSpheres: [],
+    productSpheres: [],
+    powerTeams: [],
+    opportunities: [],
+    events: [],
+    exhibitions: [],
+    members: [],
+    clubs: [],
+    referrals: [],
+    meetings: [],
+    crmRecords: [],
+    onboardingDraft: {
+      ...DEFAULT_DRAFT,
+      city: '',
+      industry: '',
+      contactSphereIds: [],
+      productSphereIds: [],
+      savedAt: '',
+    },
+    followedCompanyIds: [],
+    savedCompanyIds: [],
+    comparedCompanyIds: [],
+    registeredEventIds: [],
+  };
+}
+
 function buildInitialState(): EcosystemState {
+  if (!isDemoMode()) return buildEmptyState();
   return {
     companies: SEED_COMPANIES,
     contactSpheres: SEED_CONTACT_SPHERES,
@@ -114,6 +145,7 @@ function buildInitialState(): EcosystemState {
 }
 
 function loadState(): EcosystemState {
+  if (!isDemoMode()) return buildEmptyState();
   if (typeof window === 'undefined') return buildInitialState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -213,6 +245,7 @@ export function EcosystemProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<EcosystemState>(() => loadState());
 
   useEffect(() => {
+    if (!isDemoMode()) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -623,6 +656,7 @@ export function EcosystemProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetEcosystemDemo = useCallback(() => {
+    if (!isDemoMode()) return;
     const init = buildInitialState();
     setState(init);
     try {

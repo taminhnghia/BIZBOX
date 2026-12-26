@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { resolveRuntimeMode, type RuntimeEnvironmentMode } from './env.js';
+import { verifySupabaseAccessToken } from './supabaseAdapter.js';
 
 /**
  * BIZBOX 360 V12.0 — Server-Side Security, RBAC, Tenant Isolation,
@@ -118,6 +119,55 @@ export function resolveRequestSession(req: IncomingMessage): AuthSession | null 
       mode: 'DEMO_MODE',
       demoRolePreviewIgnored: Boolean(req.headers['x-bizbox-demo-role']),
     };
+  }
+  return null;
+}
+
+const VALID_SERVER_ROLES = new Set<ServerRole>([
+  'platform_admin',
+  'data_steward',
+  'org_admin',
+  'buyer',
+  'seller',
+  'auditor',
+  'viewer',
+]);
+
+function mapAppRoleToServerRole(appRole?: string | null): ServerRole {
+  if (!appRole) return 'viewer';
+  if (VALID_SERVER_ROLES.has(appRole as ServerRole)) return appRole as ServerRole;
+  if (appRole === 'super_admin') return 'platform_admin';
+  if (appRole === 'business_owner') return 'org_admin';
+  if (appRole === 'procurement_employee' || appRole === 'business_buyer') return 'buyer';
+  if (appRole === 'supplier' || appRole === 'manufacturer' || appRole === 'distributor') return 'seller';
+  return 'viewer';
+}
+
+/**
+ * Verifies either an HMAC-signed internal session token or a real Supabase Auth Bearer JWT
+ * against Supabase /auth/v1/user. Never trusts client-supplied orgId or role headers outside DEMO_MODE.
+ */
+export async function resolveRequestSessionAsync(req: IncomingMessage): Promise<AuthSession | null> {
+  const mode = getAppMode();
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const hmacSession = verifySessionToken(token);
+    if (hmacSession) return hmacSession;
+
+    const verified = await verifySupabaseAccessToken(token);
+    if (!verified.ok || !verified.user) return null;
+    return {
+      authenticated: true,
+      actorId: verified.user.id,
+      orgId: `user:${verified.user.id}`,
+      role: mapAppRoleToServerRole(verified.user.appRole),
+      mode,
+      demoRolePreviewIgnored: true,
+    };
+  }
+  if (mode === 'DEMO_MODE') {
+    return resolveRequestSession(req);
   }
   return null;
 }

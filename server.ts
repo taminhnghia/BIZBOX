@@ -16,7 +16,7 @@ import {
   getClientIp,
   getServerAuditLogs,
   recordServerAudit,
-  resolveRequestSession,
+  resolveRequestSessionAsync,
   sharedIdempotencyStore,
 } from './api/_shared/security.ts';
 import { runExplainableMatching } from './src/lib/matchingEngine.ts';
@@ -219,7 +219,7 @@ app.get('/api/v1/v15/ecosystem-summary', (_req: Request, res: Response) => {
 app.post('/api/v1/integrations/test', async (req: Request, res: Response) => {
   const mode = getAppMode();
   if (mode !== 'DEMO_MODE') {
-    const session = resolveRequestSession(req);
+    const session = await resolveRequestSessionAsync(req);
     const authz = authorizeAction(session, 'audit:read');
     if (!authz.allowed) {
       res.status(authz.status).json({ error: authz.reason });
@@ -236,6 +236,8 @@ app.post('/api/v1/integrations/test', async (req: Request, res: Response) => {
 });
 
 app.get('/api/v1/auth/config', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
   const mode = getAppMode();
   const supabase = getSupabasePublicConfig();
   const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY || '').trim() || null;
@@ -246,7 +248,10 @@ app.get('/api/v1/auth/config', (_req: Request, res: Response) => {
     googleOAuthEnabled: supabase.googleOAuthEnabled,
     turnstileEnabled: Boolean(turnstileSiteKey && (process.env.TURNSTILE_SECRET_KEY || '').trim()),
     turnstileSiteKey,
-    demoRoleSwitchAllowed: mode === 'DEMO_MODE' && (process.env.FEATURE_DEMO_ROLE_SWITCH || 'true').toLowerCase() === 'true',
+    demoRoleSwitchAllowed:
+      mode === 'DEMO_MODE' && (process.env.FEATURE_DEMO_ROLE_SWITCH || 'true').toLowerCase() === 'true',
+    allowDemoFallback: mode === 'DEMO_MODE',
+    livePaymentsEnabled: false,
   });
 });
 
@@ -274,7 +279,7 @@ app.get('/api/v1/payments/payos-link', (_req: Request, res: Response) => {
 });
 
 app.post('/api/v1/payments/payos-link', async (req: Request, res: Response) => {
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   const authz = authorizeAction(session, 'order:create');
   if (!authz.allowed && session?.mode !== 'DEMO_MODE') {
     res.status(authz.status).json({ error: authz.reason });
@@ -415,7 +420,7 @@ app.get('/api/v1/international/vn-korea', (req: Request, res: Response) => {
 });
 
 app.get('/api/v1/account/export', async (req: Request, res: Response) => {
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   if (!session) {
     res.status(401).json({ error: 'Authentication required.' });
     return;
@@ -445,7 +450,7 @@ app.get('/api/v1/account/export', async (req: Request, res: Response) => {
 });
 
 app.post('/api/v1/account/deletion-request', async (req: Request, res: Response) => {
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   if (!session) {
     res.status(401).json({ error: 'Authentication required.' });
     return;
@@ -724,9 +729,9 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
   });
 });
 
-app.get('/api/v1/admin/audit', (req: Request, res: Response) => {
+app.get('/api/v1/admin/audit', async (req: Request, res: Response) => {
   const mode = getAppMode();
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   if (mode !== 'DEMO_MODE') {
     const authz = authorizeAction(session, 'audit:read');
     if (!authz.allowed) {
@@ -746,7 +751,7 @@ app.get('/api/v1/admin/audit', (req: Request, res: Response) => {
 });
 
 app.post('/api/v1/orders', async (req: Request, res: Response) => {
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   if (!session) {
     res.status(401).json({ error: 'Authentication required in CONNECTED_STAGING / PRODUCTION_MODE.' });
     return;
