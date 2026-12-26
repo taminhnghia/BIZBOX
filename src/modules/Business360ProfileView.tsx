@@ -9,6 +9,7 @@ import {
   Package,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Wrench,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -54,6 +55,18 @@ const COPY: Record<
     noCerts: string;
     showing: (n: number, total: number) => string;
     loadMore: string;
+    claimBtn: string;
+    claimTitle: string;
+    claimDesc: string;
+    claimEmailLabel: string;
+    claimTaxLabel: string;
+    claimMethodLabel: string;
+    claimMethodDomain: string;
+    claimMethodDocs: string;
+    claimConfirmLabel: string;
+    claimSubmitBtn: string;
+    claimSubmitted: string;
+    claimPendingBadge: string;
   }
 > = {
   vi: {
@@ -83,6 +96,18 @@ const COPY: Record<
     noCerts: 'Chưa có chứng nhận được kiểm duyệt',
     showing: (n, t) => `Đang hiển thị ${n} / ${t} doanh nghiệp mẫu`,
     loadMore: 'Xem thêm 24 doanh nghiệp',
+    claimBtn: 'Nhận quyền quản lý hồ sơ',
+    claimTitle: 'Yêu cầu xác minh quyền sở hữu hồ sơ',
+    claimDesc: 'Quyền quản lý chỉ được cấp sau khi quản trị viên kiểm duyệt hồ sơ pháp lý hoặc xác thực tên miền doanh nghiệp. Dữ liệu cá nhân luôn được giữ riêng tư.',
+    claimEmailLabel: 'Email doanh nghiệp',
+    claimTaxLabel: 'Mã số thuế / Số ĐKKD',
+    claimMethodLabel: 'Phương thức xác minh',
+    claimMethodDomain: 'Xác thực email theo tên miền chính thức',
+    claimMethodDocs: 'Đối chiếu giấy chứng nhận đăng ký doanh nghiệp',
+    claimConfirmLabel: 'Tôi xác nhận là người đại diện được ủy quyền và hiểu rằng yêu cầu sẽ ở trạng thái chờ duyệt.',
+    claimSubmitBtn: 'Gửi yêu cầu xác minh',
+    claimSubmitted: 'Đã ghi nhận yêu cầu nhận quyền quản lý ở trạng thái chờ kiểm duyệt.',
+    claimPendingBadge: 'Đang chờ xác minh quyền sở hữu',
   },
   en: {
     eyebrow: 'Business 360 · Shareable QR Profile',
@@ -111,6 +136,18 @@ const COPY: Record<
     noCerts: 'No verified certificates attached',
     showing: (n, t) => `Showing ${n} / ${t} demo businesses`,
     loadMore: 'Load 24 more',
+    claimBtn: 'Claim profile ownership',
+    claimTitle: 'Profile Ownership Verification Request',
+    claimDesc: 'Ownership is granted only after administrator review of business registration records or corporate domain verification. Personal data remains private.',
+    claimEmailLabel: 'Corporate email',
+    claimTaxLabel: 'Tax ID / Registration number',
+    claimMethodLabel: 'Verification method',
+    claimMethodDomain: 'Verify via official corporate email domain',
+    claimMethodDocs: 'Manual review of business registration documents',
+    claimConfirmLabel: 'I confirm I am an authorized representative and understand this request remains pending review.',
+    claimSubmitBtn: 'Submit verification request',
+    claimSubmitted: 'Ownership claim recorded as pending verification.',
+    claimPendingBadge: 'Ownership claim pending review',
   },
   zh: {
     eyebrow: 'Business 360 · 二维码公开档案',
@@ -139,6 +176,18 @@ const COPY: Record<
     noCerts: '暂无已审核证书',
     showing: (n, t) => `当前显示 ${n} / ${t} 家演示企业`,
     loadMore: '再加载24家',
+    claimBtn: '申请认领档案',
+    claimTitle: '企业档案所有权核验申请',
+    claimDesc: '仅在管理员核验营业执照或企业域名邮箱后才会授予管理权限，个人隐私信息不会公开。',
+    claimEmailLabel: '企业邮箱',
+    claimTaxLabel: '税号 / 注册号',
+    claimMethodLabel: '核验方式',
+    claimMethodDomain: '官方企业域名邮箱验证',
+    claimMethodDocs: '人工审核营业注册材料',
+    claimConfirmLabel: '本人确认系授权代表，并知悉申请将处于待审核状态。',
+    claimSubmitBtn: '提交核验申请',
+    claimSubmitted: '已记录档案认领申请（待核验）。',
+    claimPendingBadge: '所有权核验审核中',
   },
   ja: {
     eyebrow: 'Business 360 · QR共有プロフィール',
@@ -167,6 +216,18 @@ const COPY: Record<
     noCerts: '審査済み認証なし',
     showing: (n, t) => `${t} 社中 ${n} 社を表示中`,
     loadMore: 'さらに24社表示',
+    claimBtn: 'プロフィール管理権を申請',
+    claimTitle: 'プロフィール所有権の確認申請',
+    claimDesc: '管理者が登記情報または法人ドメインを確認した後に管理権限が付与されます。個人情報は公開されません。',
+    claimEmailLabel: '法人メールアドレス',
+    claimTaxLabel: '法人番号 / 税務番号',
+    claimMethodLabel: '確認方法',
+    claimMethodDomain: '公式ドメインメール認証',
+    claimMethodDocs: '法人登記書類の目視審査',
+    claimConfirmLabel: '私は正当な権限を持つ担当者であり、申請が審査待ちになることを理解します。',
+    claimSubmitBtn: '確認申請を送信',
+    claimSubmitted: '所有権申請を審査待ちとして記録しました。',
+    claimPendingBadge: '所有権確認の審査待ち',
   },
   ko: {
     eyebrow: 'Business 360 · QR 공유 프로필',
@@ -195,6 +256,18 @@ const COPY: Record<
     noCerts: '검증된 인증서 없음',
     showing: (n, t) => `총 ${t}개 중 ${n}개 표시 중`,
     loadMore: '24개 더 보기',
+    claimBtn: '프로필 관리 권한 요청',
+    claimTitle: '프로필 소유권 인증 요청',
+    claimDesc: '관리자가 사업자 정보 또는 공식 도메인 이메일을 검증한 뒤에만 관리 권한이 부여되며 개인정보는 공개되지 않습니다.',
+    claimEmailLabel: '기업 이메일',
+    claimTaxLabel: '사업자등록번호 / 세무번호',
+    claimMethodLabel: '인증 방식',
+    claimMethodDomain: '공식 기업 도메인 이메일 인증',
+    claimMethodDocs: '사업자등록 증빙 서류 검토',
+    claimConfirmLabel: '권한이 있는 담당자임을 확인하며 요청이 검토 대기 상태가 됨을 이해합니다.',
+    claimSubmitBtn: '인증 요청 제출',
+    claimSubmitted: '소유권 인증 요청이 검토 대기로 접수되었습니다.',
+    claimPendingBadge: '소유권 인증 검토 대기 중',
   },
 };
 
@@ -203,6 +276,12 @@ export function Business360ProfileView({ slug }: Props) {
   const c = COPY[locale] ?? COPY.vi;
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(24);
+  const [claimOpen, setClaimOpen] = useState(false);
+  const [claimEmail, setClaimEmail] = useState('');
+  const [claimTaxId, setClaimTaxId] = useState('');
+  const [claimMethod, setClaimMethod] = useState<'domain' | 'docs'>('domain');
+  const [claimConfirmed, setClaimConfirmed] = useState(false);
+  const [claimedSlugs, setClaimedSlugs] = useState<string[]>([]);
 
   const selected: V15DemoBusiness | undefined = useMemo(() => {
     if (!slug) return undefined;
@@ -272,15 +351,97 @@ export function Business360ProfileView({ slug }: Props) {
                 <Copy className="w-3.5 h-3.5" />
                 {c.copyLink}
               </button>
+              <button
+                type="button"
+                onClick={() => setClaimOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#F9FAFB] border border-[#D0D5DD] text-[#344054] rounded-md hover:border-[#155EEF] cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#155EEF]" />
+                {c.claimBtn}
+              </button>
             </div>
+            {claimedSlugs.includes(selected.slug) && (
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#175CD3] bg-[#EFF8FF] border border-[#B2DDFF] rounded px-3 py-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {c.claimPendingBadge}
+              </p>
+            )}
           </div>
 
           <div className="lg:col-span-4 bg-[#F9FAFB] border border-[#E4E7EC] rounded-lg p-4 flex flex-col items-center gap-2 text-center">
             <p className="text-xs font-semibold text-[#101828]">{c.shareTitle}</p>
-            <QrCodeSvg code={shareUrl} size={132} />
+            <QrCodeSvg code={shareUrl} size={148} />
             <p className="text-[11px] font-mono text-[#667085] break-all">{shareUrl}</p>
           </div>
         </section>
+
+        {claimOpen && (
+          <section className="bg-white border border-[#155EEF] rounded-lg p-5 space-y-3">
+            <h2 className="text-sm font-bold text-[#101828]">{c.claimTitle}</h2>
+            <p className="text-xs text-[#475467]">{c.claimDesc}</p>
+            <form
+              className="grid sm:grid-cols-2 gap-3 text-xs"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!claimEmail.trim() || !claimTaxId.trim() || !claimConfirmed) return;
+                setClaimedSlugs((prev) => (prev.includes(selected.slug) ? prev : [...prev, selected.slug]));
+                setClaimOpen(false);
+                setClaimConfirmed(false);
+                toast(c.claimSubmitted, 'success');
+              }}
+            >
+              <label className="space-y-1">
+                <span className="font-medium text-[#344054]">{c.claimEmailLabel}</span>
+                <input
+                  type="email"
+                  required
+                  value={claimEmail}
+                  onChange={(e) => setClaimEmail(e.target.value)}
+                  className="w-full h-9 px-3 border border-[#D0D5DD] rounded-md"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-medium text-[#344054]">{c.claimTaxLabel}</span>
+                <input
+                  type="text"
+                  required
+                  value={claimTaxId}
+                  onChange={(e) => setClaimTaxId(e.target.value)}
+                  className="w-full h-9 px-3 border border-[#D0D5DD] rounded-md font-mono"
+                />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="font-medium text-[#344054]">{c.claimMethodLabel}</span>
+                <select
+                  value={claimMethod}
+                  onChange={(e) => setClaimMethod(e.target.value === 'docs' ? 'docs' : 'domain')}
+                  className="w-full h-9 px-3 border border-[#D0D5DD] rounded-md bg-white"
+                >
+                  <option value="domain">{c.claimMethodDomain}</option>
+                  <option value="docs">{c.claimMethodDocs}</option>
+                </select>
+              </label>
+              <label className="flex items-start gap-2 sm:col-span-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={claimConfirmed}
+                  onChange={(e) => setClaimConfirmed(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span className="text-[#475467]">{c.claimConfirmLabel}</span>
+              </label>
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={!claimConfirmed || !claimEmail.trim() || !claimTaxId.trim()}
+                  className="px-4 py-2 text-xs font-semibold bg-[#155EEF] text-white rounded-md hover:bg-[#1047B8] disabled:opacity-50 cursor-pointer"
+                >
+                  {c.claimSubmitBtn}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
 
         <section className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 space-y-1">

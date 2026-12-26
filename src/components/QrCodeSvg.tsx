@@ -1,59 +1,73 @@
+import { useMemo } from 'react';
+import QRCode from 'qrcode';
+
 interface QrCodeSvgProps {
   code: string;
   size?: number;
+  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+  margin?: number;
+}
+
+export interface QrMatrix {
+  size: number;
+  data: Uint8Array;
 }
 
 /**
- * Deterministic inline SVG visual QR label for the Asset Registry demo.
+ * Generates a real ISO/IEC 18004 QR code matrix offline (zero external network calls).
  */
-export function QrCodeSvg({ code, size = 76 }: QrCodeSvgProps) {
-  const cells = 11;
-  const seed = code.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
-  const grid: boolean[] = [];
+export function buildQrMatrix(
+  code: string,
+  errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H' = 'M'
+): QrMatrix {
+  const safePayload = (code || '').trim() || 'https://bizbox-nine.vercel.app';
+  const qr = QRCode.create(safePayload, { errorCorrectionLevel });
+  return {
+    size: qr.modules.size,
+    data: qr.modules.data,
+  };
+}
 
-  for (let r = 0; r < cells; r++) {
-    for (let c = 0; c < cells; c++) {
-      const inTopLeft = r < 3 && c < 3;
-      const inTopRight = r < 3 && c >= cells - 3;
-      const inBottomLeft = r >= cells - 3 && c < 3;
-      if (inTopLeft || inTopRight || inBottomLeft) {
-        const isBorder =
-          r === 0 ||
-          r === 2 ||
-          r === cells - 1 ||
-          r === cells - 3 ||
-          c === 0 ||
-          c === 2 ||
-          c === cells - 1 ||
-          c === cells - 3;
-        grid.push(isBorder || (r === 1 && c === 1) || (r === 1 && c === cells - 2) || (r === cells - 2 && c === 1));
-      } else {
-        const hash = Math.abs(Math.sin((r * cells + c + 1) * (seed % 997 + 13)) * 10000);
-        grid.push(hash - Math.floor(hash) > 0.48);
+/**
+ * Renders a real, scannable ISO/IEC 18004 QR code as an inline offline SVG
+ * with a standard quiet zone margin.
+ */
+export function QrCodeSvg({
+  code,
+  size = 132,
+  errorCorrectionLevel = 'M',
+  margin = 2,
+}: QrCodeSvgProps) {
+  const { pathD, viewBoxSize } = useMemo(() => {
+    try {
+      const matrix = buildQrMatrix(code, errorCorrectionLevel);
+      const total = matrix.size + margin * 2;
+      const segments: string[] = [];
+      for (let r = 0; r < matrix.size; r++) {
+        for (let c = 0; c < matrix.size; c++) {
+          if (matrix.data[r * matrix.size + c]) {
+            segments.push(`M${c + margin},${r + margin}h1v1h-1z`);
+          }
+        }
       }
+      return { pathD: segments.join(''), viewBoxSize: total };
+    } catch {
+      return { pathD: '', viewBoxSize: 21 };
     }
-  }
+  }, [code, errorCorrectionLevel, margin]);
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox={`0 0 ${cells} ${cells}`}
-      className="bg-white p-1 border border-[#D0D5DD] rounded"
-      aria-label={`QR label ${code}`}
+      viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
+      shapeRendering="crispEdges"
+      role="img"
+      aria-label={`QR code: ${code}`}
+      className="bg-white border border-[#D0D5DD] rounded"
     >
-      {grid.map((filled, i) =>
-        filled ? (
-          <rect
-            key={i}
-            x={i % cells}
-            y={Math.floor(i / cells)}
-            width="1"
-            height="1"
-            fill="#101828"
-          />
-        ) : null
-      )}
+      <rect width={viewBoxSize} height={viewBoxSize} fill="#FFFFFF" />
+      <path d={pathD} fill="#101828" />
     </svg>
   );
 }

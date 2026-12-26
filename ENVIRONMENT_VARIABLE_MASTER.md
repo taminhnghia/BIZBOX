@@ -1,4 +1,4 @@
-# BIZBOX 360 V14.0 — Environment Variable Master Inventory
+# BIZBOX 360 V16.0 — Environment Variable Master Inventory
 
 Authoritative template: `.env.example` (zero real secrets committed).
 

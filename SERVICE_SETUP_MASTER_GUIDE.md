@@ -1,7 +1,7 @@
-# BIZBOX 360 V14.0 — Service Setup Master Guide
+# BIZBOX 360 V16.0 — Service Setup Master Guide
 
 Target deployment: `https://bizbox-nine.vercel.app/`  
-Default runtime mode: `DEMO_MODE` (all 13 commercial flags locked `false`, zero live billing, zero secrets committed).
+Default runtime mode: `DEMO_MODE` (all 13 commercial flags locked `false`, zero live billing, zero secrets committed; never share secret keys in chat).
 
 ## Recommended One-Time Activation Order
 

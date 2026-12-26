@@ -64,10 +64,26 @@ export const TOOLS_UI_COPY: Record<
     relatedTitle: string;
     generatedLabel: string;
     emptySearch: string;
+    favoritesTab: string;
+    favoriteAdd: string;
+    favoriteRemove: string;
+    recentToolsTitle: string;
+    printBtn: string;
+    shareBtn: string;
+    sharedToast: string;
+    compareTitle: string;
+    compareSubtitle: string;
+    compareAddBtn: string;
+    compareClearBtn: string;
+    compareEmpty: string;
+    scenarioLabel: string;
+    needFilterLabel: string;
+    allNeeds: string;
+    noLoginNote: string;
   }
 > = {
   vi: {
-    eyebrow: 'BIZBOX Tools · Phiên bản 15.0',
+    eyebrow: 'BIZBOX Tools · Phiên bản 16.0',
     title: 'Trung tâm 60 công cụ tiện ích doanh nghiệp',
     subtitle: 'Bộ công cụ tính toán và khởi tạo nghiệp vụ miễn phí, liên kết trực tiếp với mua sắm, báo giá, mặt bằng và giao thương quốc tế.',
     allCategories: 'Tất cả nhóm (60)',
@@ -96,9 +112,25 @@ export const TOOLS_UI_COPY: Record<
     relatedTitle: 'Công cụ liên quan',
     generatedLabel: 'Nội dung khởi tạo sẵn sàng sao chép',
     emptySearch: 'Không tìm thấy công cụ phù hợp.',
+    favoritesTab: 'Yêu thích',
+    favoriteAdd: 'Lưu yêu thích',
+    favoriteRemove: 'Bỏ yêu thích',
+    recentToolsTitle: 'Công cụ mở gần đây',
+    printBtn: 'In kết quả',
+    shareBtn: 'Chia sẻ liên kết',
+    sharedToast: 'Đã sao chép liên kết kèm thông số đầu vào',
+    compareTitle: 'So sánh phương án tính toán',
+    compareSubtitle: 'Lưu tối đa 3 phương án để đối chiếu chỉ số cạnh nhau trước khi quyết định.',
+    compareAddBtn: 'Thêm vào bảng so sánh',
+    compareClearBtn: 'Xóa so sánh',
+    compareEmpty: 'Chưa có phương án nào được đưa vào bảng so sánh.',
+    scenarioLabel: 'Phương án',
+    needFilterLabel: 'Lọc theo nhu cầu',
+    allNeeds: 'Mọi nhu cầu',
+    noLoginNote: 'Sử dụng miễn phí không cần đăng nhập. Khi kết nối Supabase, lịch sử và công cụ yêu thích sẽ tự động đồng bộ theo tài khoản.',
   },
   en: {
-    eyebrow: 'BIZBOX Tools · Version 15.0',
+    eyebrow: 'BIZBOX Tools · Version 16.0',
     title: '60 Business Utilities Hub',
     subtitle: 'Free operational calculators and generators connected directly to procurement, quotes, offices, and cross-border trade.',
     allCategories: 'All categories (60)',
@@ -127,9 +159,25 @@ export const TOOLS_UI_COPY: Record<
     relatedTitle: 'Related tools',
     generatedLabel: 'Ready-to-copy generated output',
     emptySearch: 'No matching utilities found.',
+    favoritesTab: 'Favorites',
+    favoriteAdd: 'Save favorite',
+    favoriteRemove: 'Remove favorite',
+    recentToolsTitle: 'Recently opened tools',
+    printBtn: 'Print result',
+    shareBtn: 'Share link',
+    sharedToast: 'Copied shareable link with current inputs',
+    compareTitle: 'Scenario comparison',
+    compareSubtitle: 'Pin up to 3 scenarios to compare key outputs side by side.',
+    compareAddBtn: 'Pin to compare',
+    compareClearBtn: 'Clear comparison',
+    compareEmpty: 'No scenarios pinned for comparison yet.',
+    scenarioLabel: 'Scenario',
+    needFilterLabel: 'Filter by need',
+    allNeeds: 'All needs',
+    noLoginNote: 'Free to use without signing in. Account sync for history and favorites activates once Supabase is connected.',
   },
   zh: {
-    eyebrow: 'BIZBOX 工具中心 · V15.0',
+    eyebrow: 'BIZBOX 工具中心 · V16.0',
     title: '60项企业实用工具中心',
     subtitle: '免费的企业计算与模板工具，直连采购、询价、办公空间与国际贸易流程。',
     allCategories: '全部分类 (60)',
@@ -158,9 +206,25 @@ export const TOOLS_UI_COPY: Record<
     relatedTitle: '相关工具',
     generatedLabel: '可直接复制的生成内容',
     emptySearch: '未找到匹配工具。',
+    favoritesTab: '收藏夹',
+    favoriteAdd: '收藏工具',
+    favoriteRemove: '取消收藏',
+    recentToolsTitle: '最近使用的工具',
+    printBtn: '打印结果',
+    shareBtn: '分享链接',
+    sharedToast: '已复制包含当前参数的分享链接',
+    compareTitle: '方案对比',
+    compareSubtitle: '最多保留 3 组方案并排对比关键指标。',
+    compareAddBtn: '加入对比',
+    compareClearBtn: '清空对比',
+    compareEmpty: '暂无加入对比的方案。',
+    scenarioLabel: '方案',
+    needFilterLabel: '按需求筛选',
+    allNeeds: '全部需求',
+    noLoginNote: '基础工具无需登录即可免费使用；连接 Supabase 后可同步历史与收藏。',
   },
   ja: {
-    eyebrow: 'BIZBOX ツールセンター · V15.0',
+    eyebrow: 'BIZBOX ツールセンター · V16.0',
     title: '60種の法人ビジネスツール',
     subtitle: '調達・見積・オフィス・国際取引へそのまま連携できる無料業務ツール集です。',
     allCategories: 'すべて (60)',
@@ -189,9 +253,25 @@ export const TOOLS_UI_COPY: Record<
     relatedTitle: '関連ツール',
     generatedLabel: 'コピー可能な生成テキスト',
     emptySearch: '一致するツールが見つかりません。',
+    favoritesTab: 'お気に入り',
+    favoriteAdd: 'お気に入り登録',
+    favoriteRemove: '解除',
+    recentToolsTitle: '最近開いたツール',
+    printBtn: '印刷',
+    shareBtn: 'リンク共有',
+    sharedToast: '入力値付きの共有リンクをコピーしました',
+    compareTitle: '案の比較',
+    compareSubtitle: '最大3案を並べて主要指標を比較できます。',
+    compareAddBtn: '比較に追加',
+    compareClearBtn: '比較をクリア',
+    compareEmpty: '比較に追加された案はまだありません。',
+    scenarioLabel: '案',
+    needFilterLabel: '目的で絞り込み',
+    allNeeds: 'すべての目的',
+    noLoginNote: '基本ツールはログイン不要で利用できます。Supabase接続後に履歴とお気に入りが同期されます。',
   },
   ko: {
-    eyebrow: 'BIZBOX 도구 센터 · V15.0',
+    eyebrow: 'BIZBOX 도구 센터 · V16.0',
     title: '60가지 비즈니스 유틸리티',
     subtitle: '구매, 견적, 사무실, 국제 무역 흐름과 직접 연결되는 무료 업무 도구 모음입니다.',
     allCategories: '전체 분류 (60)',
@@ -220,6 +300,22 @@ export const TOOLS_UI_COPY: Record<
     relatedTitle: '관련 도구',
     generatedLabel: '복사 가능한 생성 결과',
     emptySearch: '일치하는 도구가 없습니다.',
+    favoritesTab: '즐겨찾기',
+    favoriteAdd: '즐겨찾기 추가',
+    favoriteRemove: '해제',
+    recentToolsTitle: '최근 사용한 도구',
+    printBtn: '인쇄',
+    shareBtn: '링크 공유',
+    sharedToast: '현재 입력값이 포함된 공유 링크가 복사되었습니다',
+    compareTitle: '시나리오 비교',
+    compareSubtitle: '최대 3개 안을 나란히 비교할 수 있습니다.',
+    compareAddBtn: '비교에 추가',
+    compareClearBtn: '비교 초기화',
+    compareEmpty: '비교에 추가된 안이 없습니다.',
+    scenarioLabel: '안',
+    needFilterLabel: '목적별 필터',
+    allNeeds: '전체 목적',
+    noLoginNote: '기본 도구는 로그인 없이 무료로 사용할 수 있으며 Supabase 연결 후 기록과 즐겨찾기가 동기화됩니다.',
   },
 };
 
@@ -297,6 +393,27 @@ export function exportToolResultCsv(
   return `\uFEFF${lines.join('\n')}`;
 }
 
+export type ToolNeedId = 'launch' | 'pricing' | 'sourcing' | 'workspace' | 'growth' | 'global';
+
+export const TOOL_NEED_LABELS: Record<ToolNeedId, Localized5> = {
+  launch: L5('Khởi nghiệp & vận hành', 'Startup & Ops', '创业与运营', '起業・運営', '창업·운영'),
+  pricing: L5('Định giá & lợi nhuận', 'Pricing & Margin', '定价与利润', '価格・利益', '가격·수익'),
+  sourcing: L5('Mua sắm & kho vận', 'Sourcing & Inventory', '采购与库存', '調達・在庫', '구매·재고'),
+  workspace: L5('Thiết lập văn phòng', 'Office Setup', '办公搭建', 'オフィス構築', '사무실 구축'),
+  growth: L5('Bán hàng & tiếp thị', 'Sales & Growth', '销售与增长', '営業・成長', '영업·성장'),
+  global: L5('Xuất nhập khẩu', 'Cross-border Trade', '跨境贸易', '越境貿易', '해외 무역'),
+};
+
+export function getToolNeeds(tool: ToolDefinition): ToolNeedId[] {
+  const numId = Number(tool.id.replace(/\D/g, ''));
+  if (tool.category === 'finance') return numId <= 4 || numId === 7 || numId === 8 ? ['pricing', 'launch'] : ['launch', 'pricing'];
+  if (tool.category === 'procurement') return ['sourcing', 'pricing'];
+  if (tool.category === 'office') return ['workspace', 'launch'];
+  if (tool.category === 'hr') return ['launch', 'workspace'];
+  if (tool.category === 'marketing') return ['growth', 'launch'];
+  return ['global', 'sourcing'];
+}
+
 export function exportToolResultJson(
   tool: ToolDefinition,
   values: Record<string, number | string>,
@@ -305,7 +422,7 @@ export function exportToolResultJson(
 ): string {
   return JSON.stringify(
     {
-      version: '15.0.0',
+      version: '16.0.0',
       toolId: tool.id,
       slug: tool.slug,
       locale,
@@ -329,6 +446,30 @@ export function exportToolResultJson(
 }
 
 const HISTORY_STORAGE_KEY = 'bizbox_v15_tool_history_v1';
+const FAVORITES_STORAGE_KEY = 'bizbox_v16_tool_favorites_v1';
+const RECENTS_STORAGE_KEY = 'bizbox_v16_tool_recents_v1';
+const SCENARIOS_STORAGE_KEY = 'bizbox_v16_tool_scenarios_v1';
+
+export interface ToolScenarioSnapshot {
+  id: string;
+  toolId: string;
+  label: string;
+  inputs: Record<string, number | string>;
+  rows: Array<{ key: string; value: string }>;
+  summary: string;
+  createdAt: string;
+}
+
+/**
+ * Supabase-ready sync contract for tool history and favorites.
+ * In DEMO_MODE this uses localStorage only; remote adapter attaches when Supabase Auth is enabled.
+ */
+export interface ToolHistorySyncAdapter {
+  readonly scope: 'local_demo' | 'supabase_user';
+  loadHistory(): ToolHistoryEntry[];
+  saveHistoryEntry(entry: ToolHistoryEntry): ToolHistoryEntry[];
+  clearHistory(): void;
+}
 
 export function loadToolHistory(): ToolHistoryEntry[] {
   try {
@@ -362,5 +503,148 @@ export function clearToolHistory(): void {
     }
   } catch {
     // Ignore storage errors
+  }
+}
+
+export const localDemoToolSyncAdapter: ToolHistorySyncAdapter = {
+  scope: 'local_demo',
+  loadHistory: loadToolHistory,
+  saveHistoryEntry: saveToolHistoryEntry,
+  clearHistory: clearToolHistory,
+};
+
+export function loadFavoriteTools(): string[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function toggleFavoriteTool(toolId: string): string[] {
+  const prev = loadFavoriteTools();
+  const next = prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev];
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next.slice(0, 60)));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return next;
+}
+
+export function loadRecentToolIds(): string[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(RECENTS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordRecentTool(toolId: string): string[] {
+  const next = [toolId, ...loadRecentToolIds().filter((id) => id !== toolId)].slice(0, 8);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(RECENTS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return next;
+}
+
+export function loadToolScenarios(toolId: string): ToolScenarioSnapshot[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(SCENARIOS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const list = parsed && typeof parsed === 'object' ? parsed[toolId] : [];
+    return Array.isArray(list) ? list.slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveToolScenario(snapshot: ToolScenarioSnapshot): ToolScenarioSnapshot[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [snapshot];
+    const raw = window.localStorage.getItem(SCENARIOS_STORAGE_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const prev: ToolScenarioSnapshot[] = Array.isArray(map[snapshot.toolId]) ? map[snapshot.toolId] : [];
+    const next = [snapshot, ...prev].slice(0, 3);
+    map[snapshot.toolId] = next;
+    window.localStorage.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify(map));
+    return next;
+  } catch {
+    return [snapshot];
+  }
+}
+
+export function clearToolScenarios(toolId: string): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const raw = window.localStorage.getItem(SCENARIOS_STORAGE_KEY);
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    if (map && typeof map === 'object') {
+      delete map[toolId];
+      window.localStorage.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * Encodes tool input parameters safely into a URL-safe base64 string for shareable links.
+ */
+export function encodeToolShareParams(values: Record<string, number | string>): string {
+  try {
+    const json = JSON.stringify(values);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = typeof btoa === 'function' ? btoa(bin) : Buffer.from(bytes).toString('base64');
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function decodeToolShareParams(
+  encoded: string | null | undefined,
+  tool: ToolDefinition
+): Record<string, number | string> | null {
+  if (!encoded || encoded.length > 4000) return null;
+  try {
+    const padded = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (padded.length % 4)) % 4;
+    const b64 = padded + '='.repeat(padLen);
+    const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const out: Record<string, number | string> = getInitialToolValues(tool);
+    for (const inp of tool.inputs) {
+      if (Object.prototype.hasOwnProperty.call(parsed, inp.key)) {
+        const val = parsed[inp.key];
+        if (inp.type === 'number' && typeof val === 'number' && Number.isFinite(val)) {
+          out[inp.key] = val;
+        } else if (typeof val === 'string') {
+          out[inp.key] = val.slice(0, 500);
+        }
+      }
+    }
+    return out;
+  } catch {
+    return null;
   }
 }

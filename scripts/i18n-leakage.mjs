@@ -89,37 +89,53 @@ for (const rel of CORE_FILES) {
   });
 }
 
-// Residual advisory scan across src/modules/
-const modulesDir = path.join(ROOT, 'src/modules');
+// Residual & expanded visible-copy scan across src/components/, src/modules/, src/lib/, and src/data/
+const SCAN_DIRS = ['src/components', 'src/modules', 'src/lib', 'src/data'];
 const advisoryHits = [];
-if (fs.existsSync(modulesDir)) {
-  for (const name of fs.readdirSync(modulesDir)) {
+let verifiedInternalModeLiterals = 0;
+const isInternalRuntimeModeLiteral = (line) =>
+  /===?\s*'DEMO_MODE'|!==?\s*'DEMO_MODE'|useState\(\s*'DEMO_MODE'\s*\)|buildPermissionBoundary\([^)]*'DEMO_MODE'|\|\s*'DEMO_MODE'|mode:\s*'DEMO_MODE'|^\s*(DEMO_MODE|CONNECTED_STAGING|PRODUCTION_MODE)\s*:/.test(line);
+
+for (const dirRel of SCAN_DIRS) {
+  const dirFull = path.join(ROOT, dirRel);
+  if (!fs.existsSync(dirFull)) continue;
+  for (const name of fs.readdirSync(dirFull)) {
     if (!name.endsWith('.tsx') && !name.endsWith('.ts')) continue;
-    const full = path.join(modulesDir, name);
+    const rel = `${dirRel}/${name}`;
+    if (CORE_FILES.includes(rel)) continue;
+    const full = path.join(dirFull, name);
     const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/);
     let count = 0;
     for (const line of lines) {
       if (lineIsComment(line)) continue;
       if (/\(RFQ\)|DEMO_MODE|Seller Studio|Buyer Studio|Brand Center|Project Room|Admin Control Tower/.test(line)) {
-        if (/===?\s*'DEMO_MODE'|!==?\s*'DEMO_MODE'/.test(line)) continue;
-        count += 1;
+        if (isInternalRuntimeModeLiteral(line)) {
+          verifiedInternalModeLiterals += 1;
+          continue;
+        }
+        // Only flag non-English mixed copy in src/modules and src/components (src/lib holds EN metadata & enum keys)
+        if (dirRel === 'src/modules' || dirRel === 'src/components') {
+          count += 1;
+        }
       }
     }
-    if (count > 0) advisoryHits.push({ file: `src/modules/${name}`, hits: count });
+    if (count > 0) advisoryHits.push({ file: rel, hits: count });
   }
 }
 
-console.log('=== BIZBOX 360 V13.1 LANGUAGE LEAKAGE SCAN ===');
+console.log('=== BIZBOX 360 V16.0 LANGUAGE LEAKAGE SCAN ===');
 console.log(`Core surface checked: ${CORE_FILES.length} files`);
+console.log(`Extended directories scanned: ${SCAN_DIRS.join(', ')}`);
 console.log(`Core violations: ${coreViolations.length}`);
 if (coreViolations.length > 0) {
   for (const v of coreViolations) {
     console.error(`FAIL [${v.rule}] ${v.file}:${v.line} -> ${v.snippet}`);
   }
 }
+console.log(`Verified internal runtime mode literals (non-UI): ${verifiedInternalModeLiterals}`);
 
 const totalAdvisory = advisoryHits.reduce((s, h) => s + h.hits, 0);
-console.log(`Advisory module-level legacy hits (outside core surface): ${totalAdvisory} across ${advisoryHits.length} file(s)`);
+console.log(`Advisory module/component visible-copy hits: ${totalAdvisory} across ${advisoryHits.length} file(s)`);
 for (const h of advisoryHits.sort((a, b) => b.hits - a.hits).slice(0, 20)) {
   console.log(`  - ${h.file}: ${h.hits}`);
 }

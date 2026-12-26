@@ -261,6 +261,9 @@ const Business360ProfileView = lazy(() =>
 const AdminCenter30View = lazy(() =>
   import('./modules/AdminCenter30View').then((m) => ({ default: m.AdminCenter30View }))
 );
+const SmartWorkflowsView = lazy(() =>
+  import('./modules/SmartWorkflowsView').then((m) => ({ default: m.SmartWorkflowsView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -629,6 +632,8 @@ function WorkspaceShell() {
         return <Business360ProfileView slug={route.param} />;
       case 'admin_center':
         return <AdminCenter30View />;
+      case 'workflows':
+        return <SmartWorkflowsView />;
       case 'not_found':
       default:
         return <NotFoundView />;
