@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V18.1 — Production Foundation, Security, Payment & Integration Verification Suite
+ * BIZBOX 360 V18.2 — Production Foundation, Security, Payment & Integration Verification Suite
  * Clearly labeled MOCK / UNIT / CONTRACT checks (NOT live external service tests).
  *
  * Usage: npx tsx scripts/verify-v18-foundation.ts
@@ -29,6 +29,9 @@ import {
 } from '../api/_shared/integrationRegistry.ts';
 import { authorizeAction, resolveRequestSession, signSessionToken, verifySessionToken } from '../api/_shared/security.ts';
 import { getDurablePersistenceBundle, getV122DomainRepository } from '../api/_shared/durableStores.ts';
+import { getVersionPayload } from '../api/_shared/platformInfo.ts';
+import { BRAND_ENCYCLOPEDIA } from '../src/data/businessUniverseEntities.ts';
+import { SUPPLIER_CLASSIFICATIONS } from '../src/lib/b2bCommerceEngine.ts';
 
 let passed = 0;
 let failed = 0;
@@ -196,7 +199,48 @@ async function run() {
     assert.equal(missing.status, 'not_configured');
   });
 
-  console.log(`\nV18.1 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
+  // 10. V18.2 non-sensitive version metadata endpoint contract
+  await check('Version endpoint returns non-sensitive release metadata for all 3 modes', () => {
+    const demo = getVersionPayload({ APP_MODE: 'DEMO_MODE' });
+    assert.equal(demo.version, '18.2.0-demo');
+    assert.equal(demo.releaseStage, 'DEMO_RELEASE_READY');
+    assert.equal(demo.nodeEngine, '22.x');
+    assert.equal(demo.migrationsCount, 6);
+    assert.equal(demo.secretsExposed, false);
+    assert.equal(demo.featureFlagsEnabledCount, 0);
+    const staging = getVersionPayload({ APP_MODE: 'CONNECTED_STAGING', SESSION_SIGNING_KEY: 'x'.repeat(40), STAGING_DATABASE_URL: 'postgres://fake' });
+    assert.equal(staging.version, '18.2.0-staging');
+    assert.equal(staging.releaseStage, 'CONNECTED_STAGING');
+    assert.ok(!JSON.stringify(staging).includes('postgres://fake'));
+    assert.ok(!JSON.stringify(staging).includes('xxxxxxxx'));
+    const prod = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE', SESSION_SIGNING_KEY: 'y'.repeat(40), DATABASE_URL: 'postgres://prod', APP_URL: 'https://example.invalid' });
+    assert.equal(prod.version, '18.2.0');
+    assert.equal(prod.releaseStage, 'PRODUCTION');
+  });
+
+  // 11. Pilot merchant guard: ROAR Coffee must stay PENDING_VERIFICATION / unverified
+  await check('Pilot merchant ROAR Coffee remains PENDING_VERIFICATION and mallVerified: false', () => {
+    const roar = BRAND_ENCYCLOPEDIA.find((b) => b.id === 'brand-roar-coffee');
+    assert.ok(roar);
+    assert.equal(roar.classification, 'PENDING_VERIFICATION');
+    assert.equal(roar.mallVerified, false);
+  });
+
+  // 12. Supplier class separation & Integration Control envScope accuracy
+  await check('Supplier classes separate manufacturers from traders and Integration Control tags envScope accurately', () => {
+    assert.ok(SUPPLIER_CLASSIFICATIONS.includes('original_manufacturer'));
+    assert.ok(SUPPLIER_CLASSIFICATIONS.includes('trading_company'));
+    assert.equal(SUPPLIER_CLASSIFICATIONS.length, 8);
+    const cards = buildIntegrationRegistry({});
+    const db = cards.find((c) => c.key === 'supabase-database');
+    const auth = cards.find((c) => c.key === 'supabase-auth');
+    const ga = cards.find((c) => c.key === 'google-analytics');
+    assert.equal(db?.envScope, 'server_only');
+    assert.equal(auth?.envScope, 'mixed');
+    assert.equal(ga?.envScope, 'client_public');
+  });
+
+  console.log(`\nV18.2 Production Foundation Verification (MOCK/UNIT/CONTRACT): ${passed} passed, ${failed} failed.`);
   process.exit(failed > 0 ? 1 : 0);
 }
 

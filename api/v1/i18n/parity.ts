@@ -18,7 +18,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '18.1.0',
+      version: '18.2.0',
       defaultLocale: 'vi',
       supportedLocales: SUPPORTED_LOCALES.map((code) => ({
         code,

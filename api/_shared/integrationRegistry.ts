@@ -56,8 +56,11 @@ export interface IntegrationServiceCard {
   capabilities: string[];
   docFile: string;
   mandatoryForProduction: boolean;
+  envScope: 'server_only' | 'mixed' | 'client_public';
+  enabled: boolean;
   lastVerifiedAt: string | null;
   lastError: string | null;
+  lastFailure: string | null;
 }
 
 function getMissing(vars: string[], env: NodeJS.ProcessEnv): string[] {
@@ -87,6 +90,11 @@ export function buildIntegrationRegistry(env: NodeJS.ProcessEnv = process.env): 
     if (def.restricted) status = 'restricted';
     else if (def.disabledReason) status = 'disabled';
     else if (missing.length === 0) status = 'verification_pending';
+    const hasClientVar = def.requiredVariables.some((v) => v.startsWith('VITE_'));
+    const hasServerVar = def.requiredVariables.some((v) => !v.startsWith('VITE_'));
+    const envScope: IntegrationServiceCard['envScope'] =
+      hasClientVar && hasServerVar ? 'mixed' : hasClientVar ? 'client_public' : 'server_only';
+    const enabled = status !== 'disabled' && status !== 'restricted';
     return {
       key: def.key,
       name: def.name,
@@ -100,8 +108,11 @@ export function buildIntegrationRegistry(env: NodeJS.ProcessEnv = process.env): 
       capabilities: def.capabilities,
       docFile: def.docFile,
       mandatoryForProduction: def.mandatoryForProduction,
+      envScope,
+      enabled,
       lastVerifiedAt: null,
       lastError: null,
+      lastFailure: null,
     };
   };
 

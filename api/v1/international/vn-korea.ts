@@ -44,7 +44,7 @@ export default function handler(req: IncomingMessage & { url?: string }, res: Se
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '18.1.0-demo',
+      version: '18.2.0-demo',
       mode,
       isDemo: true,
       exchangeRatesFabricated: false,
