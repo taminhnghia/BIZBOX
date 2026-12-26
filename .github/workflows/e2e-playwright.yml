@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Optional URL to test instead of local server (e.g. https://bizbox-nine.vercel.app)'
+        required: false
+        default: ''
 
 jobs:
   e2e:
@@ -22,13 +27,13 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install dependencies (clean lockfile)
         run: npm ci
 
       - name: Install Playwright browser (${{ matrix.browser }})
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run unit, build, 60-tool, and localization gates
+      - name: Run typecheck, build, i18n, unit, 60-tool, and V19 foundation gates
         run: |
           npm run typecheck
           npm run build
@@ -38,22 +43,30 @@ jobs:
           npm run test:tools
           npm run test:v18
 
-      - name: Start server and run Playwright E2E check
+      - name: Run smoke & real Playwright E2E (${{ matrix.browser }})
         env:
-          BASE_URL: http://localhost:3000
+          CI: 'true'
           BROWSER: ${{ matrix.browser }}
+          TARGET_URL: ${{ github.event.inputs.target_url }}
         run: |
-          npx tsx server.ts &
-          SERVER_PID=$!
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:3000/api/v1/health && break
-            sleep 1
-          done
-          npm run smoke
-          npm run e2e
-          kill $SERVER_PID || true
+          if [ -n "$TARGET_URL" ]; then
+            export BASE_URL="$TARGET_URL"
+            npm run smoke
+            npm run e2e
+          else
+            export BASE_URL="http://localhost:3000"
+            npx tsx server.ts &
+            SERVER_PID=$!
+            trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+            for i in $(seq 1 30); do
+              curl -sf http://localhost:3000/api/v1/health && break
+              sleep 1
+            done
+            npm run smoke
+            npm run e2e
+          fi
 
-      - name: Upload Playwright screenshots, traces, and reports
+      - name: Upload Playwright screenshots, traces, and JSON reports
         if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -1,24 +1,44 @@
-# BIZBOX 360 V19.0.0-RC.1 — Release Candidate Report
+# BIZBOX 360 V19.0.0-RC.2 — Final Verification & Release Candidate Report
 
-**Version:** `19.0.0-RC.1` (`19.0.0-RC.1-demo` | `19.0.0-RC.1-staging` | `19.0.0-RC.1`)  
-**Release Classification:** **`DEMO_RELEASE_READY` (local)** *(NOT `ENGINEERING_RC_READY` until GitHub Actions Playwright CI completes; NOT `PRODUCTION_READY` until live services, legal review & owner approval complete)*  
-**Live Baseline Verified:** `https://bizbox-nine.vercel.app` is live on **`18.2.0-demo`** (`152/152` smoke PASS, `GET /api/v1/version` HTTP 200 JSON, API `404 JSON`, HSTS + security headers confirmed).
+**Version:** `19.0.0-RC.2` (`19.0.0-RC.2-demo` | `19.0.0-RC.2-staging` | `19.0.0-RC.2`)  
+**Release Classification:** **`DEMO_RELEASE_READY` (local)** *(Live Vercel verified on `19.0.0-RC.1-demo`; NOT `ENGINEERING_RC_READY` until GitHub Actions Playwright CI completes; NOT `CONNECTED_STAGING_READY` or `PRODUCTION_READY`)*  
+**Cycle Type:** Final engineering verification & hardening (no feature expansion).
 
 ---
 
-## 1. Key Engineering Achievements in V19.0.0-RC.1
-1. **Main JS Bundle Optimization (`-47.7%` Uncompressed / `-53.2%` Gzip):**
-   - Split seed catalogs (`data-core-seed`, `data-ecosystem-seed`) and 5-language dictionaries (`i18n-core`) into dedicated cacheable chunks in `vite.config.ts`.
-   - Entry bundle `index-*.js` dropped from **`666.17 kB` (`191.63 kB` gzip)** → **`348.64 kB` (`89.64 kB` gzip)** — decisively under the 400 KB target with **zero Vite chunk-size warnings** and zero removed features.
-2. **Integration Control Center V19 State Enum:**
-   - Added explicit `v19Status` (`NOT_CONFIGURED`, `CONFIGURED_UNVERIFIED`, `CONNECTED`, `DEGRADED`, `FAILED`, `DISABLED`) alongside backward-compatible `canonicalStatus` in `api/_shared/integrationRegistry.ts` (25 records: 16 platform + 9 NEXO).
-3. **Security & `Permissions-Policy` Audit:**
-   - Confirmed zero camera API usage (`getUserMedia`/`mediaDevices`/`BarcodeDetector`) in `src/` and `api/` (QR feature generates ISO/IEC 18004 SVGs via `qrcode`, does not access camera). Retained strict least-privilege `Permissions-Policy: camera=(), microphone=(), geolocation=(self)`.
-4. **CI Hardening (`.github/workflows/e2e-playwright.yml`):**
-   - Added `npm run build` gate ahead of Playwright matrix (`chromium`, `firefox`, `webkit`) on Node `22.x` with `npm ci` and failure screenshot/trace uploads.
-5. **Full Version Sync:** `18.2.0` → `19.0.0-RC.1` across 25 code/config/script files (`84` replacements), `package.json`, `package-lock.json`, and `README.md` (`0` stale refs).
+## 1. Live Vercel Baseline Verified (Pre-Push RC.2)
+- `GET https://bizbox-nine.vercel.app/api/v1/version` → **HTTP 200 JSON**, **`19.0.0-RC.1-demo`**, `nodeEngine: "22.x"`, `apiEndpointsCount: 32`, `migrationsCount: 6`, `secretsExposed: false`.
+- `BASE_URL=https://bizbox-nine.vercel.app npm run smoke` → **`152 passed, 0 failed`**.
 
-## 2. Actual Test Results
-- **PASS:** `npm ci` (`246` pkgs), `tsc --noEmit` (`0` errors), `vite build` (`1.50s`, `0` warnings), `32/32` API handlers (`esbuild`, max `392 KB`), `npm audit` (`0` vulns), `i18n:parity` (`100%`), `i18n:leakage` (`0` violations), `npm test` (`98/98`), `test:tools` (`70/70`), `test:v18` (`12/12` mock/unit/contract), `smoke` local (`152/152`).
-- **BLOCKED:** Playwright real browser E2E (`CHROMIUM_ABSENT` locally; HTTP locale route check `15/15 PASS`).
-- **PRE_PUSH / NOT_RUN:** Live V19.0.0-RC.1 Vercel smoke (currently serving `18.2.0-demo`), live Supabase migrations/RLS, live PayOS v2 webhook reconciliation, live Resend/SMTP delivery, legal/native-speaker review, and owner approval.
+## 2. Real Engineering Fixes Applied in V19.0.0-RC.2
+1. **Eliminated Unnecessary `vendor-charts` Initial Preload (`-481.59 kB` / `-136.38 kB` gzip):**
+   - Discovered `dist/index.html` was `modulepreload`ing `vendor-charts` (`481.43 kB` / `136.39 kB` gzip) on every homepage load even though only lazy-loaded `AdminView` & `BusinessInsightsView` import `recharts`.
+   - Added `build.modulePreload.resolveDependencies` in `vite.config.ts` to exclude `vendor-charts`.
+   - Real total initial JS transfer dropped from **`1,576.25 kB` (`458.26 kB` gzip)** → **`1,094.66 kB` (`321.88 kB` gzip)** (**`-30.6%` real initial JS download**); `CHARTS_PRELOADED: false`.
+2. **Playwright E2E & CI Workflow Hardening:**
+   - Upgraded `scripts/e2e-check.mjs` from `13` → **`22` critical routes**, strict browser validation (`chromium` / `firefox` / `webkit`), capture of **`console` errors**, **`pageerror`**, **same-origin `requestfailed` network failures**, failure screenshots, **Playwright traces (`trace-*.zip`)**, and structured **`e2e-report-*.json`**.
+   - Hardened `.github/workflows/e2e-playwright.yml` with explicit `CI: 'true'`, safe background server `trap ... EXIT` cleanup, optional `workflow_dispatch` `target_url` input (to test live Vercel directly), and guaranteed `if: always()` artifact upload.
+3. **SQL Migration Audit (6 Files):**
+   - Confirmed **76 total RLS/policy lines** across all 6 chronological migrations and **0 destructive `DROP DATABASE` / `TRUNCATE` statements**.
+4. **Version Sync (`19.0.0-RC.1` → `19.0.0-RC.2`):**
+   - Updated 25 runtime/API/UI/script files (`84` replacements), `package.json`, `package-lock.json`, and `README.md` (`0` stale `19.0.0-RC.1` references remain).
+
+## 3. Final Release Readiness Gate Matrix
+| Gate | Status | Supporting Evidence |
+| :--- | :-: | :--- |
+| Live Vercel baseline (`19.0.0-RC.1-demo`) | **PASS** | `152/152` smoke PASS, `/api/v1/version` HTTP 200 JSON |
+| Clean `npm ci` + `tsc` + `vite build` | **PASS** | `246` pkgs (`11s`), `0` TS errors, `1.44s` build, `0` warnings |
+| Dependency audit (`npm audit`) | **PASS** | `0` vulnerabilities (`279` dependencies) |
+| Unit / 60 Tools / V19 Foundation / Smoke | **PASS** | `98/98`, `70/70`, `12/12` (mock/unit/contract), `152/152` local |
+| 5-Language parity & leakage | **PASS** | `100%` parity, `0` core violations, `0` advisory hits |
+| SQL migration static audit (6 files) | **PASS** | `76` RLS/policy lines, `0` destructive lines *(live DB `NOT_RUN`)* |
+| Real Browser E2E (Chromium/Firefox/WebKit) | **BLOCKED** | `CHROMIUM_ABSENT` locally; manual CI trigger instructions below |
+| Live V19.0.0-RC.2 Vercel smoke | **NOT_RUN** | Pre-push (`19.0.0-RC.1-demo` currently live) |
+| Live Supabase / PayOS / Email / Turnstile | **NOT_RUN** | Pending one-time setup session |
+| Legal / Native-Speaker QA / Owner Approval | **NOT_RUN** | Required before `PRODUCTION_READY` |
+
+## 4. Exact Manual Playwright CI Execution Instructions
+1. Push V19.0.0-RC.2 to `main` on `https://github.com/taminhnghia/BIZBOX.git`.
+2. Open **GitHub → Actions → `playwright-browser-e2e`**.
+3. Run **Run workflow** (leave `target_url` blank for local CI server, or pass `https://bizbox-nine.vercel.app` to test live Vercel).
+4. Inspect uploaded artifacts (`playwright-chromium`, `playwright-firefox`, `playwright-webkit`): screenshots, `trace-*.zip`, and `e2e-report-*.json`.

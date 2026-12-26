@@ -1,5 +1,12 @@
 # Changelog
 
+## V19.0.0-RC.2 (BIZBOX 360 — Final Release Verification & Real Transfer Optimization)
+- **Live Baseline Verified:** Confirmed `https://bizbox-nine.vercel.app` is live on **`19.0.0-RC.1-demo`** (`152/152` smoke PASS, `GET /api/v1/version` HTTP 200 JSON).
+- **Real Initial JS Transfer Cut (`-481.59 kB` / `-136.38 kB` gzip):** Removed unintended `modulepreload` of lazy `vendor-charts` (`recharts`) from `dist/index.html` via `build.modulePreload.resolveDependencies` in `vite.config.ts`. Actual initial JS transfer dropped from **`1,576.25 kB` (`458.26 kB` gz)** → **`1,094.66 kB` (`321.88 kB` gz)** (`CHARTS_PRELOADED: false`); `index` chunk **`348.48 kB` (`89.64 kB` gz)**.
+- **Playwright E2E & CI Hardening:** Upgraded `scripts/e2e-check.mjs` to `22` critical routes, strict browser launcher validation, console/page/network failure capture, Playwright traces (`trace-*.zip`), failure screenshots, and `e2e-report-*.json`. Hardened `.github/workflows/e2e-playwright.yml` with explicit `CI: 'true'`, `trap ... EXIT` server cleanup, and manual `target_url` dispatch input.
+- **SQL Migration Static Audit:** Verified all 6 migrations contain **76 RLS/policy lines** and **0 destructive `DROP DATABASE`/`TRUNCATE` lines**.
+- **Version Sync & Verification:** Synced 25 runtime/UI/API/script files (`84` replacements), `package.json`, `package-lock.json`, and `README.md` to `19.0.0-RC.2` (`0` stale `RC.1` refs). Clean `npm ci` (`246` pkgs), `tsc` (`0` errors), `vite build` (`1.44s`), `npm audit` (`0` vulns), `i18n:parity`/`i18n:leakage` (`0` violations), `npm test` (`98/98`), `test:tools` (`70/70`), `test:v18` (`12/12` mock/unit/contract), `smoke` (`152/152`). Real browser E2E remains `BLOCKED` locally (`CHROMIUM_ABSENT`).
+
 ## V19.0.0-RC.1 (BIZBOX 360 — Release Candidate, Performance Split & Integration States)
 - **Live Baseline Verified:** Confirmed `https://bizbox-nine.vercel.app` is live on **`18.2.0-demo`** (`152/152` smoke PASS, `GET /api/v1/version` HTTP 200 JSON, API `404 JSON`, HSTS + security headers confirmed).
 - **Bundle Optimization (`-47.7%` Entry JS):** Extracted `i18n-core` (`127.52 kB`), `data-core-seed` (`108.14 kB`), and `data-ecosystem-seed` (`87.30 kB`) in `vite.config.ts`. Main entry `index-*.js` dropped from **`666.17 kB` (`191.63 kB` gzip)** → **`348.64 kB` (`89.64 kB` gzip)** with **zero chunk-size warnings** and zero removed features (`vite build` `1.50s`).

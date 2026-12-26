@@ -10,7 +10,7 @@ export default function handler(_req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.0.0-RC.1',
+      version: '19.0.0-RC.2',
       mode,
       secretsExposed: false,
       count: services.length,

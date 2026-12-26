@@ -1,4 +1,4 @@
-# BIZBOX 360 V19.0.0-RC.1 — Final One-Time Setup Wizard
+# BIZBOX 360 V19.0.0-RC.2 — Final One-Time Setup Wizard
 
 **Never paste private keys into chat.** Configure all private values directly in Supabase and Vercel dashboards.
 

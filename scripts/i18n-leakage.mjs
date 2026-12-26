@@ -123,7 +123,7 @@ for (const dirRel of SCAN_DIRS) {
   }
 }
 
-console.log('=== BIZBOX 360 V19.0.0-RC.1 LANGUAGE LEAKAGE SCAN ===');
+console.log('=== BIZBOX 360 V19.0.0-RC.2 LANGUAGE LEAKAGE SCAN ===');
 console.log(`Core surface checked: ${CORE_FILES.length} files`);
 console.log(`Extended directories scanned: ${SCAN_DIRS.join(', ')}`);
 console.log(`Core violations: ${coreViolations.length}`);

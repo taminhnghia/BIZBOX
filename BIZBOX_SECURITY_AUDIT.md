@@ -1,4 +1,4 @@
-# BIZBOX 360 V19.0.0-RC.1 — Security Audit Summary
+# BIZBOX 360 V19.0.0-RC.2 — Security Audit Summary
 
 **Scope:** Local static audit + automated contract tests (`npm run test:v18`, `npm audit`, client secret scan, live Vercel HTTP headers).  
 **Status:** No known critical/high dependency or client-bundle secret issues found. Formal third-party penetration test remains **NOT_RUN** before commercial launch.
@@ -13,4 +13,5 @@
 | **Payment & Webhook Integrity** | PayOS HMAC-SHA256 verified with constant-time comparison; `AMOUNT_MISMATCH` rejected; deterministic positive safe-integer `orderCode`; durable `(provider, event_id)` replay guard | **PASS (Contract)** |
 | **Rate Limiting & Input Safety** | Sliding-window per-IP limiter on `/api/*`; server-side pricing/MOQ/stock enforcement; CSV formula neutralization & prototype-key stripping in `importExport.ts`; share-URL strips sensitive fields | **PASS** |
 | **Privacy & Trust Guards** | Personal contact disclosure gated; `qrCheckinSecretTag` stripped from API responses; `paidBoostAllowed: false`; non-MLM referral guard; no real-money fund custody/payouts | **PASS** |
+| **SQL Migration Static Audit** | All 6 migrations audited: `76` RLS/policy lines, `0` destructive `DROP DATABASE`/`TRUNCATE` lines *(live Supabase execution `NOT_RUN`)* | **PASS (Static)** |
 | **Live RLS & Penetration Test** | Requires provisioned Supabase Staging database & external security assessment | **NOT_RUN** |

@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 /**
- * BIZBOX 360 V19.0.0-RC.1 — Multi-Locale / Multi-Viewport Playwright E2E Script
+ * BIZBOX 360 V19.0.0-RC.2 — Multi-Locale / Multi-Viewport Playwright E2E Script
  * Usage:
  *   BASE_URL=http://localhost:3000 npm run e2e
  *   BROWSER=firefox BASE_URL=http://localhost:3000 npm run e2e
+ *   CI=true BROWSER=webkit BASE_URL=https://bizbox-nine.vercel.app npm run e2e
  *
  * Launches real Playwright Chromium/Firefox/WebKit when browser binaries exist.
+ * Captures pageerror, console errors, failed network requests, screenshots,
+ * Playwright traces, and a structured JSON report under test-results/.
  * In CI (CI=true), missing browsers fail loudly.
- * Locally without browser binaries, executes HTTP fallback and reports BLOCKED honestly.
+ * Locally without browser binaries, executes HTTP check separately and reports BLOCKED honestly.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const BROWSER_NAME = (process.env.BROWSER || 'chromium').toLowerCase();
+const ALLOWED_BROWSERS = new Set(['chromium', 'firefox', 'webkit']);
 const IS_CI = process.env.CI === 'true' || process.env.CI === '1';
 const LOCALES = ['vi', 'en', 'zh', 'ja', 'ko'];
 const VIEWPORTS = [
@@ -23,18 +27,27 @@ const VIEWPORTS = [
 ];
 const KEY_ROUTES = [
   '/',
+  '/login',
+  '/directory',
   '/shopping',
   '/services',
   '/space',
   '/commerce',
   '/orders',
-  '/admin-center',
+  '/events',
+  '/trust-v2',
+  '/rewards',
   '/tools',
   '/tools/selling-price-calculator',
   '/workflows',
   '/pillars',
   '/business-360',
+  '/business-360/roar-coffee-roastery',
+  '/contact-spheres',
   '/vn-korea',
+  '/admin-center',
+  '/integration-control',
+  '/readiness',
 ];
 
 async function runHttpLocaleCheck() {
@@ -57,16 +70,25 @@ async function runHttpLocaleCheck() {
 }
 
 async function run() {
+  if (!ALLOWED_BROWSERS.has(BROWSER_NAME)) {
+    console.error(`FAIL: Unsupported BROWSER="${BROWSER_NAME}". Use chromium, firefox, or webkit.`);
+    process.exit(1);
+  }
+
   let browserType;
   try {
     const pw = await import('playwright');
-    browserType = pw[BROWSER_NAME] || pw.chromium;
-  } catch {
+    browserType = pw[BROWSER_NAME];
+    if (!browserType) {
+      throw new Error(`Browser launcher "${BROWSER_NAME}" missing from playwright module.`);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
     if (IS_CI) {
-      console.error('FAIL: Playwright package is missing in CI.');
+      console.error(`FAIL: Playwright package/launcher unavailable in CI: ${msg}`);
       process.exit(1);
     }
-    console.log('BLOCKED: Playwright package is NOT installed — browser E2E was NOT executed.');
+    console.log(`BLOCKED: Playwright package is NOT available — browser E2E (${BROWSER_NAME}) was NOT executed.`);
     const httpFail = await runHttpLocaleCheck();
     process.exit(httpFail > 0 ? 1 : 0);
   }
@@ -87,13 +109,47 @@ async function run() {
 
   let passed = 0;
   let failed = 0;
+  const report = {
+    version: '19.0.0-RC.2',
+    browser: BROWSER_NAME,
+    baseUrl: BASE_URL,
+    timestamp: new Date().toISOString(),
+    consoleErrors: [],
+    pageErrors: [],
+    networkFailures: [],
+    routesChecked: KEY_ROUTES.length,
+    localesChecked: LOCALES,
+    viewportsChecked: VIEWPORTS.map((v) => v.name),
+    passed: 0,
+    failed: 0,
+  };
   const outDir = path.join(process.cwd(), 'test-results');
+
   try {
     fs.mkdirSync(outDir, { recursive: true });
     for (const vp of VIEWPORTS) {
-      const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      await context.tracing.start({ screenshots: true, snapshots: true });
+      const page = await context.newPage();
+
+      page.on('pageerror', (err) => {
+        report.pageErrors.push({ viewport: vp.name, message: err.message });
+      });
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          const text = msg.text();
+          // Ignore known disabled HMR websocket messages if running against dev server
+          if (!/WebSocket|hmr/i.test(text)) {
+            report.consoleErrors.push({ viewport: vp.name, text });
+          }
+        }
+      });
+      page.on('requestfailed', (req) => {
+        const url = req.url();
+        if (url.startsWith(BASE_URL)) {
+          report.networkFailures.push({ viewport: vp.name, url, reason: req.failure()?.errorText || 'failed' });
+        }
+      });
 
       for (const route of KEY_ROUTES) {
         await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
@@ -107,6 +163,7 @@ async function run() {
         } else {
           failed += 1;
           console.error(`FAIL: [${BROWSER_NAME}:${vp.name}] ${route} overflow=${checkState.overflow} textLen=${checkState.textLen}`);
+          await page.screenshot({ path: path.join(outDir, `fail-${route.replace(/[^a-z0-9]/gi, '_')}-${BROWSER_NAME}-${vp.name}.png`), fullPage: false });
         }
       }
 
@@ -122,19 +179,34 @@ async function run() {
       }
 
       if (vp.name === 'desktop' || vp.name === 'mobile') {
-        for (const shotRoute of ['/', '/shopping', '/services', '/space', '/admin-center', '/tools']) {
+        for (const shotRoute of ['/', '/shopping', '/services', '/space', '/admin-center', '/tools', '/integration-control']) {
           const slug = shotRoute === '/' ? 'home' : shotRoute.slice(1);
           await page.goto(`${BASE_URL}${shotRoute}`, { waitUntil: 'networkidle' });
           await page.screenshot({ path: path.join(outDir, `${slug}-${BROWSER_NAME}-${vp.name}.png`), fullPage: false });
         }
       }
 
-      if (errors.length > 0) {
-        failed += errors.length;
-        console.error(`FAIL: [${BROWSER_NAME}:${vp.name}] page errors:`, errors);
-      }
-      await page.close();
+      const tracePath = path.join(outDir, `trace-${BROWSER_NAME}-${vp.name}.zip`);
+      await context.tracing.stop({ path: tracePath });
+      await context.close();
     }
+
+    if (report.pageErrors.length > 0) {
+      failed += report.pageErrors.length;
+      console.error(`FAIL: [${BROWSER_NAME}] page errors:`, report.pageErrors);
+    }
+    if (report.consoleErrors.length > 0) {
+      failed += report.consoleErrors.length;
+      console.error(`FAIL: [${BROWSER_NAME}] console errors:`, report.consoleErrors);
+    }
+    if (report.networkFailures.length > 0) {
+      failed += report.networkFailures.length;
+      console.error(`FAIL: [${BROWSER_NAME}] same-origin network failures:`, report.networkFailures);
+    }
+
+    report.passed = passed;
+    report.failed = failed;
+    fs.writeFileSync(path.join(outDir, `e2e-report-${BROWSER_NAME}.json`), JSON.stringify(report, null, 2));
   } finally {
     await browser.close();
   }
