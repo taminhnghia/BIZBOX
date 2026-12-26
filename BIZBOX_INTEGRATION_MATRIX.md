@@ -1,7 +1,8 @@
-# BIZBOX 360 V18.2.0 — Integration Matrix
+# BIZBOX 360 V19.0.0-RC.1 — Integration Matrix
 
 All **25 service cards** (`16` platform services + `9` NEXO ecosystem connectors) exposed via `GET /api/v1/integrations/control` and `POST /api/v1/integrations/test`.  
-**Strict Rule:** Zero secret values are ever sent to browsers. Env presence yields `CONFIGURED` (`verification_pending`), **never** `CONNECTED`, until a live handshake succeeds.
+**Explicit V19 States (`v19Status`):** `NOT_CONFIGURED` | `CONFIGURED_UNVERIFIED` | `CONNECTED` | `DEGRADED` | `FAILED` | `DISABLED`.  
+**Strict Rule:** Zero secret values are ever sent to browsers. Env presence yields `CONFIGURED_UNVERIFIED`, **never** `CONNECTED`, until a live handshake succeeds.
 
 | Key | Service | Category | Env Scope | Required Variables | Mandatory (Prod) | Default Status (No Creds) |
 | :--- | :--- | :--- | :--- | :--- | :-: | :--- |

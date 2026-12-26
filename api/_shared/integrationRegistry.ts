@@ -26,6 +26,14 @@ export type CanonicalIntegrationStatus =
   | 'CONNECTION_FAILED'
   | 'DISABLED';
 
+export type V19IntegrationStatus =
+  | 'NOT_CONFIGURED'
+  | 'CONFIGURED_UNVERIFIED'
+  | 'CONNECTED'
+  | 'DEGRADED'
+  | 'FAILED'
+  | 'DISABLED';
+
 export function toCanonicalIntegrationStatus(status: IntegrationStatus): CanonicalIntegrationStatus {
   switch (status) {
     case 'connected':
@@ -43,6 +51,23 @@ export function toCanonicalIntegrationStatus(status: IntegrationStatus): Canonic
   }
 }
 
+export function toV19IntegrationStatus(status: IntegrationStatus): V19IntegrationStatus {
+  switch (status) {
+    case 'connected':
+      return 'CONNECTED';
+    case 'connection_failed':
+      return 'FAILED';
+    case 'disabled':
+    case 'restricted':
+      return 'DISABLED';
+    case 'configured':
+    case 'verification_pending':
+      return 'CONFIGURED_UNVERIFIED';
+    default:
+      return 'NOT_CONFIGURED';
+  }
+}
+
 export interface IntegrationServiceCard {
   key: string;
   name: string;
@@ -50,6 +75,7 @@ export interface IntegrationServiceCard {
   purpose: string;
   status: IntegrationStatus;
   canonicalStatus: CanonicalIntegrationStatus;
+  v19Status: V19IntegrationStatus;
   environment: RuntimeEnvironmentMode;
   requiredVariables: string[];
   missingVariables: string[];
@@ -102,6 +128,7 @@ export function buildIntegrationRegistry(env: NodeJS.ProcessEnv = process.env): 
       purpose: def.purpose,
       status,
       canonicalStatus: toCanonicalIntegrationStatus(status),
+      v19Status: toV19IntegrationStatus(status),
       environment: mode,
       requiredVariables: def.requiredVariables,
       missingVariables: missing,

@@ -57,6 +57,28 @@ export default defineConfig(() => {
                 return 'vendor-react';
               }
             }
+            if (id.includes('/src/data/ecosystemSeed') || id.includes('/src/data/bizbox360Seed')) {
+              return 'data-ecosystem-seed';
+            }
+            if (
+              id.includes('/src/data/seed.ts') ||
+              id.includes('/src/data/seedV3') ||
+              id.includes('/src/data/demoMarketplaceExpansion') ||
+              id.includes('/src/data/catalogV4') ||
+              id.includes('/src/data/businessUniverseTaxonomies')
+            ) {
+              return 'data-core-seed';
+            }
+            if (
+              id.includes('/src/lib/i18nEngine') ||
+              id.includes('/src/lib/i18n.ts') ||
+              id.includes('/src/lib/i18nUnified') ||
+              id.includes('/src/lib/v122I18n') ||
+              id.includes('/src/lib/navI18n') ||
+              id.includes('/src/lib/demoDataI18n')
+            ) {
+              return 'i18n-core';
+            }
             return undefined;
           },
         },

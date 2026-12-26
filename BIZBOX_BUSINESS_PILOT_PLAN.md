@@ -1,4 +1,4 @@
-# BIZBOX 360 V18.2.0 — Business Pilot Plan
+# BIZBOX 360 V19.0.0-RC.1 — Business Pilot Plan
 
 ## 1. Synthetic Pilot Dataset Inventory (Verified via `npm run test:tools`)
 - **Products:** `500` unique records (including office coffee, furniture, stationery, equipment, pantry, services)

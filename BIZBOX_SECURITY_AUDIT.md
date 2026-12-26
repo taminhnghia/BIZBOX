@@ -1,4 +1,4 @@
-# BIZBOX 360 V18.2.0 — Security Audit Summary
+# BIZBOX 360 V19.0.0-RC.1 — Security Audit Summary
 
 **Scope:** Local static audit + automated contract tests (`npm run test:v18`, `npm audit`, client secret scan, live Vercel HTTP headers).  
 **Status:** No known critical/high dependency or client-bundle secret issues found. Formal third-party penetration test remains **NOT_RUN** before commercial launch.
@@ -7,7 +7,7 @@
 | :--- | :--- | :-: |
 | **Dependency Vulnerabilities** | `npm audit --json` across `279` dependencies (`216` prod, `51` dev, `39` optional): **`0` vulnerabilities**; `xlsx@0.18.5` completely removed | **PASS** |
 | **Secret Isolation** | `grep` across `src/` & `index.html`: zero server secret references leaked; `GET /api/v1/version` & `/api/v1/integrations/control` expose zero secret values (`secretsExposed: false`) | **PASS** |
-| **HTTP Security Headers (Live Vercel)** | `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self)` | **PASS** |
+| **HTTP Security Headers (Live Vercel)** | `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self)` *(audited: zero `getUserMedia`/camera scanner calls in `src/` or `api/`, QR is SVG generation only)* | **PASS** |
 | **Authentication & Fail-Closed Mode** | Outside `DEMO_MODE`, missing/invalid Bearer tokens return `null` (forged `x-bizbox-org-id` / `x-bizbox-demo-role` ignored); Supabase Auth verify/refresh/revoke return `503` when unconfigured | **PASS** |
 | **Tenant Isolation & RBAC** | Cross-organization access denied with `403`; order ownership enforced before payment link creation | **PASS** |
 | **Payment & Webhook Integrity** | PayOS HMAC-SHA256 verified with constant-time comparison; `AMOUNT_MISMATCH` rejected; deterministic positive safe-integer `orderCode`; durable `(provider, event_id)` replay guard | **PASS (Contract)** |

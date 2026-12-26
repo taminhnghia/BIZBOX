@@ -1,4 +1,4 @@
-# BIZBOX 360 V18.2.0 — Rollback & Recovery Plan
+# BIZBOX 360 V19.0.0-RC.1 — Rollback & Recovery Plan
 
 ## 1. Emergency Feature Freeze (Fastest — < 1 minute)
 If a commercial or integration issue occurs after staging/production activation:
@@ -8,7 +8,7 @@ If a commercial or integration issue occurs after staging/production activation:
 
 ## 2. Application Deployment Rollback (< 2 minutes)
 1. Open **Vercel Dashboard → Deployments**.
-2. Select the last verified deployment (e.g., **`18.1.0-demo`** — verified `151/151` smoke tests).
+2. Select the last verified deployment (e.g., **`18.2.0-demo`** — verified `152/152` smoke tests).
 3. Click **`...` → Instant Rollback**.
 4. Confirm `GET /api/v1/health` returns expected previous version and `BASE_URL=https://bizbox-nine.vercel.app npm run smoke` matches baseline.
 

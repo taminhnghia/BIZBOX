@@ -7,7 +7,7 @@ export default function handler(_req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '18.2.0',
+      version: '19.0.0-RC.1',
       count: ALL_TOOLS.length,
       categories: TOOL_CATEGORIES.map((id) => ({ id, label: TOOL_CATEGORY_LABELS[id] })),
       tools: ALL_TOOLS.map((t) => ({

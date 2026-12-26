@@ -28,9 +28,10 @@ jobs:
       - name: Install Playwright browser (${{ matrix.browser }})
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run unit, 60-tool, and localization gates
+      - name: Run unit, build, 60-tool, and localization gates
         run: |
           npm run typecheck
+          npm run build
           npm run i18n:parity
           npm run i18n:leakage
           npm test
