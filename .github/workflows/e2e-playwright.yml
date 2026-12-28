@@ -33,7 +33,7 @@ jobs:
       - name: Install Playwright browser (${{ matrix.browser }})
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run typecheck, build, i18n, unit, 60-tool, and V19 foundation gates
+      - name: Run typecheck, build, i18n, unit, 60-tool, V19 foundation, and V22 directory gates
         run: |
           npm run typecheck
           npm run build
@@ -42,6 +42,7 @@ jobs:
           npm test
           npm run test:tools
           npm run test:v18
+          npm run test:v22
 
       - name: Run smoke & real Playwright E2E (${{ matrix.browser }})
         env:

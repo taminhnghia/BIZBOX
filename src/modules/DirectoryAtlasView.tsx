@@ -21,6 +21,7 @@ import { buildBusinessGraph, matchCompaniesByDna } from '../lib/ecosystemEngine'
 import type { CompanyTemplateType, DataProvenance } from '../data/ecosystemTypes';
 import type { MapMarkerItem } from '../components/BizboxMap';
 import { V14ExpandedCatalogSection } from '../components/V14ExpandedCatalogSection';
+import { V22PublicDirectoryPanel } from '../components/V22PublicDirectoryPanel';
 
 const BizboxMap = lazy(() =>
   import('../components/BizboxMap').then((m) => ({ default: m.BizboxMap }))
@@ -196,6 +197,9 @@ export function DirectoryAtlasView({ mode = 'directory' }: { mode?: 'directory' 
           </button>
         </div>
       </div>
+
+      {/* V22.1 Real DB-Paginated Public Business Directory */}
+      <V22PublicDirectoryPanel />
 
       {/* Filter & View Switcher */}
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 space-y-4">

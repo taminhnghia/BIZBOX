@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Database,
   Download,
   FileSpreadsheet,
   Lock,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Upload,
 } from 'lucide-react';
@@ -27,11 +29,27 @@ function makeAuthHeaders(token: string | null): Record<string, string> {
   return h;
 }
 
+const PERSISTENCE_BADGE: Record<string, { label: string; cls: string }> = {
+  supabase_rest: {
+    label: 'DB thật (Supabase Atomic RPC)',
+    cls: 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]',
+  },
+  in_memory_demo_sandbox: {
+    label: 'Bộ nhớ thử nghiệm (không lưu bền vững)',
+    cls: 'bg-[#FFF4E5] text-[#B54708] border-[#FDB022]',
+  },
+  unconfigured_fail_closed: {
+    label: 'Chưa cấu hình DB (Fail-Closed 503)',
+    cls: 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]',
+  },
+};
+
 export function V22PilotImportPanel() {
   const { toast } = useApp();
   const { session } = useAuth();
   const accessToken = session?.accessToken ?? null;
 
+  const [persistence, setPersistence] = useState<string>('');
   const [sourceType, setSourceType] = useState<V22ImportSourceType>('xlsx');
   const [fileName, setFileName] = useState('');
   const [sheetNames, setSheetNames] = useState<string[]>([]);
@@ -56,22 +74,35 @@ export function V22PilotImportPanel() {
         fetch('/api/v1/directory?view=admin-private', { headers }),
         fetch('/api/v1/directory/claims', { headers }),
       ]);
+      const errors: string[] = [];
+
       if (bRes.ok) {
         const d = await bRes.json();
+        setPersistence(String(d.persistence || ''));
         setHistory(Array.isArray(d.batches) ? d.batches : []);
-      } else if (bRes.status === 401 || bRes.status === 403) {
-        setStatusError('Cần quyền Platform Admin hoặc Data Steward để xem lô nhập và hồ sơ riêng tư.');
+      } else {
+        const errBody = await bRes.json().catch(() => ({}));
+        errors.push(
+          bRes.status === 401 || bRes.status === 403
+            ? 'Cần quyền Platform Admin hoặc Data Steward để xem lô nhập và hồ sơ riêng tư.'
+            : String(errBody.error || `Import API lỗi HTTP ${bRes.status}.`)
+        );
       }
       if (oRes.ok) {
         const d = await oRes.json();
+        if (d.persistence) setPersistence(String(d.persistence));
         setPrivateOrgs(Array.isArray(d.orgs) ? d.orgs : []);
+      } else if (oRes.status !== 401 && oRes.status !== 403) {
+        const errBody = await oRes.json().catch(() => ({}));
+        errors.push(String(errBody.error || `Directory API lỗi HTTP ${oRes.status}.`));
       }
       if (cRes.ok) {
         const d = await cRes.json();
         setClaims(Array.isArray(d.claims) ? d.claims : []);
       }
+      if (errors.length > 0) setStatusError(errors[0]);
     } catch {
-      setStatusError('Không thể kết nối API quản trị V22.');
+      setStatusError('Không thể kết nối API quản trị V22.1.');
     }
   };
 
@@ -79,6 +110,26 @@ export function V22PilotImportPanel() {
     void loadAdminState();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken]);
+
+  const reloadBatchById = async (batchId: string) => {
+    setBusy(true);
+    setStatusError(null);
+    try {
+      const resp = await fetch(`/api/v1/admin/directory-import?batchId=${encodeURIComponent(batchId)}`, {
+        headers: makeAuthHeaders(accessToken),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `Không tải được batch HTTP ${resp.status}.`);
+      if (data.persistence) setPersistence(String(data.persistence));
+      setPreviewBatch(data.batch);
+      setSubTab('wizard');
+      toast(`Đã tải lại lô ${data.batch.batchCode} từ persistence backend.`, 'info');
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Lỗi tải lại lô preview.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleDownloadRealXlsxTemplate = () => {
     const sample = buildSyntheticPilot20TestFixture().slice(0, 2);
@@ -105,6 +156,10 @@ export function V22PilotImportPanel() {
 
   const handleFileUpload = async (file: File | null) => {
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setStatusError('Tệp vượt quá giới hạn an toàn 5 MB.');
+      return;
+    }
     setBusy(true);
     setStatusError(null);
     setPreviewBatch(null);
@@ -159,9 +214,11 @@ export function V22PilotImportPanel() {
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Preview thất bại.');
+      if (!resp.ok || data.ok === false) throw new Error(data.error || 'Preview thất bại.');
+      if (data.persistence) setPersistence(String(data.persistence));
       setPreviewBatch(data.batch);
       toast(`Dry-run xong: ${data.batch.newRows} mới, ${data.batch.reviewRows} cần rà soát, ${data.batch.rejectedRows} lỗi.`, 'info');
+      await loadAdminState();
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : 'Lỗi preview backend.');
     } finally {
@@ -190,6 +247,7 @@ export function V22PilotImportPanel() {
   const handleResolveConflict = async (rowNumber: number, decision: 'skip' | 'create_separate' | 'reject') => {
     if (!previewBatch) return;
     setBusy(true);
+    setStatusError(null);
     try {
       const resp = await fetch('/api/v1/admin/directory-import', {
         method: 'POST',
@@ -202,15 +260,8 @@ export function V22PilotImportPanel() {
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Không cập nhật được quyết định.');
-      const refresh = await fetch(`/api/v1/admin/directory-import?batchId=${encodeURIComponent(previewBatch.id)}`, {
-        headers: makeAuthHeaders(accessToken),
-      });
-      if (refresh.ok) {
-        const rd = await refresh.json();
-        setPreviewBatch(rd.batch);
-      }
-      toast(`Đã ghi quyết định "${decision}" cho dòng ${rowNumber}.`, 'success');
+      if (!resp.ok || data.ok === false) throw new Error(data.error || 'Không cập nhật được quyết định.');
+      await reloadBatchById(previewBatch.id);
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : 'Lỗi xử lý xung đột.');
     } finally {
@@ -233,8 +284,8 @@ export function V22PilotImportPanel() {
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Commit thất bại.');
-      setPreviewBatch(data.batch);
+      if (!resp.ok || data.ok === false) throw new Error(data.error || 'Commit thất bại.');
+      if (data.batch) setPreviewBatch(data.batch);
       toast(
         `Commit hoàn tất: thêm ${data.insertedCount}, cập nhật ${data.updatedCount}, bỏ qua trùng ${data.skippedDuplicateCount}, giữ rà soát ${data.reviewHeldCount}.`,
         'success'
@@ -247,8 +298,42 @@ export function V22PilotImportPanel() {
     }
   };
 
-  const decideClaim = async (claimId: string, decision: 'APPROVED' | 'REJECTED' | 'DISPUTED' | 'NEEDS_INFORMATION') => {
+  const handleRollbackBatch = async (batchId: string, batchCode: string) => {
     setBusy(true);
+    setStatusError(null);
+    try {
+      const resp = await fetch('/api/v1/admin/directory-import', {
+        method: 'POST',
+        headers: makeAuthHeaders(accessToken),
+        body: JSON.stringify({
+          action: 'rollback',
+          batchId,
+          note: `Admin rollback from Data Studio UI (${batchCode})`,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.ok === false) throw new Error(data.error || 'Rollback thất bại.');
+      toast(
+        `Đã rollback lô ${batchCode}: xóa ${data.deletedOrgsCount} bản ghi draft chưa claim, bảo vệ ${data.protectedOrgsCount} bản ghi đã xác nhận.`,
+        'success'
+      );
+      if (previewBatch?.id === batchId) {
+        setPreviewBatch({ ...previewBatch, status: 'ROLLED_BACK' });
+      }
+      await loadAdminState();
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Lỗi rollback.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const decideClaim = async (
+    claimId: string,
+    decision: 'APPROVED' | 'REJECTED' | 'DISPUTED' | 'NEEDS_INFORMATION' | 'REVOKED'
+  ) => {
+    setBusy(true);
+    setStatusError(null);
     try {
       const resp = await fetch('/api/v1/directory/claims', {
         method: 'POST',
@@ -256,7 +341,7 @@ export function V22PilotImportPanel() {
         body: JSON.stringify({ action: 'decision', claimId, decision }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Không duyệt được claim.');
+      if (!resp.ok || data.ok === false) throw new Error(data.error || 'Không duyệt được claim.');
       toast(`Đã cập nhật trạng thái claim → ${decision}.`, 'success');
       await loadAdminState();
     } catch (err) {
@@ -268,6 +353,7 @@ export function V22PilotImportPanel() {
 
   const adminPublishOrg = async (orgId: string, directoryStatus: 'PUBLISHED' | 'HIDDEN') => {
     setBusy(true);
+    setStatusError(null);
     try {
       const resp = await fetch('/api/v1/directory/claims', {
         method: 'PATCH',
@@ -275,7 +361,7 @@ export function V22PilotImportPanel() {
         body: JSON.stringify({ orgId, directoryStatus }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Không đổi được trạng thái xuất bản.');
+      if (!resp.ok || data.ok === false) throw new Error(data.error || 'Không đổi được trạng thái xuất bản.');
       toast(`Đã chuyển trạng thái gian hàng → ${directoryStatus}.`, 'success');
       await loadAdminState();
     } catch (err) {
@@ -285,14 +371,23 @@ export function V22PilotImportPanel() {
     }
   };
 
+  const badge = PERSISTENCE_BADGE[persistence] || null;
+
   return (
     <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-4 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E7EC] pb-3">
         <div>
-          <p className="text-[11px] font-semibold text-[#155EEF] uppercase tracking-wide">
-            BIZBOX V22.0 · Admin Data Studio 2.0
-          </p>
-          <h2 className="text-base font-bold text-[#101828] mt-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[11px] font-semibold text-[#155EEF] uppercase tracking-wide">
+              BIZBOX V22.1 · Admin Data Studio 2.0
+            </p>
+            {badge && (
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border rounded ${badge.cls}`}>
+                <Database className="w-3 h-3" /> {badge.label}
+              </span>
+            )}
+          </div>
+          <h2 className="text-base font-bold text-[#101828] mt-1">
             Import Danh bạ 23 trường (XLSX thật / CSV / Google Sheet export / VinaSheet)
           </h2>
           <p className="text-[#475467] mt-0.5">
@@ -418,12 +513,22 @@ export function V22PilotImportPanel() {
                 <h3 className="font-bold text-[#101828]">
                   Mã lô: <span className="font-mono text-[#155EEF]">{previewBatch.batchCode}</span> · Trạng thái: {previewBatch.status}
                 </h3>
-                <a
-                  href={`/api/v1/admin/directory-import?batchId=${encodeURIComponent(previewBatch.id)}&format=errors.csv`}
-                  className="text-[#155EEF] font-semibold inline-flex items-center gap-1 hover:underline"
-                >
-                  <Download className="w-3.5 h-3.5" /> Xuất lỗi CSV
-                </a>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => reloadBatchById(previewBatch.id)}
+                    className="text-[#475467] font-semibold inline-flex items-center gap-1 hover:text-[#101828] cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Tải lại từ DB
+                  </button>
+                  <a
+                    href={`/api/v1/admin/directory-import?batchId=${encodeURIComponent(previewBatch.id)}&format=errors.csv`}
+                    className="text-[#155EEF] font-semibold inline-flex items-center gap-1 hover:underline"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Xuất lỗi CSV
+                  </a>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center">
@@ -441,6 +546,20 @@ export function V22PilotImportPanel() {
                   </div>
                 ))}
               </div>
+
+              {previewBatch.qcChecklist && previewBatch.qcChecklist.length > 0 && (
+                <div className="bg-white border border-[#E4E7EC] rounded p-3 space-y-1">
+                  <p className="font-semibold text-[#101828]">Checklist từ tab 02_Quy trình QC ({previewBatch.qcChecklist.length} mục)</p>
+                  <ul className="space-y-0.5 text-[#475467]">
+                    {previewBatch.qcChecklist.map((qc, i) => (
+                      <li key={i} className="flex items-center justify-between gap-2">
+                        <span><strong className="font-mono">{qc.step}</strong> · {qc.requirement}</span>
+                        <span className="font-semibold text-[#101828]">{qc.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="overflow-x-auto bg-white border border-[#E4E7EC] rounded">
                 <table className="w-full text-left min-w-[780px]">
@@ -501,7 +620,7 @@ export function V22PilotImportPanel() {
                     onClick={commitBatch}
                     className="h-9 px-4 bg-[#067647] text-white font-semibold rounded-md disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" /> Xác nhận Import (Idempotent Transaction)
+                    <CheckCircle2 className="w-4 h-4" /> Xác nhận Import (Atomic DB Transaction)
                   </button>
                 </div>
               )}
@@ -518,9 +637,9 @@ export function V22PilotImportPanel() {
             </button>
           </div>
           {history.length === 0 ? (
-            <p className="text-[#667085] py-4">Chưa có lô import nào trong phiên hiện tại.</p>
+            <p className="text-[#667085] py-4">Chưa có lô import nào được lưu.</p>
           ) : (
-            <table className="w-full text-left min-w-[680px]">
+            <table className="w-full text-left min-w-[740px]">
               <thead className="border-b border-[#E4E7EC] text-[#667085]">
                 <tr>
                   <th className="py-2 pr-2">Batch</th>
@@ -528,7 +647,8 @@ export function V22PilotImportPanel() {
                   <th className="py-2 px-2">Tổng</th>
                   <th className="py-2 px-2">Đã nhập</th>
                   <th className="py-2 px-2">Trạng thái</th>
-                  <th className="py-2 pl-2">Thời gian</th>
+                  <th className="py-2 px-2">Thời gian</th>
+                  <th className="py-2 pl-2">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC]">
@@ -539,7 +659,27 @@ export function V22PilotImportPanel() {
                     <td className="py-2 px-2 font-mono">{b.totalRows}</td>
                     <td className="py-2 px-2 font-mono">{b.importedRows}</td>
                     <td className="py-2 px-2 font-semibold">{b.status}</td>
-                    <td className="py-2 pl-2 text-[#667085]">{b.createdAt.slice(0, 19).replace('T', ' ')}</td>
+                    <td className="py-2 px-2 text-[#667085]">{b.createdAt.slice(0, 19).replace('T', ' ')}</td>
+                    <td className="py-2 pl-2 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => reloadBatchById(b.id)}
+                        className="px-2 py-0.5 border border-[#D0D5DD] rounded bg-white hover:border-[#155EEF] cursor-pointer"
+                      >
+                        Mở
+                      </button>
+                      {(b.status === 'COMMITTED' || b.status === 'PARTIAL') && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleRollbackBatch(b.id, b.batchCode)}
+                          className="px-2 py-0.5 border border-[#FECDCA] text-[#B42318] rounded bg-[#FEF3F2] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" /> Rollback lô
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -603,14 +743,14 @@ export function V22PilotImportPanel() {
           {claims.length === 0 ? (
             <p className="text-[#667085] py-4">Chưa có yêu cầu nhận quyền quản lý doanh nghiệp nào.</p>
           ) : (
-            <table className="w-full text-left min-w-[720px]">
+            <table className="w-full text-left min-w-[780px]">
               <thead className="border-b border-[#E4E7EC] text-[#667085]">
                 <tr>
                   <th className="py-2 pr-2">Doanh nghiệp</th>
                   <th className="py-2 px-2">Email công việc</th>
                   <th className="py-2 px-2">Phương thức</th>
                   <th className="py-2 px-2">Trạng thái</th>
-                  <th className="py-2 pl-2">Duyệt</th>
+                  <th className="py-2 pl-2">Duyệt / Kiểm soát</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC]">
@@ -620,13 +760,24 @@ export function V22PilotImportPanel() {
                     <td className="py-2 px-2 font-mono">{cl.workEmail} {cl.isFreeEmailDomain && <span className="text-[#B54708]">(miễn phí)</span>}</td>
                     <td className="py-2 px-2">{cl.claimMethod}</td>
                     <td className="py-2 px-2 font-semibold">{cl.status}</td>
-                    <td className="py-2 pl-2 flex gap-1.5">
+                    <td className="py-2 pl-2 flex flex-wrap gap-1">
                       <button type="button" onClick={() => decideClaim(cl.id, 'APPROVED')} className="px-2 py-1 border border-[#067647] text-[#067647] rounded inline-flex items-center gap-1 cursor-pointer">
                         <ShieldCheck className="w-3 h-3" /> Duyệt
+                      </button>
+                      <button type="button" onClick={() => decideClaim(cl.id, 'NEEDS_INFORMATION')} className="px-2 py-1 border border-[#D0D5DD] text-[#475467] rounded cursor-pointer">
+                        Bổ sung
+                      </button>
+                      <button type="button" onClick={() => decideClaim(cl.id, 'DISPUTED')} className="px-2 py-1 border border-[#FDB022] text-[#B54708] rounded cursor-pointer">
+                        Tranh chấp
                       </button>
                       <button type="button" onClick={() => decideClaim(cl.id, 'REJECTED')} className="px-2 py-1 border border-[#B42318] text-[#B42318] rounded cursor-pointer">
                         Từ chối
                       </button>
+                      {cl.status === 'APPROVED' && (
+                        <button type="button" onClick={() => decideClaim(cl.id, 'REVOKED')} className="px-2 py-1 border border-[#B42318] bg-[#FEF3F2] text-[#B42318] rounded cursor-pointer">
+                          Thu hồi
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

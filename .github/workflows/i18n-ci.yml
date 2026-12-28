@@ -32,5 +32,8 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Run V22 directory, persistence & security tests
+        run: npm run test:v22
+
       - name: Build production bundle
         run: npm run build
