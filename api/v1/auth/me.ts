@@ -4,18 +4,22 @@ import {
   checkRateLimit,
   getAppMode,
   getClientIp,
-  resolveRequestSessionAsync,
+  resolveRequestSessionResultAsync,
 } from '../../_shared/security.js';
 import { BIZBOX_VERSION_CORE, BIZBOX_RELEASE_LABEL } from '../../../src/lib/releaseInfo.js';
 
 /**
- * BIZBOX V22.3 — GET /api/v1/auth/me
+ * BIZBOX V22.3.1 — GET /api/v1/auth/me
  *
  * Returns the caller's real server-verified identity, active organization memberships,
- * role permissions from v14_roles, and verified MFA assurance level (aal1 / aal2).
+ * role metadata (name_vi, name_en, requires_mfa, permissions) from v14_roles, and verified
+ * MFA assurance level (aal1 / aal2).
  *
- * Strictly returns HTTP 401 when unauthenticated in CONNECTED_STAGING / PRODUCTION_MODE.
- * Never returns secrets or falls back to DEMO identities.
+ * FAIL-CLOSED:
+ *  - HTTP 401 when unauthenticated, invalid, or expired.
+ *  - HTTP 503 when authorization data (profile, memberships, organizations, roles, or service key)
+ *    cannot be verified — NEVER silently downgrades to individual_user!
+ *  - Never exposes secrets or falls back to DEMO identities.
  */
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -41,22 +45,29 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   const mode = getAppMode();
-  const session = await resolveRequestSessionAsync(req);
+  const result = await resolveRequestSessionResultAsync(req);
 
-  if (!session || !session.authenticated) {
-    res.statusCode = 401;
+  if (!result.ok || !result.session || !result.session.authenticated) {
+    const status = result.status && result.status >= 400 ? result.status : 401;
+    res.statusCode = status;
     res.end(
       JSON.stringify({
         ok: false,
-        code: 'AUTH_REQUIRED',
-        authenticated: false,
+        version: BIZBOX_VERSION_CORE,
+        releaseLabel: BIZBOX_RELEASE_LABEL,
+        code: result.code || (status === 503 ? 'IDENTITY_AUTHORIZATION_VERIFICATION_FAILED' : 'AUTH_REQUIRED'),
+        authenticated: status === 503 ? null : false,
         mode,
-        error: 'Valid authenticated session is required.',
+        failingStep: result.failingStep ?? null,
+        error: result.error || 'Valid authenticated session is required.',
+        diagnostics: result.diagnostics ?? null,
+        secretsExposed: false,
       })
     );
     return;
   }
 
+  const session = result.session;
   const id = session.identity;
   res.statusCode = 200;
   res.end(
@@ -75,17 +86,21 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       activeOrgSlug: session.orgSlug ?? null,
       memberships: id?.memberships ?? [],
       effectiveRoleCode: session.roleCode ?? session.role,
+      effectiveRoleInfo: id?.effectiveRoleInfo ?? null,
       serverRole: session.role,
       isPlatformAdmin: Boolean(session.isPlatformAdmin),
       platformOrgSlug: id?.platformOrgSlug ?? null,
+      platformOrgName: id?.platformOrgName ?? null,
       aal: session.aal ?? 'aal1',
       amr: id?.amr ?? [],
       mfaEnrolled: Boolean(session.mfaEnrolled),
       mfaFactors: id?.mfaFactors ?? [],
       requiresMfaForAdmin: Boolean(session.mfaRequired),
       mfaSatisfied: Boolean(session.mfaSatisfied),
+      mfaState: id?.mfaState ?? (session.mfaRequired ? (session.aal === 'aal2' ? 'verified_aal2' : 'admin_mfa_required_aal1') : 'not_required'),
       permissions: session.permissions ?? [],
       source: id?.source ?? 'hmac_session',
+      diagnostics: id?.diagnostics ?? null,
       demoRolePreviewIgnored: true,
       secretsExposed: false,
       checkedAt: new Date().toISOString(),

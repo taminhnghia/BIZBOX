@@ -1,6 +1,7 @@
 -- =============================================================================
--- BIZBOX V22.3 — Non-Destructive Identity, RBAC, MFA (AAL2) & Privileged RPC Hardening
+-- BIZBOX V22.3.1 — Non-Destructive Identity, RBAC, MFA (AAL2) & Privileged RPC Hardening
 -- Migration #12 (Strictly Idempotent, Zero Data Drops, Zero Demo Deletes)
+-- Fix V22.3.1: Use actual v14_roles columns (name_vi, name_en, requires_mfa) instead of nonexistent display_name.
 -- =============================================================================
 
 -- 1. Check whether the authenticated caller is an active platform administrator
@@ -83,8 +84,10 @@ BEGIN
       ),
       'role', jsonb_build_object(
         'code', r.code,
-        'display_name', r.display_name,
+        'name_vi', r.name_vi,
+        'name_en', r.name_en,
         'scope', r.scope,
+        'requires_mfa', COALESCE(r.requires_mfa, false),
         'permissions', COALESCE(r.permissions, '[]'::jsonb)
       )
     ) AS row_obj
@@ -140,6 +143,6 @@ END;
 $$;
 
 COMMENT ON FUNCTION public.bizbox_is_platform_admin_aal2() IS
-  'BIZBOX V22.3: True only for active super_admin/platform_admin on bizbox-platform with verified JWT aal2.';
+  'BIZBOX V22.3.1: True only for active super_admin/platform_admin on bizbox-platform with verified JWT aal2.';
 COMMENT ON FUNCTION public.v22_3_get_my_identity() IS
-  'BIZBOX V22.3: Returns strictly auth.uid() profile, active memberships, role permissions, and MFA AAL status.';
+  'BIZBOX V22.3.1: Returns strictly auth.uid() profile, active memberships, localized role metadata (name_vi/name_en/requires_mfa), permissions, and MFA AAL status.';

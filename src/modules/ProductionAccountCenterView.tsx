@@ -88,6 +88,10 @@ interface AccountCopy {
   openDataImport: string;
   openGovernance: string;
   openReadiness: string;
+  refreshLabel: string;
+  verifyErrorTitle: string;
+  retryVerifyBtn: string;
+  orgsUnavailableOnError: string;
 }
 
 const COPY: Record<Locale, AccountCopy> = {
@@ -161,6 +165,10 @@ const COPY: Record<Locale, AccountCopy> = {
     openDataImport: 'Nhập liệu & Danh bạ',
     openGovernance: 'Quản trị & Kiểm soát',
     openReadiness: 'Tình trạng sẵn sàng',
+    refreshLabel: 'Làm mới',
+    verifyErrorTitle: 'Không thể xác minh đầy đủ dữ liệu tổ chức và phân quyền',
+    retryVerifyBtn: 'Thử xác minh lại',
+    orgsUnavailableOnError: 'Đang tạm ẩn danh sách tổ chức do chưa xác minh được dữ liệu phân quyền từ máy chủ.',
   },
   en: {
     title: 'Account Center',
@@ -232,6 +240,10 @@ const COPY: Record<Locale, AccountCopy> = {
     openDataImport: 'Directory Import',
     openGovernance: 'Governance',
     openReadiness: 'Readiness',
+    refreshLabel: 'Refresh',
+    verifyErrorTitle: 'Unable to verify organization and role permissions',
+    retryVerifyBtn: 'Retry verification',
+    orgsUnavailableOnError: 'Organization list unavailable until server authorization verification succeeds.',
   },
   zh: {
     title: '账户中心',
@@ -303,6 +315,10 @@ const COPY: Record<Locale, AccountCopy> = {
     openDataImport: '名录导入',
     openGovernance: '治理与审核',
     openReadiness: '上线状态',
+    refreshLabel: '刷新',
+    verifyErrorTitle: '无法完整验证组织和角色权限',
+    retryVerifyBtn: '重试验证',
+    orgsUnavailableOnError: '在服务器完成权限验证前，暂时隐藏组织列表。',
   },
   ja: {
     title: 'アカウントセンター',
@@ -374,6 +390,10 @@ const COPY: Record<Locale, AccountCopy> = {
     openDataImport: '名簿インポート',
     openGovernance: 'ガバナンス',
     openReadiness: '稼働準備状況',
+    refreshLabel: '更新',
+    verifyErrorTitle: '組織およびロール権限を検証できませんでした',
+    retryVerifyBtn: '再検証する',
+    orgsUnavailableOnError: 'サーバーによる権限検証が完了するまで組織一覧を一時的に非表示にしています。',
   },
   ko: {
     title: '계정 센터',
@@ -445,6 +465,10 @@ const COPY: Record<Locale, AccountCopy> = {
     openDataImport: '디렉터리 가져오기',
     openGovernance: '거버넌스',
     openReadiness: '준비 상태',
+    refreshLabel: '새로고침',
+    verifyErrorTitle: '조직 및 역할 권한을 검증할 수 없습니다',
+    retryVerifyBtn: '다시 검증',
+    orgsUnavailableOnError: '서버 권한 검증이 완료될 때까지 조직 목록을 표시하지 않습니다.',
   },
 };
 
@@ -633,6 +657,12 @@ export function ProductionAccountCenterView() {
           <div className="min-w-0 space-y-1">
             <h1 className="text-xl font-bold text-[#101828] truncate">{auth.displayName || auth.user?.email}</h1>
             <p className="text-xs text-[#475467] truncate">{auth.user?.email}</p>
+            {auth.activeMembership?.organization && (
+              <p className="text-xs font-medium text-[#155EEF] truncate">
+                {auth.activeMembership.organization.trading_name || auth.activeMembership.organization.legal_name}
+                {auth.activeMembership.organization.slug ? ` (${auth.activeMembership.organization.slug})` : ''}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium pt-0.5">
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
@@ -647,13 +677,15 @@ export function ProductionAccountCenterView() {
               {auth.isPlatformAdmin && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#EFF4FF] border border-[#B2CCFF] text-[#155EEF]">
                   <ShieldCheck className="w-3 h-3" />
-                  {c.platformAdminYes}
+                  {`${c.platformAdminYes} (${auth.effectiveRoleCode})`}
                 </span>
               )}
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
                   auth.mfaVerifiedAal2
                     ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]'
+                    : auth.isPlatformAdmin
+                    ? 'bg-[#FFF4E5] border-[#FEDF89] text-[#B54708]'
                     : 'bg-[#F9FAFB] border-[#E4E7EC] text-[#475467]'
                 }`}
               >
@@ -669,9 +701,35 @@ export function ProductionAccountCenterView() {
           className="h-9 px-3 border border-[#D0D5DD] bg-white rounded-md text-xs font-medium text-[#344054] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-center shrink-0"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          {c.subtitle.split(' ')[0]}
+          {c.refreshLabel}
         </button>
       </section>
+
+      {/* Fail-closed authorization verification error alert (never silently downgrades to individual_user) */}
+      {auth.authVerificationError && (
+        <section className="rounded-xl border border-[#FECDCA] bg-[#FEF3F2] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 text-xs">
+            <h2 className="text-sm font-bold text-[#B42318] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              {c.verifyErrorTitle}
+            </h2>
+            <p className="text-[#912018]">
+              {auth.authVerificationError.message}
+              {auth.authVerificationError.failingStep ? ` [${auth.authVerificationError.failingStep}]` : ''}
+            </p>
+            <p className="text-[11px] font-mono text-[#B42318]/80">
+              {auth.authVerificationError.code} · HTTP {auth.authVerificationError.status}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void auth.refreshAuthState()}
+            className="h-9 px-3.5 bg-[#B42318] text-white rounded-md text-xs font-semibold cursor-pointer shrink-0"
+          >
+            {c.retryVerifyBtn}
+          </button>
+        </section>
+      )}
 
       {/* Admin Center Entry (only rendered for verified platform administrators) */}
       {auth.isPlatformAdmin && (
@@ -828,11 +886,17 @@ export function ProductionAccountCenterView() {
               {c.orgsSection}
             </h2>
             {auth.memberships.length === 0 ? (
-              <p className="text-xs text-[#667085]">{c.noOrgs}</p>
+              <p className="text-xs text-[#667085]">
+                {auth.authVerificationError ? c.orgsUnavailableOnError : c.noOrgs}
+              </p>
             ) : (
               <div className="space-y-2">
                 {auth.memberships.map((m) => {
                   const isActive = m.org_id === auth.activeOrgId;
+                  const localizedRole =
+                    locale === 'vi'
+                      ? m.role_name_vi || m.role_name || m.role_code
+                      : m.role_name_en || m.role_name || m.role_code;
                   return (
                     <div
                       key={m.id}
@@ -845,7 +909,7 @@ export function ProductionAccountCenterView() {
                           {m.organization?.trading_name || m.organization?.legal_name || m.org_id}
                         </p>
                         <p className="text-[11px] text-[#667085] truncate">
-                          {m.role_name || m.role_code}
+                          {localizedRole} ({m.role_code})
                           {m.organization?.slug ? ` · ${m.organization.slug}` : ''}
                         </p>
                       </div>
@@ -883,13 +947,23 @@ export function ProductionAccountCenterView() {
               <div className="p-3 rounded-lg bg-[#F9FAFB] border border-[#E4E7EC] space-y-1">
                 <p className="text-[11px] text-[#667085]">{c.businessRole}</p>
                 <p className="font-semibold text-[#101828] truncate">
-                  {auth.activeMembership?.role_name || auth.activeMembership?.role_code || c.noBusinessRole}
+                  {auth.activeMembership
+                    ? locale === 'vi'
+                      ? auth.activeMembership.role_name_vi || auth.activeMembership.role_name || auth.activeMembership.role_code
+                      : auth.activeMembership.role_name_en || auth.activeMembership.role_name || auth.activeMembership.role_code
+                    : auth.authVerificationError
+                    ? '—'
+                    : c.noBusinessRole}
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-[#F9FAFB] border border-[#E4E7EC] space-y-1">
                 <p className="text-[11px] text-[#667085]">{c.platformAuthority}</p>
                 <p className="font-semibold text-[#155EEF] truncate">
-                  {auth.isPlatformAdmin ? auth.effectiveRoleCode : c.platformAdminNo}
+                  {auth.isPlatformAdmin
+                    ? `${auth.effectiveRoleCode}${auth.mfaVerifiedAal2 ? ' · AAL2' : ' · AAL1'}`
+                    : auth.authVerificationError
+                    ? '—'
+                    : c.platformAdminNo}
                 </p>
               </div>
             </div>

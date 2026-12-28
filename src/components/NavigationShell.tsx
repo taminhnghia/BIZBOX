@@ -92,10 +92,11 @@ export function AppHeader() {
           signOut: 'Sign out',
           signedOutToast: 'Signed out successfully.',
           personalAccount: 'Personal account',
+          unverifiedAccount: 'Verification failed',
           noNotifications: 'No notifications yet.',
           roleLocked: 'Role is managed by your verified membership.',
           stagingBar: 'Live Staging · Connected to Supabase (live payments locked)',
-          prodBar: 'BIZBOX 360 V22.3 · Live Pilot · Sample items marked clearly (no real charge on sample data)',
+          prodBar: 'BIZBOX 360 V22.3.1 · Live Pilot · Sample items marked clearly (no real charge on sample data)',
         }
       : locale === 'zh'
       ? {
@@ -104,10 +105,11 @@ export function AppHeader() {
           signOut: '退出登录',
           signedOutToast: '已退出当前会话。',
           personalAccount: '个人账户',
+          unverifiedAccount: '权限验证失败',
           noNotifications: '暂无通知。',
           roleLocked: '角色由已验证的企业成员身份决定。',
           stagingBar: '联调环境 · 已连接真实数据库（实盘支付已锁定）',
-          prodBar: 'BIZBOX 360 V22.3 · 试点运行 · 示例数据已明确标注（不产生真实扣款）',
+          prodBar: 'BIZBOX 360 V22.3.1 · 试点运行 · 示例数据已明确标注（不产生真实扣款）',
         }
       : locale === 'ja'
       ? {
@@ -116,10 +118,11 @@ export function AppHeader() {
           signOut: 'ログアウト',
           signedOutToast: 'ログアウトしました。',
           personalAccount: '個人アカウント',
+          unverifiedAccount: '権限検証失敗',
           noNotifications: '通知はありません。',
           roleLocked: '役割は認証済み組織メンバーシップで管理されます。',
           stagingBar: '検証環境 · 実データベース接続中（実決済ロック中）',
-          prodBar: 'BIZBOX 360 V22.3 · パイロット運用 · サンプルデータは明記（実課金なし）',
+          prodBar: 'BIZBOX 360 V22.3.1 · パイロット運用 · サンプルデータは明記（実課金なし）',
         }
       : locale === 'ko'
       ? {
@@ -128,10 +131,11 @@ export function AppHeader() {
           signOut: '로그아웃',
           signedOutToast: '로그아웃되었습니다.',
           personalAccount: '개인 계정',
+          unverifiedAccount: '권한 검증 실패',
           noNotifications: '알림이 없습니다.',
           roleLocked: '역할은 인증된 조직 멤버십으로 관리됩니다.',
           stagingBar: '연동 스테이징 · 실제 DB 연결됨 (실결제 잠금)',
-          prodBar: 'BIZBOX 360 V22.3 · 라이브 파일럿 · 샘플 데이터 명확 표시 (실결제 불가)',
+          prodBar: 'BIZBOX 360 V22.3.1 · 라이브 파일럿 · 샘플 데이터 명확 표시 (실결제 불가)',
         }
       : {
           signIn: 'Đăng nhập',
@@ -139,10 +143,11 @@ export function AppHeader() {
           signOut: 'Đăng xuất',
           signedOutToast: 'Đã đăng xuất khỏi tài khoản.',
           personalAccount: 'Tài khoản cá nhân',
+          unverifiedAccount: 'Chưa xác minh được quyền',
           noNotifications: 'Chưa có thông báo nào.',
           roleLocked: 'Vai trò được xác thực theo tư cách thành viên doanh nghiệp.',
           stagingBar: 'Môi trường kết nối · Đã kết nối cơ sở dữ liệu thật (đã khóa thanh toán thật)',
-          prodBar: 'BIZBOX 360 V22.3 · Vận hành thử nghiệm thực tế · Dữ liệu mẫu được đánh dấu rõ (không thu phí thật)',
+          prodBar: 'BIZBOX 360 V22.3.1 · Vận hành thử nghiệm thực tế · Dữ liệu mẫu được đánh dấu rõ (không thu phí thật)',
         };
 
   const userInitials = useMemo(() => {
@@ -861,11 +866,17 @@ export function AppHeader() {
                         {auth.user?.email && auth.displayName && (
                           <p className="text-[11px] text-[#667085] truncate">{auth.user.email}</p>
                         )}
-                        <p className="text-[11px] text-[#155EEF] font-medium truncate">
-                          {auth.activeMembership?.organization?.trading_name ||
-                            auth.activeMembership?.organization?.legal_name ||
-                            authCopy.personalAccount}
-                          {localizedActiveRoleLabel ? ` · ${localizedActiveRoleLabel}` : ''}
+                        <p className={`text-[11px] font-medium truncate ${!demo && auth.authVerificationError ? 'text-[#B42318]' : 'text-[#155EEF]'}`}>
+                          {!demo && auth.authVerificationError
+                            ? authCopy.unverifiedAccount
+                            : auth.activeMembership?.organization?.trading_name ||
+                              auth.activeMembership?.organization?.legal_name ||
+                              authCopy.personalAccount}
+                          {!demo && auth.activeMembership
+                            ? ` · ${locale === 'vi' ? auth.activeMembership.role_name_vi || auth.activeMembership.role_code : auth.activeMembership.role_name_en || auth.activeMembership.role_code}${auth.isPlatformAdmin ? (auth.mfaVerifiedAal2 ? ' · AAL2' : ' · AAL1') : ''}`
+                            : demo && localizedActiveRoleLabel
+                            ? ` · ${localizedActiveRoleLabel}`
+                            : ''}
                         </p>
                       </div>
                     </div>
@@ -1255,10 +1266,15 @@ export function AppHeader() {
                   <p className="text-xs font-bold text-[#101828] truncate">
                     {auth.displayName || auth.user?.email}
                   </p>
-                  <p className="text-[11px] text-[#667085] truncate">
-                    {auth.activeMembership?.organization?.trading_name ||
-                      auth.activeMembership?.organization?.legal_name ||
-                      authCopy.personalAccount}
+                  <p className={`text-[11px] truncate ${!demo && auth.authVerificationError ? 'text-[#B42318] font-medium' : 'text-[#667085]'}`}>
+                    {!demo && auth.authVerificationError
+                      ? authCopy.unverifiedAccount
+                      : auth.activeMembership?.organization?.trading_name ||
+                        auth.activeMembership?.organization?.legal_name ||
+                        authCopy.personalAccount}
+                    {!demo && auth.activeMembership && auth.isPlatformAdmin
+                      ? ` · ${auth.effectiveRoleCode}${auth.mfaVerifiedAal2 ? ' · AAL2' : ' · AAL1'}`
+                      : ''}
                   </p>
                 </div>
                 <button

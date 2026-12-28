@@ -1,41 +1,39 @@
-# BIZBOX V22.3 — Production Acceptance Report
+# BIZBOX V22.3.1 — Production Acceptance Report
 
-**Release:** `22.3.0` (`V22.3`) · **Migrations:** `12`  
+**Release:** `22.3.1` (`V22.3.1`) · **Migrations:** `12`  
 **Target Production:** `https://bizbox-nine.vercel.app/`  
 **Backend & Auth:** Supabase `dknrnzxwgqkfdtscrqkv` (Firebase completely absent)
 
-> **Honesty policy:** Items requiring live Vercel deployment, live Supabase SQL execution, real TOTP enrollment with TIM's authenticator app, or Google Cloud OAuth credentials are explicitly marked `BLOCKED` or `SKIPPED` — never falsely reported as `PASS`.
+> **Honesty policy:** Items requiring live Vercel deployment, live Supabase SQL execution, real TOTP enrollment with TIM's authenticator app, GitHub push, or Google Cloud OAuth credentials are explicitly marked `BLOCKED` or `SKIPPED` — never falsely reported as `PASS`.
+
+## V22.3.1 Root-Cause Fix Summary
+
+Production ran the V22.3 Account Center UI, yet TIM's account did not surface `bizbox-platform` / `super_admin`. Audit against `supabase/migrations/20261226_bizbox_v14_production_foundation.sql` confirmed three exact root causes:
+
+1. **Schema column mismatch on `public.v14_roles`:** The original table defines `code, name_vi, name_en, scope, requires_mfa, permissions` — **neither `display_name` nor `name` exists**.
+   - `api/_shared/identityResolver.ts` queried `display_name` → PostgREST returned HTTP `400`.
+   - `src/lib/supabaseClient.ts` queried `name` → PostgREST returned HTTP `400`.
+   - `supabase/migrations/20261231_v22_3_rbac_mfa_and_demo_lock.sql` (`v22_3_get_my_identity`) selected `r.display_name`.
+2. **Silent error swallowing:** Both server and client previously coerced PostgREST errors into empty `[]` membership lists and fell back to `individual_user` (`HTTP 200`).
+3. **Hardened V22.3.1 behavior:**
+   - All server, client, and SQL RPC queries now select the exact schema columns (`code, name_vi, name_en, scope, requires_mfa, permissions`).
+   - Server validates `SUPABASE_SERVICE_ROLE_KEY` (role & matching Supabase project ref when JWT-formatted) and caller JWT `iss` project ref without blocking `sb_secret_...` keys.
+   - Any error on `profile`, `memberships`, `organizations`, or `roles` (including missing joined org/role rows or invalid JSON) **fails closed** with HTTP `503` (`IDENTITY_AUTHORIZATION_VERIFICATION_FAILED` + explicit `failingStep`) and never falls back to `individual_user`.
+   - Client displays a dedicated fail-closed verification error card (`authVerificationError`) with code, HTTP status, `failingStep`, and Retry button; header dropdown reflects unverified status instead of falsely displaying "Personal account".
+   - Granted platform admin authority (`super_admin` on `bizbox-platform`) is clearly distinguished from MFA `aal2` session assurance (`admin_mfa_required_aal1` vs `verified_aal2`). `authorizeAdminWithMfa` continues to strictly block privileged admin actions at `aal1` (`403 MFA_AAL2_REQUIRED`).
 
 ## Verification Matrix
 
 | Area | Status | Evidence / Notes |
 | --- | --- | --- |
-| Authoritative server identity resolver (`v14_user_profiles`, `v14_organizations`, `v14_organization_memberships`, `v14_roles`) | **PASS** | `api/_shared/identityResolver.ts` + `api/_shared/security.ts` + `GET /api/v1/auth/me` verified in `npm run test:v22_3` |
-| `super_admin` on `bizbox-platform` resolution (fixes `Buyer` downgrade bug) | **PASS** | Server & client prioritize active `super_admin`/`platform_admin` membership on `bizbox-platform` |
-| Real TOTP MFA client REST integration (enroll, challenge, verify to `aal2`, unenroll) | **PASS** (code) / **BLOCKED** (live) | Code implemented in `src/lib/supabaseClient.ts` + `AuthContext.tsx` + `ProductionAccountCenterView.tsx`; live enrollment with TIM's authenticator requires deployment & real account |
-| Server-side MFA `aal2` gating on privileged admin APIs | **PASS** | `authorizeAdminWithMfa` enforced on `/api/v1/admin/audit`, `/api/v1/admin/directory-import`, `/api/v1/admin/demo-reset` (staging) |
-| Hard DEMO isolation in `PRODUCTION_MODE` | **PASS** | `/api/v1/admin/demo-reset` returns HTTP `403 DEMO_DISABLED_IN_PRODUCTION`; 25-role switcher, Reset Demo UI, Diagnostics & snapshot export/import hidden outside `DEMO_MODE`; `exportDemoData`/`importDemoData` guarded |
-| Cross-tenant isolation & self-escalation defense | **PASS** | Verified in `scripts/verify-v22-3-identity-rbac-mfa.ts` (tests 4 & 7) |
-| Account export & deletion request async JWT verification fix | **PASS** | `api/v1/account/export.ts` & `api/v1/account/deletion-request.ts` upgraded from sync `resolveRequestSession` to `await resolveRequestSessionAsync` |
-| V22.3 version parity & removal of outdated `V21.1` banners (5 locales) | **PASS** | `22.3.0` / `V22.3` / `12` migrations synced; zero `V21.1` banners in `NavigationShell.tsx` and `SiteFooter.tsx` |
-| Non-destructive SQL migration #12 | **PASS** (file ready) / **BLOCKED** (live apply) | `supabase/migrations/20261231_v22_3_rbac_mfa_and_demo_lock.sql` ready to run in Supabase SQL Editor (`bizbox_is_platform_admin_aal2`, `v22_3_get_my_identity`, `REVOKE ... FROM anon`) |
-| Google OAuth via Supabase | **BLOCKED** | Verified from TIM's Supabase Dashboard screenshot: **Enable Sign in with Google** is **OFF**, Client IDs & Secret are empty. See `docs/V22_3_SESSION_KEY_ROTATION_AND_OAUTH_GUIDE.md` |
-| Live PayOS payments | **PASS** (kept OFF) | `livePaymentsEnabled: false`; demo items blocked from creating PayOS links |
-| Live Vercel redeploy & GitHub push | **BLOCKED** | Workspace has no `.git` remote or Vercel deploy credentials |
-| Live production `/api/v1/health`, `/api/v1/auth/me` & Playwright E2E | **SKIPPED** | Requires live deployment of V22.3 + migration #12 |
-
-## Files Added / Modified in V22.3
-
-- `src/lib/releaseInfo.ts`, `package.json`
-- `api/_shared/supabaseAdapter.ts`, `api/_shared/identityResolver.ts`, `api/_shared/security.ts`
-- `api/v1/auth/config.ts`, `api/v1/auth/me.ts`
-- `api/v1/admin/demo-reset.ts`, `api/v1/admin/audit.ts`, `api/v1/admin/directory-import.ts`
-- `api/v1/account/export.ts`, `api/v1/account/deletion-request.ts`
-- `server.ts`
-- `src/lib/supabaseClient.ts`, `src/context/AuthContext.tsx`, `src/context/AppContext.tsx`
-- `src/modules/ProductionAccountCenterView.tsx`, `src/modules/SecondaryViews.tsx`, `src/modules/AdminCenter30View.tsx`, `src/modules/AuthPortalView.tsx`
-- `src/components/NavigationShell.tsx`, `src/components/SiteFooter.tsx`
-- `src/modules/PillarsHubView.tsx`, `src/modules/SmartWorkflowsView.tsx`, `src/modules/ReadinessConsoleView.tsx`, `src/lib/toolsEngine.ts`, `src/lib/router.ts`, `src/components/V14ExpandedCatalogSection.tsx`
-- `supabase/migrations/20261231_v22_3_rbac_mfa_and_demo_lock.sql`
-- `scripts/verify-v22-3-identity-rbac-mfa.ts` + updated version assertions in `verify-60-tools.ts`, `run-tests.ts`, `verify-v18-foundation.ts`, `smoke-test.mjs`, `verify-v22-directory-pilot.ts`
-- `docs/V22_3_SESSION_KEY_ROTATION_AND_OAUTH_GUIDE.md`, `docs/V22_3_PRODUCTION_ACCEPTANCE.md`
+| Exact `v14_roles` schema alignment (`name_vi, name_en, requires_mfa`) across server, client & SQL RPC | **PASS** | Verified in `scripts/verify-v22-3-identity-rbac-mfa.ts` tests 1 & 12 |
+| `super_admin` on `bizbox-platform` resolution & `BIZBOX 360` org display | **PASS** | Server & client resolve real org trading/legal name, slug, localized role name + `role_code` |
+| Fail-closed error handling (`HTTP 503`, `failingStep`, zero silent `[]`/`individual_user` fallback) | **PASS** | Verified for `roles` HTTP 400, `memberships` HTTP 403, missing `organizations` row, and `SERVICE_KEY_PROJECT_MISMATCH` |
+| Distinction between granted `super_admin` authority and MFA `aal2` verification | **PASS** | `mfaState`: `verified_aal2` vs `admin_mfa_required_aal1`; `authorizeAdminWithMfa` enforces `403 MFA_AAL2_REQUIRED` at `aal1` |
+| Real TOTP MFA client REST integration (enroll, challenge, verify to `aal2`, unenroll) | **PASS** (code) / **BLOCKED** (live) | Live enrollment requires V22.3.1 deploy & TIM's authenticator app |
+| Hard DEMO isolation, cross-tenant defense & zero hardcoded TIM account | **PASS** | Verified in tests 8, 9, 10, 11 & 12 |
+| Non-destructive SQL migration #12 (`v22_3_get_my_identity` fixed) | **PASS** (file ready) / **BLOCKED** (live apply) | Run updated `supabase/migrations/20261231_v22_3_rbac_mfa_and_demo_lock.sql` in Supabase SQL Editor |
+| Version parity (`22.3.1` / `V22.3.1` / `12` migrations) & 5-locale UI parity | **PASS** | Synced across `package.json`, `releaseInfo.ts`, Header/Footer, routes, tools & acceptance scripts |
+| Google OAuth via Supabase | **BLOCKED** | Toggle is OFF and Client ID/Secret are empty in Supabase Dashboard |
+| GitHub commit/push & live Vercel redeploy | **BLOCKED** | Workspace has no `.git` remote or Vercel deploy credentials |
+| Live production `/api/v1/auth/me` & Playwright E2E | **SKIPPED** | Requires deploying V22.3.1 and confirming `SUPABASE_SERVICE_ROLE_KEY` matches `dknrnzxwgqkfdtscrqkv` |

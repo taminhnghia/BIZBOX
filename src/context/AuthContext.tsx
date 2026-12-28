@@ -20,7 +20,7 @@ import {
   getStoredSupabaseSession,
   saveStoredSupabaseSession,
   supabaseEnsureUserProfile,
-  supabaseFetchActiveMemberships,
+  supabaseFetchActiveMembershipsResult,
   supabaseFetchServerIdentity,
   supabaseGetCurrentUser,
   supabaseMfaChallengeAndVerify,
@@ -37,6 +37,7 @@ import {
   supabaseSignOutGlobal,
   supabaseUpdatePassword,
   type ClientAuthConfig,
+  type ServerIdentityErrorInfo,
   type ServerVerifiedIdentity,
   type StoredSupabaseSession,
   type SupabaseAuthUser,
@@ -117,8 +118,10 @@ export interface AuthContextValue {
   mfaEnrolled: boolean;
   mfaVerifiedAal2: boolean;
   requiresMfaForAdmin: boolean;
+  mfaState: 'verified_aal2' | 'admin_mfa_required_aal1' | 'not_required';
   activeRolePermissions: string[];
   serverIdentity: ServerVerifiedIdentity | null;
+  authVerificationError: ServerIdentityErrorInfo | null;
   setActiveOrgId: (orgId: string | null) => void;
   canAccessWorkspace: (workspace: WorkspaceKey) => boolean;
   signIn: (email: string, password: string) => Promise<{ ok: boolean; message?: string; errorCode?: string }>;
@@ -177,6 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
   const [serverIdentity, setServerIdentity] = useState<ServerVerifiedIdentity | null>(null);
   const [mfaFactors, setMfaFactors] = useState<SupabaseMfaFactor[]>([]);
+  const [authVerificationError, setAuthVerificationError] = useState<ServerIdentityErrorInfo | null>(null);
 
   const localCfg = getLocalClientSupabaseConfig();
 
@@ -189,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setActiveOrgIdState(null);
     setServerIdentity(null);
     setMfaFactors([]);
+    setAuthVerificationError(null);
     if (!isDemoMode()) {
       dbAdapter.clearBusinessLocalCache();
     }
@@ -236,22 +241,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(verifiedUser);
 
       // Hydrate authoritative server identity (/api/v1/auth/me) alongside RLS profile/memberships/MFA
-      const [meRes, profileRes, activeMems, factorsRes] = await Promise.all([
+      const [meRes, profileRes, activeMemsRes, factorsRes] = await Promise.all([
         supabaseFetchServerIdentity(normalizedSession.accessToken),
         supabaseEnsureUserProfile(verifiedUser, normalizedSession.accessToken),
-        supabaseFetchActiveMemberships(verifiedUser.id, normalizedSession.accessToken),
+        supabaseFetchActiveMembershipsResult(verifiedUser.id, normalizedSession.accessToken),
         supabaseMfaListFactors(normalizedSession.accessToken),
       ]);
 
       const verifiedIdentity = meRes.ok ? meRes.identity ?? null : null;
       setServerIdentity(verifiedIdentity);
 
-      // Prefer server-verified profile/memberships when available (immune to browser PostgREST embed gaps)
+      // Fail-closed: NEVER silently swallow server/RBAC/schema errors into individual_user!
+      let nextError: ServerIdentityErrorInfo | null = null;
+      if (!meRes.ok) {
+        if (activeMemsRes.ok) {
+          // Record server error only if server returned non-404 hard failure while browser RLS succeeded,
+          // so admin knows server env/key needs attention without hiding verified RLS memberships.
+          nextError = {
+            status: meRes.status || 503,
+            code: meRes.code || 'SERVER_IDENTITY_UNAVAILABLE',
+            message: meRes.error || 'Server identity verification failed.',
+            failingStep: meRes.failingStep,
+          };
+        } else {
+          nextError = {
+            status: meRes.status || activeMemsRes.status || 503,
+            code: meRes.code || 'IDENTITY_AUTHORIZATION_VERIFICATION_FAILED',
+            message: meRes.error || activeMemsRes.error || 'Unable to verify memberships and roles.',
+            failingStep: meRes.failingStep || activeMemsRes.failingStep,
+          };
+        }
+      }
+      setAuthVerificationError(nextError);
+
+      // Prefer authoritative server identity whenever it succeeded
       const effectiveProfile = verifiedIdentity?.profile ?? (profileRes.ok ? profileRes.data : null);
-      const effectiveMems =
-        verifiedIdentity && Array.isArray(verifiedIdentity.memberships) && verifiedIdentity.memberships.length > 0
-          ? verifiedIdentity.memberships
-          : activeMems;
+      const effectiveMems = verifiedIdentity
+        ? verifiedIdentity.memberships
+        : activeMemsRes.ok
+        ? activeMemsRes.data
+        : [];
       const effectiveFactors =
         verifiedIdentity && Array.isArray(verifiedIdentity.mfaFactors) && verifiedIdentity.mfaFactors.length > 0
           ? verifiedIdentity.mfaFactors
@@ -404,10 +433,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return serverIdentity.effectiveRoleCode;
     }
     if (appMetadataRole) return appMetadataRole;
+    // Fail closed: do NOT display/downgrade to individual_user if authorization verification failed!
+    if (authVerificationError && !serverIdentity) return 'unverified';
     return 'individual_user';
-  }, [user, serverIdentity, memberships, appMetadataRole, activeMembership]);
+  }, [user, serverIdentity, memberships, appMetadataRole, activeMembership, authVerificationError]);
 
-  const requiresMfaForAdmin = Boolean(isPlatformAdmin && mode !== 'DEMO_MODE');
+  const requiresMfaForAdmin = Boolean(
+    serverIdentity?.mfaRequired ||
+      ((isPlatformAdmin || memberships.some((m) => m.status === 'active' && m.requires_mfa)) && mode !== 'DEMO_MODE')
+  );
+
+  const mfaState: 'verified_aal2' | 'admin_mfa_required_aal1' | 'not_required' = !requiresMfaForAdmin
+    ? 'not_required'
+    : aal === 'aal2'
+    ? 'verified_aal2'
+    : 'admin_mfa_required_aal1';
 
   const activeRolePermissions = useMemo(() => {
     const set = new Set<string>();
@@ -673,8 +713,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mfaEnrolled,
     mfaVerifiedAal2,
     requiresMfaForAdmin,
+    mfaState,
     activeRolePermissions,
     serverIdentity,
+    authVerificationError,
     setActiveOrgId,
     canAccessWorkspace,
     signIn,

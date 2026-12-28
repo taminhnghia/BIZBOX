@@ -9,7 +9,7 @@ import {
 } from './identityResolver.js';
 
 /**
- * BIZBOX 360 V22.3 — Server-Side Security, Authoritative RBAC, Tenant Isolation,
+ * BIZBOX 360 V22.3.1 — Server-Side Security, Authoritative RBAC, Tenant Isolation,
  * AAL2 MFA Enforcement, Rate Limiting, Persistent Idempotency Interface & Audit Logs.
  */
 
@@ -193,24 +193,46 @@ export function mapAppRoleToServerRole(appRole?: string | null): ServerRole {
   return 'viewer';
 }
 
+export interface SessionResolutionResult {
+  ok: boolean;
+  session: AuthSession | null;
+  status: number;
+  code?: string;
+  error?: string;
+  failingStep?: string;
+  diagnostics?: Record<string, unknown>;
+}
+
 /**
  * Verifies either an HMAC-signed internal session token or a real Supabase Auth Bearer JWT
  * against Supabase /auth/v1/user AND hydrates authoritative memberships/roles from:
  * v14_user_profiles, v14_organizations, v14_organization_memberships, and v14_roles.
  *
- * Never trusts client-supplied role or arbitrary orgId headers outside DEMO_MODE.
- * An `x-bizbox-org-id` header is accepted ONLY if it matches a verified ACTIVE membership.
+ * Strictly distinguishes HTTP 401 (unauthenticated/expired) from HTTP 503
+ * (authorization data could not be verified — fail closed, never downgrade to individual_user).
  */
-export async function resolveRequestSessionAsync(req: IncomingMessage): Promise<AuthSession | null> {
+export async function resolveRequestSessionResultAsync(req: IncomingMessage): Promise<SessionResolutionResult> {
   const mode = getAppMode();
   const authHeader = String(req.headers.authorization || '').trim();
   if (authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
     const hmacSession = verifySessionToken(token);
-    if (hmacSession) return hmacSession;
+    if (hmacSession) {
+      return { ok: true, session: hmacSession, status: 200 };
+    }
 
     const resolved = await resolveSupabaseIdentityFromToken(token);
-    if (!resolved.ok || !resolved.identity) return null;
+    if (!resolved.ok || !resolved.identity) {
+      return {
+        ok: false,
+        session: null,
+        status: resolved.status || 401,
+        code: resolved.code || 'AUTH_VERIFICATION_FAILED',
+        error: resolved.error || 'Unable to verify session.',
+        failingStep: resolved.failingStep,
+        diagnostics: resolved.diagnostics ? { ...resolved.diagnostics } : undefined,
+      };
+    }
     const id = resolved.identity;
 
     // Optional workspace selection header is strictly validated against verified active memberships
@@ -226,28 +248,40 @@ export async function resolveRequestSessionAsync(req: IncomingMessage): Promise<
       : mapAppRoleToServerRole(activeMembership?.role_code || id.effectiveRoleCode);
 
     return {
-      authenticated: true,
-      actorId: id.userId,
-      orgId: activeMembership?.org_id || `user:${id.userId}`,
-      orgSlug: activeMembership?.organization?.slug ?? id.platformOrgSlug ?? null,
-      role: serverRole,
-      roleCode: id.isPlatformAdmin ? id.effectiveRoleCode : activeMembership?.role_code || id.effectiveRoleCode,
-      isPlatformAdmin: id.isPlatformAdmin,
-      memberships: id.memberships,
-      aal: id.aal,
-      mfaEnrolled: id.mfaEnrolled,
-      mfaRequired: id.requiresMfaForAdmin,
-      mfaSatisfied: id.mfaSatisfied,
-      permissions: id.permissions,
-      identity: id,
-      mode,
-      demoRolePreviewIgnored: true,
+      ok: true,
+      status: 200,
+      session: {
+        authenticated: true,
+        actorId: id.userId,
+        orgId: activeMembership?.org_id || `user:${id.userId}`,
+        orgSlug: activeMembership?.organization?.slug ?? id.platformOrgSlug ?? null,
+        role: serverRole,
+        roleCode: id.isPlatformAdmin ? id.effectiveRoleCode : activeMembership?.role_code || id.effectiveRoleCode,
+        isPlatformAdmin: id.isPlatformAdmin,
+        memberships: id.memberships,
+        aal: id.aal,
+        mfaEnrolled: id.mfaEnrolled,
+        mfaRequired: id.requiresMfaForAdmin,
+        mfaSatisfied: id.mfaSatisfied,
+        permissions: id.permissions,
+        identity: id,
+        mode,
+        demoRolePreviewIgnored: true,
+      },
     };
   }
   if (mode === 'DEMO_MODE') {
-    return resolveRequestSession(req);
+    const demoSession = resolveRequestSession(req);
+    return demoSession
+      ? { ok: true, session: demoSession, status: 200 }
+      : { ok: false, session: null, status: 401, code: 'AUTH_REQUIRED', error: 'Authentication required.' };
   }
-  return null;
+  return { ok: false, session: null, status: 401, code: 'AUTH_REQUIRED', error: 'Valid authenticated session is required.' };
+}
+
+export async function resolveRequestSessionAsync(req: IncomingMessage): Promise<AuthSession | null> {
+  const res = await resolveRequestSessionResultAsync(req);
+  return res.ok ? res.session : null;
 }
 
 const ROLE_PERMISSIONS: Record<ServerRole, Set<string>> = {

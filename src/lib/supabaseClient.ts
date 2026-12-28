@@ -131,7 +131,10 @@ export interface V14ActiveMembership {
   user_id: string;
   role_code: string;
   role_name?: string | null;
+  role_name_vi?: string | null;
+  role_name_en?: string | null;
   role_scope?: string | null;
+  requires_mfa?: boolean;
   permissions?: string[];
   status: string;
   organization: V14OrganizationSummary | null;
@@ -146,6 +149,13 @@ export interface SupabaseMfaFactor {
   updated_at?: string;
 }
 
+export interface ServerIdentityErrorInfo {
+  status: number;
+  code: string;
+  message: string;
+  failingStep?: string;
+}
+
 export interface ServerVerifiedIdentity {
   userId: string;
   email: string | null;
@@ -157,9 +167,11 @@ export interface ServerVerifiedIdentity {
   mfaEnrolled: boolean;
   mfaRequired: boolean;
   mfaSatisfied: boolean;
+  mfaState: 'verified_aal2' | 'admin_mfa_required_aal1' | 'not_required';
   mfaFactors: SupabaseMfaFactor[];
   isPlatformAdmin: boolean;
   platformOrgSlug: string | null;
+  platformOrgName: string | null;
   effectiveRoleCode: string;
   permissions: string[];
   profile: V14UserProfile | null;
@@ -505,8 +517,17 @@ export async function supabaseSignOutGlobal(accessToken?: string): Promise<void>
 
 export async function supabaseFetchServerIdentity(
   accessToken: string
-): Promise<{ ok: boolean; status: number; identity?: ServerVerifiedIdentity; error?: string }> {
-  if (!accessToken) return { ok: false, status: 401, error: 'AUTH_REQUIRED' };
+): Promise<{
+  ok: boolean;
+  status: number;
+  code?: string;
+  failingStep?: string;
+  identity?: ServerVerifiedIdentity;
+  error?: string;
+}> {
+  if (!accessToken) {
+    return { ok: false, status: 401, code: 'AUTH_REQUIRED', error: 'Authentication required.' };
+  }
   try {
     const resp = await fetch('/api/v1/auth/me', {
       method: 'GET',
@@ -516,8 +537,18 @@ export async function supabaseFetchServerIdentity(
       },
     });
     if (!resp.ok) {
-      const body = (await resp.json().catch(() => ({}))) as { error?: string };
-      return { ok: false, status: resp.status, error: body.error || `HTTP_${resp.status}` };
+      const body = (await resp.json().catch(() => ({}))) as {
+        code?: string;
+        error?: string;
+        failingStep?: string;
+      };
+      return {
+        ok: false,
+        status: resp.status,
+        code: body.code || `HTTP_${resp.status}`,
+        failingStep: body.failingStep,
+        error: body.error || `HTTP_${resp.status}`,
+      };
     }
     const raw = (await resp.json()) as {
       userId?: string;
@@ -532,11 +563,20 @@ export async function supabaseFetchServerIdentity(
         role_code: string;
         status: string;
         organization?: V14OrganizationSummary | null;
-        role?: { code?: string; display_name?: string | null; scope?: string | null; permissions?: string[] } | null;
+        role?: {
+          code?: string;
+          name_vi?: string | null;
+          name_en?: string | null;
+          display_name?: string | null;
+          scope?: string | null;
+          requires_mfa?: boolean;
+          permissions?: string[];
+        } | null;
       }>;
       effectiveRoleCode?: string;
       isPlatformAdmin?: boolean;
       platformOrgSlug?: string | null;
+      platformOrgName?: string | null;
       aal?: 'aal1' | 'aal2';
       amr?: string[];
       mfaEnrolled?: boolean;
@@ -550,10 +590,11 @@ export async function supabaseFetchServerIdentity(
       }>;
       requiresMfaForAdmin?: boolean;
       mfaSatisfied?: boolean;
+      mfaState?: 'verified_aal2' | 'admin_mfa_required_aal1' | 'not_required';
       permissions?: string[];
     };
     if (!raw.userId) {
-      return { ok: false, status: 502, error: 'INVALID_IDENTITY_RESPONSE' };
+      return { ok: false, status: 502, code: 'INVALID_IDENTITY_RESPONSE', error: 'Invalid identity payload.' };
     }
     const mappedMemberships: V14ActiveMembership[] = Array.isArray(raw.memberships)
       ? raw.memberships.map((m) => ({
@@ -561,8 +602,11 @@ export async function supabaseFetchServerIdentity(
           org_id: m.org_id,
           user_id: m.user_id,
           role_code: m.role_code,
-          role_name: m.role?.display_name ?? null,
+          role_name: m.role?.name_vi ?? m.role?.name_en ?? m.role?.display_name ?? null,
+          role_name_vi: m.role?.name_vi ?? null,
+          role_name_en: m.role?.name_en ?? null,
           role_scope: m.role?.scope ?? null,
+          requires_mfa: Boolean(m.role?.requires_mfa),
           permissions: Array.isArray(m.role?.permissions) ? m.role.permissions : [],
           status: m.status,
           organization: m.organization ?? null,
@@ -576,20 +620,26 @@ export async function supabaseFetchServerIdentity(
           status: f.status,
         }))
       : [];
+    const aal: 'aal1' | 'aal2' = raw.aal === 'aal2' ? 'aal2' : 'aal1';
+    const mfaRequired = Boolean(raw.requiresMfaForAdmin);
+    const mfaState: 'verified_aal2' | 'admin_mfa_required_aal1' | 'not_required' =
+      raw.mfaState ?? (mfaRequired ? (aal === 'aal2' ? 'verified_aal2' : 'admin_mfa_required_aal1') : 'not_required');
     const identity: ServerVerifiedIdentity = {
       userId: raw.userId,
       email: raw.email ?? null,
       emailVerified: Boolean(raw.emailConfirmedAt),
       fullName: raw.profile?.full_name || raw.email || '',
       authProvider: raw.authProvider || 'email',
-      aal: raw.aal === 'aal2' ? 'aal2' : 'aal1',
+      aal,
       amr: Array.isArray(raw.amr) ? raw.amr : [],
       mfaEnrolled: Boolean(raw.mfaEnrolled),
-      mfaRequired: Boolean(raw.requiresMfaForAdmin),
+      mfaRequired,
       mfaSatisfied: Boolean(raw.mfaSatisfied),
+      mfaState,
       mfaFactors: mappedFactors,
       isPlatformAdmin: Boolean(raw.isPlatformAdmin),
       platformOrgSlug: raw.platformOrgSlug ?? null,
+      platformOrgName: raw.platformOrgName ?? null,
       effectiveRoleCode: raw.effectiveRoleCode || 'individual_user',
       permissions: Array.isArray(raw.permissions) ? raw.permissions : [],
       profile: raw.profile ?? null,
@@ -597,7 +647,12 @@ export async function supabaseFetchServerIdentity(
     };
     return { ok: true, status: 200, identity };
   } catch (err) {
-    return { ok: false, status: 0, error: err instanceof Error ? err.message : 'NETWORK_ERROR' };
+    return {
+      ok: false,
+      status: 0,
+      code: 'IDENTITY_NETWORK_ERROR',
+      error: err instanceof Error ? err.message : 'NETWORK_ERROR',
+    };
   }
 }
 
@@ -1031,10 +1086,16 @@ export async function supabaseEnsureUserProfile(
   );
 }
 
-export async function supabaseFetchActiveMemberships(
+export async function supabaseFetchActiveMembershipsResult(
   userId: string,
   accessToken: string
-): Promise<V14ActiveMembership[]> {
+): Promise<{
+  ok: boolean;
+  status: number;
+  data: V14ActiveMembership[];
+  failingStep?: 'memberships' | 'organizations' | 'roles';
+  error?: string;
+}> {
   // Step 1: Safe flat select (immune to PostgREST nested FK embed naming mismatches)
   const memRes = await supabaseRestSelect<{
     id: string;
@@ -1047,11 +1108,23 @@ export async function supabaseFetchActiveMemberships(
     `select=id,org_id,user_id,role_code,status&user_id=eq.${encodeURIComponent(userId)}&status=eq.active&order=created_at.asc`,
     accessToken
   );
-  if (!memRes.ok || !memRes.data || memRes.data.length === 0) return [];
+  if (!memRes.ok || !memRes.data) {
+    return {
+      ok: false,
+      status: memRes.status || 503,
+      data: [],
+      failingStep: 'memberships',
+      error: memRes.error || 'MEMBERSHIPS_QUERY_FAILED',
+    };
+  }
+  if (memRes.data.length === 0) {
+    return { ok: true, status: 200, data: [] };
+  }
 
   const orgIds = [...new Set(memRes.data.map((m) => m.org_id).filter(Boolean))];
   const roleCodes = [...new Set(memRes.data.map((m) => m.role_code).filter(Boolean))];
 
+  // Step 2: Query EXACT v14_roles columns (code, name_vi, name_en, scope, requires_mfa, permissions)
   const [orgRes, roleRes] = await Promise.all([
     orgIds.length > 0
       ? supabaseRestSelect<V14OrganizationSummary>(
@@ -1059,39 +1132,90 @@ export async function supabaseFetchActiveMemberships(
           `select=id,slug,legal_name,trading_name,tax_id,country_code,org_type,verification_status,default_currency&id=in.(${orgIds.map((id) => encodeURIComponent(id)).join(',')})`,
           accessToken
         )
-      : Promise.resolve({ ok: true, data: [] as V14OrganizationSummary[], status: 200 }),
+      : Promise.resolve({ ok: true, data: [] as V14OrganizationSummary[], status: 200, error: undefined as string | undefined }),
     roleCodes.length > 0
-      ? supabaseRestSelect<{ code: string; name?: string; scope?: string; permissions?: string[] }>(
+      ? supabaseRestSelect<{
+          code: string;
+          name_vi?: string | null;
+          name_en?: string | null;
+          scope?: string | null;
+          requires_mfa?: boolean | null;
+          permissions?: string[];
+        }>(
           'v14_roles',
-          `select=code,name,scope,permissions&code=in.(${roleCodes.map((c) => encodeURIComponent(c)).join(',')})`,
+          `select=code,name_vi,name_en,scope,requires_mfa,permissions&code=in.(${roleCodes.map((c) => encodeURIComponent(c)).join(',')})`,
           accessToken
         )
-      : Promise.resolve({ ok: true, data: [] as { code: string; name?: string; scope?: string; permissions?: string[] }[], status: 200 }),
+      : Promise.resolve({
+          ok: true,
+          data: [] as Array<{
+            code: string;
+            name_vi?: string | null;
+            name_en?: string | null;
+            scope?: string | null;
+            requires_mfa?: boolean | null;
+            permissions?: string[];
+          }>,
+          status: 200,
+          error: undefined as string | undefined,
+        }),
   ]);
 
-  const orgMap = new Map<string, V14OrganizationSummary>();
-  if (orgRes.ok && orgRes.data) {
-    for (const o of orgRes.data) orgMap.set(o.id, o);
+  if (!orgRes.ok || !orgRes.data) {
+    return {
+      ok: false,
+      status: orgRes.status || 503,
+      data: [],
+      failingStep: 'organizations',
+      error: orgRes.error || 'ORGANIZATIONS_QUERY_FAILED',
+    };
   }
-  const roleMap = new Map<string, { code: string; name?: string; scope?: string; permissions?: string[] }>();
-  if (roleRes.ok && roleRes.data) {
-    for (const r of roleRes.data) roleMap.set(r.code, r);
+  if (!roleRes.ok || !roleRes.data) {
+    return {
+      ok: false,
+      status: roleRes.status || 503,
+      data: [],
+      failingStep: 'roles',
+      error: roleRes.error || 'ROLES_QUERY_FAILED',
+    };
   }
 
-  return memRes.data.map((m) => {
+  const orgMap = new Map<string, V14OrganizationSummary>();
+  for (const o of orgRes.data) orgMap.set(o.id, o);
+
+  const roleMap = new Map<
+    string,
+    { code: string; name_vi?: string | null; name_en?: string | null; scope?: string | null; requires_mfa?: boolean | null; permissions?: string[] }
+  >();
+  for (const r of roleRes.data) roleMap.set(r.code, r);
+
+  const mapped: V14ActiveMembership[] = memRes.data.map((m) => {
     const roleMeta = roleMap.get(m.role_code);
     return {
       id: m.id,
       org_id: m.org_id,
       user_id: m.user_id,
       role_code: m.role_code,
-      role_name: roleMeta?.name ?? null,
+      role_name: roleMeta?.name_vi ?? roleMeta?.name_en ?? null,
+      role_name_vi: roleMeta?.name_vi ?? null,
+      role_name_en: roleMeta?.name_en ?? null,
       role_scope: roleMeta?.scope ?? null,
+      requires_mfa: Boolean(roleMeta?.requires_mfa),
       permissions: Array.isArray(roleMeta?.permissions) ? roleMeta.permissions : [],
       status: m.status,
       organization: orgMap.get(m.org_id) ?? null,
     };
   });
+
+  return { ok: true, status: 200, data: mapped };
+}
+
+export async function supabaseFetchActiveMemberships(
+  userId: string,
+  accessToken: string
+): Promise<V14ActiveMembership[]> {
+  const res = await supabaseFetchActiveMembershipsResult(userId, accessToken);
+  return res.ok ? res.data : [];
 }
 
 export function shouldUseDemoFallback(): boolean {

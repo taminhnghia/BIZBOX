@@ -1,4 +1,4 @@
-# BIZBOX V22.3 — SESSION_SIGNING_KEY Rotation & Google OAuth Checklist
+# BIZBOX V22.3.1 — SESSION_SIGNING_KEY Rotation & Google OAuth Checklist
 
 ## 1. Safe `SESSION_SIGNING_KEY` Rotation Procedure
 
@@ -15,7 +15,7 @@ BIZBOX uses `SESSION_SIGNING_KEY` server-side for HMAC-signed internal tokens (s
 4. **Trigger a clean Vercel Redeploy** so all Serverless Functions pick up the rotated key.
 5. **Verify post-rotation health & auth:**
    - `GET /api/v1/health` → HTTP 200, `databaseConnected: true`, `authSigningConfigured: true`.
-   - `GET /api/v1/version` → HTTP 200, `version: "22.3.0"`, `secretsExposed: false`.
+   - `GET /api/v1/version` → HTTP 200, `version: "22.3.1"`, `secretsExposed: false`.
    - Verify an old HMAC token is rejected with HTTP 401.
    - Verify real Supabase Auth sign-in → `GET /api/v1/auth/me` returns HTTP 200 with verified identity.
 6. **Audit & record** rotation date, operator, and environment in your internal ops log (never record the key value itself).
