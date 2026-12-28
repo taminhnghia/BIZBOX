@@ -22,6 +22,8 @@ GRANT SELECT ON
 TO service_role;
 
 GRANT INSERT ON public.v14_audit_logs TO service_role;
+-- Preview persists a batch and its staging rows; failure recovery and conflict resolution update them.
+GRANT INSERT, UPDATE ON public.v22_import_batches, public.v22_import_rows TO service_role;
 GRANT INSERT, UPDATE ON
   public.v22_contact_spheres,
   public.v22_power_teams,
