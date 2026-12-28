@@ -6,6 +6,7 @@ import {
   DEMO_GLOBAL_COMPANIES,
   filterGlobalCompanies,
 } from '../../../src/lib/vnKoreaConnectEngine.js';
+import { resolveReleaseVersionString } from '../../../src/lib/releaseInfo.js';
 
 export default function handler(req: IncomingMessage & { url?: string }, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -44,7 +45,7 @@ export default function handler(req: IncomingMessage & { url?: string }, res: Se
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.1.0-demo',
+      version: resolveReleaseVersionString(mode),
       mode,
       isDemo: true,
       exchangeRatesFabricated: false,

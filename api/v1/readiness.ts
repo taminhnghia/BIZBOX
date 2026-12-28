@@ -1,11 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { validateEnvironment } from '../_shared/env.js';
-import { auditCatalogPricingParity } from '../_shared/canonicalPricing.js';
-import { getDurablePersistenceBundle } from '../_shared/durableStores.js';
+import { getReadinessPayloadAsync } from '../_shared/platformInfo.js';
 import { applySecurityHeaders, checkRateLimit, getClientIp } from '../_shared/security.js';
 
-export default function handler(req: IncomingMessage, res: ServerResponse) {
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+
   if (req.method !== 'GET') {
     res.statusCode = 405;
     res.end(JSON.stringify({ error: 'Method Not Allowed. Use GET.' }));
@@ -18,25 +19,18 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
-  const envCheck = validateEnvironment();
-  const pricing = auditCatalogPricingParity();
-  const persistence = getDurablePersistenceBundle(envCheck.mode);
+  let bypassCache = false;
+  if (req.url) {
+    try {
+      const parsed = new URL(req.url, 'http://localhost');
+      bypassCache = parsed.searchParams.get('fresh') === '1';
+    } catch {
+      bypassCache = false;
+    }
+  }
 
-  res.statusCode = 200;
-  res.end(
-    JSON.stringify({
-      version: '12.2.0',
-      mode: envCheck.mode,
-      envValid: envCheck.valid,
-      allowDemoFallback: envCheck.allowDemoFallback,
-      databaseConfigured: envCheck.databaseConfigured,
-      authSigningConfigured: envCheck.authSigningConfigured,
-      missingRequired: envCheck.missingRequired,
-      warnings: envCheck.warnings,
-      durability: persistence.durability,
-      pricingParity: pricing,
-      featureFlags: envCheck.featureFlags,
-      timestamp: new Date().toISOString(),
-    })
-  );
+  const { httpStatus, payload } = await getReadinessPayloadAsync({ bypassCache });
+  res.statusCode = httpStatus;
+  res.end(JSON.stringify(payload));
 }
+

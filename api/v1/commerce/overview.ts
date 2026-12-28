@@ -6,6 +6,7 @@ import {
   buildInitialDemoCommerceState,
   compareQuotationsByLandedCost,
 } from '../../../src/lib/b2bCommerceEngine.js';
+import { resolveReleaseVersionString } from '../../../src/lib/releaseInfo.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -41,7 +42,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.1.0-demo',
+      version: resolveReleaseVersionString(mode),
       mode,
       isDemo: true,
       note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',

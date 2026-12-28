@@ -11,7 +11,16 @@
  */
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { buildXlsxBytes, parseXlsxBytes } from '../src/lib/xlsxCodec.js';
+import { BIZBOX_VERSION_CORE } from '../src/lib/releaseInfo.js';
+import { clearDbHealthCache, setDbHealthFetchForTests } from '../api/_shared/dbHealth.js';
+import {
+  getHealthPayloadAsync,
+  getReadinessPayloadAsync,
+  getVersionPayload,
+} from '../api/_shared/platformInfo.js';
 import {
   buildSyntheticPilot20TestFixture,
   filterPublicDirectory,
@@ -665,6 +674,154 @@ async function main() {
   });
 
   setV22FetchForTests(null);
+
+  // =========================================================================
+  // Part C — V22.2 Health Probe, Readiness 503 & Version Parity Regressions
+  // =========================================================================
+  const pkgJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')) as { version: string };
+  const prodEnvBase: NodeJS.ProcessEnv = {
+    APP_MODE: 'PRODUCTION_MODE',
+    SESSION_SIGNING_KEY: 's'.repeat(48),
+    APP_URL: 'https://bizbox-nine.vercel.app',
+    SUPABASE_URL: 'https://dknrnzxwgqkfdtscrqkv.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'super-secret-service-role-key-do-not-leak',
+    VERCEL_GIT_COMMIT_SHA: 'abcdef1234567890abcdef1234567890abcdef12',
+  };
+
+  // 19. Regression: databaseConnected MUST become true when live SELECT 1 RPC returns 200 OK
+  await test('V22.2: Health & Readiness return databaseConnected=true, schemaReady=true, HTTP 200 when RPC probe succeeds', async () => {
+    clearDbHealthCache();
+    setDbHealthFetchForTests(async (url) => {
+      assert.ok(String(url).includes('/rest/v1/rpc/v22_2_health_probe'));
+      return new Response(
+        JSON.stringify({
+          selectOne: true,
+          checks: {
+            selectOne: true,
+            v14Organizations: true,
+            v22PublicDirectory: true,
+            v22ImportBatches: true,
+            v22_1SearchRpc: true,
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    const health = await getHealthPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(health.httpStatus, 200);
+    assert.equal(health.payload.status, 'ok');
+    assert.equal(health.payload.databaseConfigured, true);
+    assert.equal(health.payload.databaseConnected, true);
+    assert.equal(health.payload.schemaReady, true);
+    assert.equal(health.payload.dbProbe.probeMethod, 'supabase_rpc_select_one');
+    assert.ok(!JSON.stringify(health.payload).includes('super-secret-service-role-key-do-not-leak'));
+
+    const readiness = await getReadinessPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(readiness.httpStatus, 200);
+    assert.equal(readiness.payload.readyForProduction, true);
+    assert.equal(readiness.payload.databaseConnected, true);
+    assert.equal(readiness.payload.schemaReady, true);
+    assert.equal(readiness.payload.durability, 'postgres_durable');
+    assert.equal(readiness.payload.blockers.length, 0);
+  });
+
+  // 20. Fallback REST probe when V22.2 RPC is not installed yet (404) & partial schema returns HTTP 503
+  await test('V22.2: Missing probe RPC (404) falls back to live REST probes & partial schema returns HTTP 503 degraded', async () => {
+    clearDbHealthCache();
+    setDbHealthFetchForTests(async (url) => {
+      const u = String(url);
+      if (u.includes('v22_2_health_probe')) return new Response(JSON.stringify({ message: 'Not found' }), { status: 404 });
+      if (u.includes('v14_organizations')) return new Response(JSON.stringify([{ id: 'org-1' }]), { status: 200 });
+      if (u.includes('v22_public_business_directory')) return new Response(JSON.stringify([]), { status: 200 });
+      if (u.includes('v22_import_batches')) return new Response(JSON.stringify([]), { status: 200 });
+      // Missing search RPC -> schema incomplete!
+      return new Response(JSON.stringify({ message: 'RPC missing' }), { status: 404 });
+    });
+
+    const health = await getHealthPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(health.httpStatus, 503);
+    assert.equal(health.payload.status, 'degraded');
+    assert.equal(health.payload.databaseConnected, true);
+    assert.equal(health.payload.schemaReady, false);
+    assert.equal(health.payload.dbProbe.probeMethod, 'supabase_rest_schema_probe');
+
+    const readiness = await getReadinessPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(readiness.httpStatus, 503);
+    assert.equal(readiness.payload.readyForProduction, false);
+    assert.ok(readiness.payload.blockers.includes('SCHEMA_MIGRATION_INCOMPLETE'));
+  });
+
+  // 21. Auth rejection (401/403) fails immediately without leaking key
+  await test('V22.2: DB auth rejection (401) reports databaseConnected=false, HTTP 503 & zero secret leakage', async () => {
+    clearDbHealthCache();
+    setDbHealthFetchForTests(async () => new Response(JSON.stringify({ error: 'bad key' }), { status: 401 }));
+
+    const health = await getHealthPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(health.httpStatus, 503);
+    assert.equal(health.payload.status, 'unreachable');
+    assert.equal(health.payload.databaseConnected, false);
+    assert.equal(health.payload.dbProbe.errorCode, 'DB_AUTH_REJECTED_HTTP_401');
+    assert.ok(!JSON.stringify(health.payload).includes('super-secret-service-role-key-do-not-leak'));
+  });
+
+  // 22. Timeout returns HTTP 503 & sanitized errorCode
+  await test('V22.2: DB probe timeout returns HTTP 503 with DB_PROBE_TIMEOUT and no stack trace', async () => {
+    clearDbHealthCache();
+    setDbHealthFetchForTests(async () => {
+      const err = new Error('The operation was aborted due to timeout');
+      err.name = 'TimeoutError';
+      throw err;
+    });
+
+    const health = await getHealthPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(health.httpStatus, 503);
+    assert.equal(health.payload.status, 'unreachable');
+    assert.equal(health.payload.databaseConnected, false);
+    assert.equal(health.payload.dbProbe.status, 'timeout');
+    assert.equal(health.payload.dbProbe.errorCode, 'DB_PROBE_TIMEOUT');
+    assert.ok(!JSON.stringify(health.payload).includes('TimeoutError'));
+  });
+
+  // 23. Raw DATABASE_URL without Supabase REST key distinguishes configured vs connected
+  await test('V22.2: DATABASE_URL only reports databaseConfigured=true, databaseConnected=false, HTTP 503', async () => {
+    clearDbHealthCache();
+    const pgOnlyEnv: NodeJS.ProcessEnv = {
+      APP_MODE: 'PRODUCTION_MODE',
+      SESSION_SIGNING_KEY: 's'.repeat(48),
+      APP_URL: 'https://bizbox-nine.vercel.app',
+      DATABASE_URL: 'postgres://user:superpass@db.internal:5432/postgres',
+    };
+    const readiness = await getReadinessPayloadAsync({ env: pgOnlyEnv, bypassCache: true });
+    assert.equal(readiness.httpStatus, 503);
+    assert.equal(readiness.payload.databaseConfigured, true);
+    assert.equal(readiness.payload.databaseConnected, false);
+    assert.equal(readiness.payload.dbProbe.probeMethod, 'postgres_url_configured_no_pg_driver');
+    assert.ok(!JSON.stringify(readiness.payload).includes('superpass'));
+    assert.ok(!JSON.stringify(readiness.payload).includes('postgres://'));
+  });
+
+  // 24. Single source of truth version & Git commit SHA parity
+  await test('V22.2: package.json, Version, Health, and Readiness all report exact same 22.2.0 version and commitSha', async () => {
+    clearDbHealthCache();
+    setDbHealthFetchForTests(async () =>
+      new Response(JSON.stringify({ selectOne: true, checks: { selectOne: true, v14Organizations: true, v22PublicDirectory: true, v22ImportBatches: true, v22_1SearchRpc: true } }), { status: 200 })
+    );
+    assert.equal(pkgJson.version, BIZBOX_VERSION_CORE);
+    const v = getVersionPayload(prodEnvBase);
+    const h = await getHealthPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    const r = await getReadinessPayloadAsync({ env: prodEnvBase, bypassCache: true });
+    assert.equal(v.version, '22.2.0');
+    assert.equal(h.payload.version, '22.2.0');
+    assert.equal(r.payload.version, '22.2.0');
+    assert.equal(v.commitSha, 'abcdef1234567890abcdef1234567890abcdef12');
+    assert.equal(h.payload.commitSha, v.commitSha);
+    assert.equal(r.payload.commitSha, v.commitSha);
+  });
+
+  setDbHealthFetchForTests(null);
+  clearDbHealthCache();
+
   console.log(`\nResult: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);
 }

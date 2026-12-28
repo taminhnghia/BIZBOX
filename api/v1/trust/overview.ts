@@ -7,6 +7,7 @@ import {
   TRUST_V2_CALC_VERSION,
   TRUST_V2_DIMENSIONS,
 } from '../../../src/lib/trustV2Engine.js';
+import { resolveReleaseVersionString } from '../../../src/lib/releaseInfo.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -38,7 +39,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '12.2.0-demo',
+      version: resolveReleaseVersionString(mode),
       mode,
       isDemo: true,
       calculationVersion: TRUST_V2_CALC_VERSION,

@@ -4,6 +4,7 @@ import { applySecurityHeaders } from '../_shared/security.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {
     res.statusCode = 405;

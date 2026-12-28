@@ -5,6 +5,7 @@ import {
   SUPPORTED_LOCALES,
   validateTranslationParity,
 } from '../../../src/lib/i18nEngine.js';
+import { BIZBOX_VERSION_CORE } from '../../../src/lib/releaseInfo.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -18,7 +19,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.1.0',
+      version: BIZBOX_VERSION_CORE,
       defaultLocale: 'vi',
       supportedLocales: SUPPORTED_LOCALES.map((code) => ({
         code,

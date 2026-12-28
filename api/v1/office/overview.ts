@@ -6,6 +6,7 @@ import {
   OFFICE_SPACE_CATEGORIES,
   RENTAL_WORKFLOW_STAGES,
 } from '../../../src/lib/officeSpaceEngine.js';
+import { resolveReleaseVersionString } from '../../../src/lib/releaseInfo.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -37,7 +38,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '12.2.0-demo',
+      version: resolveReleaseVersionString(mode),
       mode,
       isDemo: true,
       paymentEnabled: false,

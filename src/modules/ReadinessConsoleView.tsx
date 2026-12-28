@@ -7,8 +7,10 @@ import {
   Scale,
   Server,
   ShieldCheck,
+  XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { BIZBOX_RELEASE_LABEL } from '../lib/releaseInfo';
 
 interface PricingDriftItem {
   offerId: string;
@@ -28,15 +30,40 @@ interface PricingParityPayload {
   drifts: PricingDriftItem[];
 }
 
+interface DbProbeInfo {
+  status: string;
+  latencyMs: number | null;
+  probeMethod: string;
+  checks: {
+    selectOne: boolean;
+    v14Organizations: boolean;
+    v22PublicDirectory: boolean;
+    v22ImportBatches: boolean;
+    v22_1SearchRpc: boolean;
+  };
+  errorCode: string | null;
+  checkedAt: string;
+}
+
 interface ReadinessPayload {
+  status?: string;
+  readyForProduction?: boolean;
   version: string;
+  coreVersion?: string;
+  releaseLabel?: string;
+  commitSha?: string | null;
+  migrationsCount?: number;
   mode: string;
   envValid: boolean;
   allowDemoFallback: boolean;
   databaseConfigured: boolean;
+  databaseConnected?: boolean;
+  schemaReady?: boolean;
   authSigningConfigured: boolean;
+  dbProbe?: DbProbeInfo;
   missingRequired: string[];
   warnings: string[];
+  blockers?: string[];
   durability: string;
   pricingParity: PricingParityPayload;
   featureFlags: Record<string, boolean>;
@@ -46,60 +73,80 @@ interface ReadinessPayload {
 export function ReadinessConsoleView() {
   const { navigate } = useApp();
   const [readiness, setReadiness] = useState<ReadinessPayload | null>(null);
+  const [httpStatus, setHttpStatus] = useState<number | null>(null);
   const [parity, setParity] = useState<PricingParityPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const loadData = async (fresh = false) => {
     setLoading(true);
     setError(null);
     try {
+      const readinessUrl = fresh ? '/api/v1/readiness?fresh=1' : '/api/v1/readiness';
       const [rResp, pResp] = await Promise.all([
-        fetch('/api/v1/readiness'),
-        fetch('/api/v1/pricing/parity'),
+        fetch(readinessUrl, { cache: 'no-store' }),
+        fetch('/api/v1/pricing/parity', { cache: 'no-store' }),
       ]);
-      if (!rResp.ok || !pResp.ok) {
-        throw new Error('Không thể tải trạng thái readiness từ API.');
+      setHttpStatus(rResp.status);
+      // Accept both HTTP 200 and HTTP 503 structured readiness diagnostics without hiding blockers
+      const rJson = await rResp.json().catch(() => null);
+      if (rJson && typeof rJson === 'object' && 'mode' in rJson) {
+        setReadiness(rJson as ReadinessPayload);
+      } else {
+        throw new Error(`Không thể đọc phản hồi kiểm tra sẵn sàng (HTTP ${rResp.status}).`);
       }
-      const [rJson, pJson] = await Promise.all([rResp.json(), pResp.json()]);
-      setReadiness(rJson);
-      setParity(pJson);
+      if (pResp.ok) {
+        const pJson = await pResp.json().catch(() => null);
+        if (pJson) setParity(pJson as PricingParityPayload);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi kết nối API.');
+      setError(e instanceof Error ? e.message : 'Lỗi kết nối máy chủ.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
   }, []);
 
   const flagEntries = readiness ? Object.entries(readiness.featureFlags) : [];
   const enabledFlagCount = flagEntries.filter(([, v]) => v).length;
+  const dbConnected = readiness?.databaseConnected === true;
+  const schemaReady = readiness?.schemaReady === true;
+
+  const schemaRows = readiness?.dbProbe
+    ? [
+        { label: 'Truy vấn kiểm tra kết nối (SELECT 1)', ok: readiness.dbProbe.checks.selectOne },
+        { label: 'Bảng tổ chức nền tảng (v14_organizations)', ok: readiness.dbProbe.checks.v14Organizations },
+        { label: 'Danh bạ công khai (v22_public_business_directory)', ok: readiness.dbProbe.checks.v22PublicDirectory },
+        { label: 'Lô nhập dữ liệu (v22_import_batches)', ok: readiness.dbProbe.checks.v22ImportBatches },
+        { label: 'Hàm tìm kiếm công khai (v22_1_search_public_directory)', ok: readiness.dbProbe.checks.v22_1SearchRpc },
+      ]
+    : [];
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6">
       <header className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF]">
-            BIZBOX 360 V14.0 · Bảng kiểm tra sẵn sàng vận hành và đối soát
+            BIZBOX 360 {BIZBOX_RELEASE_LABEL} · Bảng kiểm tra sẵn sàng vận hành và kết nối cơ sở dữ liệu
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
-            Kiểm tra môi trường, độ bền dữ liệu và đối soát giá gốc
+            Kiểm tra môi trường, kết nối PostgreSQL thật và đối soát giá gốc
           </h1>
           <p className="text-sm text-[#475467]">
-            Hiển thị kết quả trực tiếp từ máy chủ giao diện lập trình (không lộ khóa bí mật), trạng thái 13 cờ tính năng thương mại và đối soát giá giữa giao diện với nguồn tính giá máy chủ.
+            Phân biệt rõ trạng thái đã cấu hình biến môi trường, kết nối truy vấn thật tới cơ sở dữ liệu và độ đầy đủ cấu trúc bảng/hàm — không bao giờ lộ khóa bí mật.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => void loadData()}
+            onClick={() => void loadData(true)}
             className="h-9 px-3.5 border border-[#D0D5DD] rounded-md text-xs font-semibold text-[#101828] hover:border-[#155EEF] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Tải lại
+            Kiểm tra lại trực tiếp
           </button>
           <button
             type="button"
@@ -129,42 +176,53 @@ export function ReadinessConsoleView() {
           <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-[#667085]">
-                <span>Chế độ vận hành</span>
+                <span>Chế độ & Phiên bản</span>
                 <Server className="w-4 h-4 text-[#155EEF]" />
               </div>
               <p className="text-lg font-bold font-mono text-[#101828]">{readiness.mode}</p>
               <p className="text-[11px] text-[#475467]">
-                Phiên bản: {readiness.version} · Fallback demo: {readiness.allowDemoFallback ? 'Bật' : 'Tắt'}
+                Phiên bản: <span className="font-mono font-semibold">{readiness.version}</span>
+                {httpStatus !== null && ` · HTTP ${httpStatus}`}
+              </p>
+              <p className="text-[11px] text-[#667085] font-mono truncate">
+                Commit: {readiness.commitSha ? readiness.commitSha.slice(0, 12) : 'Chưa cung cấp'}
               </p>
             </div>
 
             <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-[#667085]">
-                <span>Tính hợp lệ môi trường</span>
-                {readiness.envValid ? (
+                <span>Kết nối cơ sở dữ liệu thật</span>
+                {dbConnected ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#067647]" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-[#B42318]" />
+                )}
+              </div>
+              <p className="text-lg font-bold text-[#101828]">
+                {dbConnected ? 'Đã kết nối thật' : 'Chưa kết nối'}
+              </p>
+              <p className="text-[11px] text-[#475467]">
+                Cấu hình: {readiness.databaseConfigured ? 'Đã cấu hình' : 'Chưa cấu hình'}
+                {readiness.dbProbe?.latencyMs !== null && readiness.dbProbe?.latencyMs !== undefined
+                  ? ` · ${readiness.dbProbe.latencyMs} ms`
+                  : ''}
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-[#667085]">
+                <span>Cấu trúc bảng & Hàm SQL</span>
+                {schemaReady ? (
                   <CheckCircle2 className="w-4 h-4 text-[#067647]" />
                 ) : (
                   <AlertTriangle className="w-4 h-4 text-[#B54708]" />
                 )}
               </div>
               <p className="text-lg font-bold text-[#101828]">
-                {readiness.envValid ? 'Đạt kiểm tra' : 'Cần bổ sung cấu hình'}
-              </p>
-              <p className="text-[11px] text-[#475467]">
-                {readiness.missingRequired.length} thiếu · {readiness.warnings.length} cảnh báo
-              </p>
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-[#667085]">
-                <span>Kho lưu trữ dữ liệu</span>
-                <Database className="w-4 h-4 text-[#155EEF]" />
-              </div>
-              <p className="text-lg font-bold text-[#101828]">
-                {readiness.durability === 'postgres_durable' ? 'PostgreSQL bền vững' : 'Bộ nhớ mô phỏng'}
+                {schemaReady ? 'Đầy đủ cấu trúc' : 'Chưa đủ / Chưa xác minh'}
               </p>
               <p className="text-[11px] font-mono text-[#475467] truncate">
-                {readiness.durability}
+                {readiness.durability} · {readiness.migrationsCount ?? 11} bản di trú
               </p>
             </div>
 
@@ -183,6 +241,52 @@ export function ReadinessConsoleView() {
               </p>
             </div>
           </section>
+
+          {schemaRows.length > 0 && (
+            <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-[#101828] flex items-center gap-2">
+                  <Database className="w-4 h-4 text-[#155EEF]" />
+                  Chi tiết phép kiểm tra cơ sở dữ liệu trực tiếp
+                </h2>
+                <span className="text-xs font-mono text-[#667085]">
+                  {readiness.dbProbe?.probeMethod}
+                  {readiness.dbProbe?.errorCode ? ` · ${readiness.dbProbe.errorCode}` : ''}
+                </span>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {schemaRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="px-3.5 py-2.5 border border-[#E4E7EC] rounded-md bg-[#F5F7FA] flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="text-[#344054]">{row.label}</span>
+                    <span className={`font-semibold shrink-0 ${row.ok ? 'text-[#067647]' : 'text-[#B42318]'}`}>
+                      {row.ok ? 'Đạt' : 'Chưa đạt'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {readiness.blockers && readiness.blockers.length > 0 && (
+            <section className="bg-[#FFFAEB] border border-[#FEDF89] rounded-lg p-5 space-y-2">
+              <h2 className="text-sm font-bold text-[#B54708]">
+                Các điều kiện chưa đạt để vận hành chính thức ({readiness.blockers.length})
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {readiness.blockers.map((b) => (
+                  <span
+                    key={b}
+                    className="px-2.5 py-1 rounded bg-white border border-[#FEDF89] font-mono text-[11px] font-semibold text-[#B54708]"
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -277,3 +381,4 @@ export function ReadinessConsoleView() {
     </div>
   );
 }
+

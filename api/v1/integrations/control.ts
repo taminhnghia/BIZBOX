@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { buildIntegrationRegistry } from '../../_shared/integrationRegistry.js';
 import { applySecurityHeaders } from '../../_shared/security.js';
 import { resolveRuntimeMode } from '../../_shared/env.js';
+import { BIZBOX_VERSION_CORE } from '../../../src/lib/releaseInfo.js';
 
 export default function handler(_req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
@@ -10,7 +11,7 @@ export default function handler(_req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.1.0',
+      version: BIZBOX_VERSION_CORE,
       mode,
       secretsExposed: false,
       count: services.length,

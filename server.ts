@@ -8,7 +8,15 @@ import {
   validateAndPriceOrder,
 } from './api/_shared/catalogPricing.ts';
 import { runServerAiAssist } from './api/_shared/aiService.ts';
-import { ECOSYSTEM_ADAPTERS_SERVER, getHealthPayload, getVersionPayload } from './api/_shared/platformInfo.ts';
+import {
+  APP_RELEASE_LABEL,
+  APP_VERSION_CORE,
+  ECOSYSTEM_ADAPTERS_SERVER,
+  getHealthPayloadAsync,
+  getReadinessPayloadAsync,
+  getVersionPayload,
+  resolveReleaseVersionString,
+} from './api/_shared/platformInfo.ts';
 import {
   authorizeAction,
   checkRateLimit,
@@ -132,9 +140,11 @@ function apiRateLimiter(req: Request, res: Response, next: NextFunction) {
 
 app.use('/api', apiRateLimiter);
 
-app.get('/api/v1/health', (_req: Request, res: Response) => {
+app.get('/api/v1/health', async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json(getHealthPayload());
+  const bypassCache = req.query.fresh === '1';
+  const { httpStatus, payload } = await getHealthPayloadAsync({ bypassCache });
+  res.status(httpStatus).json(payload);
 });
 
 app.get('/api/v1/version', (_req: Request, res: Response) => {
@@ -163,7 +173,7 @@ app.get('/api/v1/integrations/contracts', (_req: Request, res: Response) => {
   }));
   res.json({
     mode: getAppMode(),
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(getAppMode()),
     note: 'All NEXO ecosystem contracts remain guarded behind disabled feature flags until verified tests and server credentials are configured.',
     contracts,
     extendedConnectorsCount: OPTIONAL_PRO_CONNECTOR_EXTENSIONS.length,
@@ -175,7 +185,7 @@ app.get('/api/v1/integrations/control', (_req: Request, res: Response) => {
   const mode = getAppMode();
   const services = buildIntegrationRegistry();
   res.json({
-    version: '19.1.0',
+    version: APP_VERSION_CORE,
     mode,
     secretsExposed: false,
     count: services.length,
@@ -186,7 +196,7 @@ app.get('/api/v1/integrations/control', (_req: Request, res: Response) => {
 
 app.get('/api/v1/tools/catalog', (_req: Request, res: Response) => {
   res.json({
-    version: '19.1.0',
+    version: APP_VERSION_CORE,
     count: ALL_TOOLS.length,
     categories: TOOL_CATEGORIES.map((id) => ({ id, label: TOOL_CATEGORY_LABELS[id] })),
     tools: ALL_TOOLS.map((t) => ({
@@ -203,7 +213,7 @@ app.get('/api/v1/tools/catalog', (_req: Request, res: Response) => {
 
 app.get('/api/v1/v15/ecosystem-summary', (_req: Request, res: Response) => {
   res.json({
-    version: '19.1.0',
+    version: APP_VERSION_CORE,
     mode: getAppMode(),
     pillarsCount: BUSINESS_PILLARS_18.length,
     adminModulesCount: ADMIN_MODULE_GROUPS_30.length,
@@ -361,24 +371,11 @@ app.post('/api/v1/security/verify-turnstile', async (req: Request, res: Response
   res.status(result.ok ? 200 : result.status === 'not_configured' ? 503 : 403).json(result);
 });
 
-app.get('/api/v1/readiness', (_req: Request, res: Response) => {
-  const envCheck = validateEnvironment();
-  const pricing = auditCatalogPricingParity();
-  const persistence = getDurablePersistenceBundle(envCheck.mode);
-  res.json({
-    version: '19.1.0',
-    mode: envCheck.mode,
-    envValid: envCheck.valid,
-    allowDemoFallback: envCheck.allowDemoFallback,
-    databaseConfigured: envCheck.databaseConfigured,
-    authSigningConfigured: envCheck.authSigningConfigured,
-    missingRequired: envCheck.missingRequired,
-    warnings: envCheck.warnings,
-    durability: persistence.durability,
-    pricingParity: pricing,
-    featureFlags: envCheck.featureFlags,
-    timestamp: new Date().toISOString(),
-  });
+app.get('/api/v1/readiness', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const bypassCache = req.query.fresh === '1';
+  const { httpStatus, payload } = await getReadinessPayloadAsync({ bypassCache });
+  res.status(httpStatus).json(payload);
 });
 
 app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
@@ -388,7 +385,7 @@ app.get('/api/v1/pricing/parity', (_req: Request, res: Response) => {
 app.get('/api/v1/i18n/parity', (_req: Request, res: Response) => {
   const report = validateTranslationParity();
   res.json({
-    version: '19.1.0',
+    version: APP_VERSION_CORE,
     defaultLocale: 'vi',
     supportedLocales: SUPPORTED_LOCALES.map((code) => ({
       code,
@@ -422,7 +419,7 @@ app.get('/api/v1/international/vn-korea', (req: Request, res: Response) => {
     verificationStatus,
   });
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     isDemo: true,
     exchangeRatesFabricated: false,
@@ -559,7 +556,7 @@ app.get('/api/v1/commerce/overview', (_req: Request, res: Response) => {
   }
   const state = buildInitialDemoCommerceState('org-demo-default');
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     isDemo: true,
     note: 'DEMO_MODE: Sample RFQ & quotation records derive strictly from canonical seed offers. No live commercial transactions.',
@@ -584,7 +581,7 @@ app.get('/api/v1/data/acquisition', (_req: Request, res: Response) => {
     validation: validateRealWorldRecord(rec),
   }));
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
     snapshot,
@@ -612,7 +609,7 @@ app.get('/api/v1/network/recommendations', (req: Request, res: Response) => {
   });
   const dashboard = buildNetworkDashboardsSnapshot('org-demo-default');
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     nonMlmEnforced: true,
     trustScoresFabricated: false,
@@ -641,7 +638,7 @@ app.get('/api/v1/office/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     isDemo: true,
     paymentEnabled: false,
@@ -674,7 +671,7 @@ app.get('/api/v1/trust/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     isDemo: true,
     calculationVersion: TRUST_V2_CALC_VERSION,
@@ -701,7 +698,7 @@ app.get('/api/v1/events/overview', (_req: Request, res: Response) => {
     return;
   }
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     isDemo: true,
     medicalRecordsAllowed: false,
@@ -731,7 +728,7 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
     ? computeSimulatedAllocationAmounts(summary.netRevenueVnd, DEFAULT_ILLUSTRATIVE_ALLOCATION)
     : null;
   res.json({
-    version: '19.1.0-demo',
+    version: resolveReleaseVersionString(mode),
     mode,
     isDemo: true,
     simulatedOnly: true,
@@ -1040,7 +1037,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BIZBOX V19.1.0 server running on http://localhost:${PORT} (${envCheck.mode})`);
+    console.log(`BIZBOX ${APP_RELEASE_LABEL} (${APP_VERSION_CORE}) server running on http://localhost:${PORT} (${envCheck.mode})`);
   });
 }
 
