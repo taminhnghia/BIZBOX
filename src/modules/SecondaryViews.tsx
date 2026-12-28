@@ -413,10 +413,11 @@ export function LegalPageView() {
   const vi = locale === 'vi';
   const showPrivacy = route.pathname !== '/terms';
   const showTerms = route.pathname !== '/privacy';
+  const operator = 'CÔNG TY CỔ PHẦN ĐẦU TƯ AG';
   const privacyTitle = vi ? 'Chính sách quyền riêng tư' : 'Privacy policy';
   const termsTitle = vi ? 'Điều khoản sử dụng' : 'Terms of service';
   const privacy = vi ? [
-    ['Phạm vi', 'BIZBOX 360 là nền tảng kết nối và vận hành doanh nghiệp đang trong giai đoạn thử nghiệm. Chính sách này mô tả dữ liệu được xử lý khi sử dụng tài khoản và dịch vụ.'],
+    ['Phạm vi', 'BIZBOX 360 do CÔNG TY CỔ PHẦN ĐẦU TƯ AG vận hành, là nền tảng kết nối và vận hành doanh nghiệp đang trong giai đoạn thử nghiệm. Chính sách này mô tả dữ liệu được xử lý khi sử dụng tài khoản và dịch vụ.'],
     ['Dữ liệu tài khoản', 'Khi đăng ký hoặc đăng nhập, hệ thống xử lý email, tên hiển thị, mã định danh tài khoản, thông tin xác thực và phiên đăng nhập. Khi bạn dùng Google, BIZBOX sử dụng thông tin định danh cơ bản do Google cung cấp để xác thực và liên kết tài khoản. BIZBOX không yêu cầu quyền đọc Gmail, Google Drive hoặc danh bạ Google trong luồng đăng nhập này.'],
     ['Dữ liệu sử dụng', 'Thông tin hồ sơ bạn cung cấp, tổ chức, vai trò, quyền truy cập, dữ liệu nghiệp vụ bạn nhập và nhật ký hoạt động cần thiết có thể được xử lý để vận hành dịch vụ, xác minh quyền truy cập, hỗ trợ người dùng và bảo vệ hệ thống. Dữ liệu Google được sử dụng cho mục đích xác thực và quản lý tài khoản, không dùng để quảng cáo.'],
     ['Nhà cung cấp dịch vụ', 'BIZBOX sử dụng Google để xác thực qua OAuth, Supabase để xác thực và lưu trữ dữ liệu ứng dụng, Vercel để vận hành website và API. Dữ liệu cần thiết được xử lý bởi các nhà cung cấp này để cung cấp dịch vụ.'],
@@ -424,7 +425,7 @@ export function LegalPageView() {
     ['Bảo mật và lưu giữ', 'Hệ thống sử dụng xác thực, phân quyền và kiểm soát truy cập. Dữ liệu được lưu giữ theo nhu cầu vận hành, bảo mật và nghĩa vụ áp dụng. Người dùng không nên đưa mật khẩu, khóa bí mật hoặc thông tin nhạy cảm vào nội dung danh bạ.'],
     ['Quyền của người dùng', 'Bạn có thể gửi yêu cầu truy cập, sửa, xóa dữ liệu tài khoản hoặc gỡ thông tin danh bạ tới địa chỉ liên hệ bên dưới. Yêu cầu có thể cần xác minh danh tính và được xem xét theo nghĩa vụ lưu giữ áp dụng.'],
   ] : [
-    ['Scope', 'BIZBOX 360 is a business networking and operations platform currently in pilot operation. This policy describes data processed when using an account and the service.'],
+    ['Scope', 'BIZBOX 360 is operated by CÔNG TY CỔ PHẦN ĐẦU TƯ AG and is a business networking and operations platform currently in pilot operation. This policy describes data processed when using an account and the service.'],
     ['Account data', 'When you register or sign in, the service processes your email, display name, account identifier, authentication information and session. When you sign in with Google, BIZBOX uses basic identity information returned by Google to authenticate and link your account. This sign-in flow does not request access to Gmail, Google Drive or Google contacts.'],
     ['Service data', 'Profile information you provide, organizations, roles, access permissions, business data you submit and necessary activity logs may be processed to operate the service, verify access, support users and protect the system. Google identity data is used for authentication and account management, not advertising.'],
     ['Service providers', 'BIZBOX uses Google for OAuth authentication, Supabase for authentication and application data storage, and Vercel for hosting the website and API. These providers process information necessary to deliver the service.'],
@@ -433,13 +434,13 @@ export function LegalPageView() {
     ['Your choices', 'You may request access, correction or deletion of account data, or removal of directory information, using the contact below. Requests may require identity verification and are considered subject to applicable retention obligations.'],
   ];
   const terms = vi ? [
-    ['Giai đoạn thử nghiệm', 'BIZBOX 360 hiện vận hành thử nghiệm. Dữ liệu mẫu được đánh dấu; không dựa vào dữ liệu mẫu để giao dịch thực tế. Thanh toán thật, quyết toán và hóa đơn thật chưa được cung cấp trong phạm vi thử nghiệm hiện tại.'],
+    ['Giai đoạn thử nghiệm', 'BIZBOX 360 do CÔNG TY CỔ PHẦN ĐẦU TƯ AG vận hành và hiện đang trong giai đoạn thử nghiệm. Dữ liệu mẫu được đánh dấu; không dựa vào dữ liệu mẫu để giao dịch thực tế. Thanh toán thật, quyết toán và hóa đơn thật chưa được cung cấp trong phạm vi thử nghiệm hiện tại.'],
     ['Tài khoản và quyền hạn', 'Bảo vệ thông tin đăng nhập và phương thức xác thực. Chỉ truy cập tổ chức và dữ liệu bạn được cấp quyền; không vượt qua biện pháp bảo mật hoặc mạo danh doanh nghiệp.'],
     ['Nội dung doanh nghiệp', 'Chỉ cung cấp dữ liệu bạn được phép sử dụng. Không tải lên dữ liệu cá nhân trái phép, bí mật kinh doanh, nội dung vi phạm quyền sở hữu trí tuệ hoặc thông tin liên hệ suy đoán. Không tự nhận quyền đại diện một doanh nghiệp khi chưa được ủy quyền.'],
     ['Kiểm duyệt và cập nhật', 'Hồ sơ nhập thử nghiệm phải được kiểm tra trước khi xuất bản. Nội dung sai, lạm dụng hoặc vi phạm quyền có thể bị hạn chế hoặc gỡ bỏ. Người dùng có thể liên hệ để báo cáo và yêu cầu xem xét.'],
     ['Thông tin giao dịch', 'Kiểm tra nguồn, danh tính đối tác và điều kiện giao dịch độc lập trước khi quyết định. Việc có mặt trong danh bạ không xác nhận quan hệ đối tác hoặc bảo đảm chất lượng.'],
   ] : [
-    ['Pilot operation', 'BIZBOX 360 is currently in pilot operation. Sample data is labeled and must not be relied on for real transactions. Live payments, settlement and invoicing are not offered within the current pilot scope.'],
+    ['Pilot operation', 'BIZBOX 360 is operated by CÔNG TY CỔ PHẦN ĐẦU TƯ AG and is currently in pilot operation. Sample data is labeled and must not be relied on for real transactions. Live payments, settlement and invoicing are not offered within the current pilot scope.'],
     ['Accounts and access', 'Protect your credentials and authentication methods. Access only authorized organizations and data; do not bypass security controls or impersonate a business.'],
     ['Business content', 'Submit only information you are authorized to use. Do not upload unauthorized personal data, trade secrets, infringing content or guessed contact details. Do not claim to represent a business without authorization.'],
     ['Review and updates', 'Imported pilot records must be reviewed before publication. Incorrect, abusive or infringing content may be restricted or removed. Users may report concerns and request review.'],
@@ -475,6 +476,7 @@ export function LegalPageView() {
       ))}
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 text-sm text-[#475467]">
         <h2 className="font-semibold text-[#101828] mb-2">{vi ? 'Liên hệ' : 'Contact'}</h2>
+        <p>{vi ? 'Đơn vị vận hành: ' : 'Operator: '}{operator}</p>
         <p>{vi ? 'Địa chỉ hỗ trợ dự kiến: ' : 'Proposed support address: '}<a href="mailto:taminhnghia.com@gmail.com" className="text-[#155EEF] underline">taminhnghia.com@gmail.com</a></p>
       </section>
     </main>
