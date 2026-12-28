@@ -12,6 +12,7 @@ import { ActivityDrawer } from './components/ActivityDrawer';
 import { SiteFooter } from './components/SiteFooter';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeView } from './modules/HomeView';
+import { isDemoMode } from './lib/runtimeMode';
 
 // Route-level code splitting for heavy modules
 const CatalogView = lazy(() =>
@@ -421,7 +422,7 @@ function WorkspaceShell() {
       case 'messages':
         return <ProtectedRoute workspace="messages"><MessagesPageView /></ProtectedRoute>;
       case 'admin':
-        return <ProtectedRoute workspace="admin"><AdminView /></ProtectedRoute>;
+        return <ProtectedRoute workspace="admin">{isDemoMode() ? <AdminView /> : <AdminCenter30View />}</ProtectedRoute>;
       case 'help':
         return <HelpPageView />;
       case 'journal':
