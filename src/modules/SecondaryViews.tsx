@@ -477,7 +477,7 @@ export function LegalPageView() {
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 text-sm text-[#475467]">
         <h2 className="font-semibold text-[#101828] mb-2">{vi ? 'Liên hệ' : 'Contact'}</h2>
         <p>{vi ? 'Đơn vị vận hành: ' : 'Operator: '}{operator}</p>
-        <p>{vi ? 'Địa chỉ hỗ trợ dự kiến: ' : 'Proposed support address: '}<a href="mailto:taminhnghia.com@gmail.com" className="text-[#155EEF] underline">taminhnghia.com@gmail.com</a></p>
+        <p>{vi ? 'Email hỗ trợ: ' : 'Support email: '}<a href="mailto:taminhnghia.com@gmail.com" className="text-[#155EEF] underline">taminhnghia.com@gmail.com</a></p>
       </section>
     </main>
   );
