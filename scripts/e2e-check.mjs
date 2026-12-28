@@ -28,6 +28,8 @@ const VIEWPORTS = [
 const KEY_ROUTES = [
   '/',
   '/login',
+  '/privacy',
+  '/terms',
   '/directory',
   '/shopping',
   '/services',
@@ -124,9 +126,36 @@ async function run() {
     failed: 0,
   };
   const outDir = path.join(process.cwd(), 'test-results');
+  // Respect the real per-IP rate limiter. The preceding smoke suite shares this
+  // local server and IP; allow its bucket to expire without changing server policy.
+  const targetOrigin = new URL(BASE_URL).origin;
+  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE_URL).hostname);
+  const apiRequestTimes = [];
+  const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const pruneRequests = () => {
+    const cutoff = Date.now() - 60_000;
+    while (apiRequestTimes.length && apiRequestTimes[0] <= cutoff) apiRequestTimes.shift();
+  };
+  async function pacedGoto(page, route) {
+    pruneRequests();
+    // Reserve 40 requests of headroom below the default 120/min production limit.
+    // No requests are intercepted, dropped or mocked, and 429s remain failures.
+    while (apiRequestTimes.length >= 80) {
+      const waitMs = Math.max(1, apiRequestTimes[0] + 60_250 - Date.now());
+      console.log(`PACING: waiting ${waitMs}ms for API request budget`);
+      await sleep(waitMs);
+      pruneRequests();
+    }
+    return page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
+  }
+
 
   try {
     fs.mkdirSync(outDir, { recursive: true });
+    if (IS_CI && isLocal) {
+      console.log('PACING: allow preceding local smoke-test API rate window to expire (61s)');
+      await sleep(61_000);
+    }
     for (const vp of VIEWPORTS) {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       await context.tracing.start({ screenshots: true, snapshots: true });
@@ -144,6 +173,19 @@ async function run() {
           }
         }
       });
+      page.on('request', (req) => {
+        const url = new URL(req.url());
+        if (url.origin === targetOrigin && url.pathname.startsWith('/api/')) {
+          pruneRequests();
+          apiRequestTimes.push(Date.now());
+        }
+      });
+      page.on('response', (res) => {
+        const url = new URL(res.url());
+        if (url.origin === targetOrigin && res.status() === 429) {
+          report.networkFailures.push({ viewport: vp.name, url: url.origin + url.pathname, reason: 'HTTP 429 rate limit' });
+        }
+      });
       page.on('requestfailed', (req) => {
         const url = req.url();
         if (url.startsWith(BASE_URL)) {
@@ -152,23 +194,30 @@ async function run() {
       });
 
       for (const route of KEY_ROUTES) {
-        await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
+        await pacedGoto(page, route);
         const checkState = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
           textLen: (document.body.innerText || '').trim().length,
         }));
-        if (!checkState.overflow && checkState.textLen > 40) {
+        let legalOk = true;
+        if (route === '/privacy' || route === '/terms') {
+          const heading = (await page.locator('main h1').first().textContent() || '').trim();
+          const body = await page.locator('body').innerText();
+          const expected = route === '/privacy' ? /Chính sách quyền riêng tư|Privacy policy/i : /Điều khoản sử dụng|Terms of service/i;
+          legalOk = expected.test(heading) && body.includes('CÔNG TY CỔ PHẦN ĐẦU TƯ AG') && body.includes('taminhnghia.com@gmail.com');
+        }
+        if (!checkState.overflow && checkState.textLen > 40 && legalOk) {
           passed += 1;
           console.log(`PASS: [${BROWSER_NAME}:${vp.name}] ${route}`);
         } else {
           failed += 1;
-          console.error(`FAIL: [${BROWSER_NAME}:${vp.name}] ${route} overflow=${checkState.overflow} textLen=${checkState.textLen}`);
+          console.error(`FAIL: [${BROWSER_NAME}:${vp.name}] ${route} overflow=${checkState.overflow} textLen=${checkState.textLen} legalOk=${legalOk}`);
           await page.screenshot({ path: path.join(outDir, `fail-${route.replace(/[^a-z0-9]/gi, '_')}-${BROWSER_NAME}-${vp.name}.png`), fullPage: false });
         }
       }
 
       for (const loc of LOCALES) {
-        await page.goto(`${BASE_URL}/${loc}/vn-korea`, { waitUntil: 'networkidle' });
+        await pacedGoto(page, `/${loc}/vn-korea`);
         const lang = await page.evaluate(() => document.documentElement.lang);
         if (lang.toLowerCase().startsWith(loc)) {
           passed += 1;
@@ -181,7 +230,7 @@ async function run() {
       if (vp.name === 'desktop' || vp.name === 'mobile') {
         for (const shotRoute of ['/', '/shopping', '/services', '/space', '/admin-center', '/tools', '/integration-control']) {
           const slug = shotRoute === '/' ? 'home' : shotRoute.slice(1);
-          await page.goto(`${BASE_URL}${shotRoute}`, { waitUntil: 'networkidle' });
+          await pacedGoto(page, shotRoute);
           await page.screenshot({ path: path.join(outDir, `${slug}-${BROWSER_NAME}-${vp.name}.png`), fullPage: false });
         }
       }

@@ -314,7 +314,8 @@ export function SiteFooter() {
             <li><button type="button" onClick={() => go('/admin-center')} className="hover:text-white cursor-pointer">{locale === 'en' ? 'Admin Center (30)' : locale === 'zh' ? '管理中心 (30)' : locale === 'ja' ? '管理センター (30)' : locale === 'ko' ? '관리 센터 (30)' : 'Quản trị tổng hợp (30)'}</button></li>
             <li><button type="button" onClick={() => go('/revenue-fund')} className="hover:text-white cursor-pointer">{c.links.pricing}</button></li>
             <li><button type="button" onClick={() => go('/admin')} className="hover:text-white cursor-pointer">{c.links.admin}</button></li>
-            <li><button type="button" onClick={() => go('/legal')} className="hover:text-white cursor-pointer">{c.links.legal}</button></li>
+            <li><a href="/privacy" className="hover:text-white">{({ vi: 'Chính sách quyền riêng tư', en: 'Privacy policy', zh: '隐私政策', ja: 'プライバシーポリシー', ko: '개인정보 처리방침' })[locale]}</a></li>
+            <li><a href="/terms" className="hover:text-white">{({ vi: 'Điều khoản sử dụng', en: 'Terms of service', zh: '服务条款', ja: '利用規約', ko: '이용약관' })[locale]}</a></li>
           </ul>
         </div>
       </div>

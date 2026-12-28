@@ -231,6 +231,8 @@ export function parseRoute(pathname: string): ParsedRoute {
       help: 'help',
       journal: 'journal',
       legal: 'legal',
+      privacy: 'legal',
+      terms: 'legal',
       'near-me': 'near_me',
       'one-request': 'one_request',
       directory: 'directory',
@@ -1089,8 +1091,8 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Cẩm nang', path: '/journal' }],
     },
     legal: {
-      title: `Điều khoản, Bảo mật & Tuyên bố chế độ trải nghiệm | ${base}`,
-      description: 'Quy định quyền riêng tư, không ký quỹ trái phép và chính sách không lập chỉ mục dữ liệu mẫu.',
+      title: `Điều khoản & Quyền riêng tư | ${base}`,
+      description: 'Chính sách quyền riêng tư và điều khoản sử dụng BIZBOX 360.',
       breadcrumbs: [{ label: 'Trang chủ', path: '/' }, { label: 'Pháp lý', path: '/legal' }],
     },
     not_found: {
