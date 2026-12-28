@@ -39,7 +39,7 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V10.1 · Industry Atlas</p>
+              <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V22.4 · Industry Atlas</p>
               <h1 className="text-2xl font-bold text-[#101828] mt-1">Bản đồ 40 Ngành Kinh tế Việt Nam</h1>
               <p className="text-sm text-[#475467] mt-1">
                 Phân loại thương mại đa ngôn ngữ (VI / EN / ZH / JA) với {INDUSTRY_SECTORS.reduce((s, i) => s + i.subcategories.length, 0)} phân ngành cấp 2. Mã VSIC chỉ gán khi đã đối chiếu chính thức.
@@ -320,7 +320,7 @@ export function IndustryAtlasView({ slug, initialTab = 'overview' }: { slug?: st
       {activeTab === 'supply-chain' && (
         <div className="space-y-4 text-xs">
           {metrics.supplyChains.length === 0 ? (
-            <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 text-[#667085]">Chưa có mẫu chuỗi cung ứng riêng cho ngành này. Xem toàn bộ 30 mẫu tại <button type="button" onClick={() => navigate('/templates')} className="text-[#155EEF] underline cursor-pointer">Thư viện mẫu V10.1</button>.</div>
+            <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 text-[#667085]">Chưa có mẫu chuỗi cung ứng riêng cho ngành này. Xem toàn bộ 30 mẫu tại <button type="button" onClick={() => navigate('/templates')} className="text-[#155EEF] underline cursor-pointer">Thư viện mẫu V22.4</button>.</div>
           ) : (
             metrics.supplyChains.map((sc) => (
               <div key={sc.id} className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3">

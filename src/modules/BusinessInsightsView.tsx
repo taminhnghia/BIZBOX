@@ -16,7 +16,7 @@ export function BusinessInsightsView({ initialTab = 'overview' }: { initialTab?:
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V10.1 · Business Data Intelligence</p>
+            <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V22.4 · Business Data Intelligence</p>
             <h1 className="text-2xl font-bold text-[#101828] mt-1">Khám phá Độ phủ Dữ liệu & Hệ sinh thái</h1>
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">

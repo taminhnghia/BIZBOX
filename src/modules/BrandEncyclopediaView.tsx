@@ -87,7 +87,7 @@ export function BrandEncyclopediaView({
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V10.1 · Brand Encyclopedia</p>
+            <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V22.4 · Brand Encyclopedia</p>
             <h1 className="text-2xl font-bold text-[#101828] mt-1">Bách khoa Thương hiệu & Phân quyền Ủy quyền</h1>
             <p className="text-sm text-[#475467] mt-1">
               Phân biệt rõ chủ sở hữu thương hiệu, nhà sản xuất, nhà nhập khẩu và nhà phân phối. Không cấp tích Mall khi chưa có xác minh thực tế.

@@ -32,6 +32,9 @@ import { runExplainableMatching } from './src/lib/matchingEngine.ts';
 import v22DirectoryHandler from './api/v1/directory/index.ts';
 import v22DirectoryImportHandler from './api/v1/admin/directory-import.ts';
 import v22DirectoryClaimsHandler from './api/v1/directory/claims.ts';
+import adminAuditHandler from './api/v1/admin/audit.ts';
+import adminOverviewHandler from './api/v1/admin/overview.ts';
+import adminMasterDataHandler from './api/v1/admin/master-data.ts';
 import authMeHandler from './api/v1/auth/me.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
@@ -755,27 +758,14 @@ app.get('/api/v1/finance/simulation', (_req: Request, res: Response) => {
   });
 });
 
-app.get('/api/v1/admin/audit', async (req: Request, res: Response) => {
-  const mode = getAppMode();
-  const session = await resolveRequestSessionAsync(req);
-  if (mode !== 'DEMO_MODE') {
-    const authz = authorizeAdminWithMfa(session, 'audit:read', {
-      requireAal2: session?.role === 'platform_admin' || session?.isPlatformAdmin === true,
-    });
-    if (!authz.allowed) {
-      res.status(authz.status).json({ error: authz.reason, code: authz.code });
-      return;
-    }
-  }
-  const isAdmin = session?.role === 'platform_admin' || session?.role === 'data_steward';
-  const logs = getServerAuditLogs(session?.orgId, isAdmin);
-  res.json({
-    mode,
-    orgId: session?.orgId || 'org-demo-default',
-    note: 'DEMO audit buffer resets on restart; production uses public.audit_logs in PostgreSQL.',
-    count: logs.length,
-    logs,
-  });
+app.get('/api/v1/admin/audit', (req: Request, res: Response) => {
+  void adminAuditHandler(req, res);
+});
+app.get('/api/v1/admin/overview', (req: Request, res: Response) => {
+  void adminOverviewHandler(req, res);
+});
+app.all('/api/v1/admin/master-data', (req: Request, res: Response) => {
+  void adminMasterDataHandler(req, res);
 });
 
 const RESET_DEMO_CODE = 'RESET_DEMO_ONCE_TIM_LAUNCH';

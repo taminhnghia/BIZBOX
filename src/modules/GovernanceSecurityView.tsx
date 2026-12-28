@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,6 +11,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import { isDemoMode } from '../lib/runtimeMode';
 import { runMasterDataAudit } from '../lib/masterDataGovernance';
 import { SPREADSHEET_ENGINE_INFO } from '../lib/importExport';
 import { createActiveRepositoryAdapter, SupabasePostgresAdapter } from '../lib/db/repositoryAdapters';
@@ -21,7 +23,7 @@ import {
 } from '../lib/integrationGateway';
 
 const RBAC_MATRIX = [
-  { role: 'platform_admin', label: 'Quản trị nền tảng', audit: 'Cho phép', catalog: 'Đọc/Ghi', order: 'Cho phép', scope: 'Toàn hệ thống' },
+  { role: 'super_admin / platform_admin', label: 'Quản trị nền tảng', audit: 'Cho phép (AAL2)', catalog: 'Đọc/Ghi (AAL2)', order: 'Cho phép', scope: 'Toàn hệ thống' },
   { role: 'data_steward', label: 'Quản trị dữ liệu', audit: 'Cho phép', catalog: 'Đọc/Ghi', order: 'Không', scope: 'Dữ liệu chuẩn' },
   { role: 'org_admin', label: 'Quản trị tổ chức', audit: 'Theo tổ chức', catalog: 'Đọc', order: 'Cho phép', scope: 'Chỉ orgId riêng' },
   { role: 'buyer', label: 'Nhân sự thu mua', audit: 'Không', catalog: 'Đọc', order: 'Cho phép', scope: 'Chỉ orgId riêng' },
@@ -32,16 +34,55 @@ const RBAC_MATRIX = [
 
 export function GovernanceSecurityView() {
   const { navigate } = useApp();
+  const auth = useAuth();
+  const demo = isDemoMode();
   const audit = useMemo(() => runMasterDataAudit(), []);
   const activeRepo = useMemo(() => createActiveRepositoryAdapter(), []);
+  const activeHealth = useMemo(() => activeRepo.healthCheck(), [activeRepo]);
   const postgresHealth = useMemo(() => new SupabasePostgresAdapter().healthCheck(), []);
+
+  const [liveOverview, setLiveOverview] = useState<{
+    organizationsReal: number;
+    organizationsDemo: number;
+    claimsPending: number;
+    auditLogsTotal: number;
+  } | null>(null);
+  const [liveErr, setLiveErr] = useState<string | null>(null);
 
   const [selectedConnectorId, setSelectedConnectorId] = useState(ECOSYSTEM_CONNECTORS[0].id);
   const [consentGranted, setConsentGranted] = useState(true);
   const [featureFlagEnabled, setFeatureFlagEnabled] = useState(false);
-  const [idempotencyKey, setIdempotencyKey] = useState('v11-dryrun-001');
+  const [idempotencyKey, setIdempotencyKey] = useState('v22-4-dryrun-001');
   const [seenKeys] = useState(() => new Set<string>());
   const [dryRunResult, setDryRunResult] = useState<IntegrationSyncResult | null>(null);
+
+  useEffect(() => {
+    if (demo) return;
+    let active = true;
+    const token = auth.getAccessToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    fetch('/api/v1/admin/overview', { headers })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          stats?: { organizationsReal: number; organizationsDemo: number; claimsPending: number; auditLogsTotal: number };
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok || !json.ok || !json.stats) {
+          setLiveErr(json.error || `HTTP ${res.status}`);
+          return;
+        }
+        setLiveOverview(json.stats);
+      })
+      .catch(() => {
+        if (active) setLiveErr('Không thể kết nối /api/v1/admin/overview');
+      });
+    return () => {
+      active = false;
+    };
+  }, [demo, auth]);
 
   const handleDryRun = () => {
     const res = executeGuardedContractDryRun({
@@ -56,40 +97,45 @@ export function GovernanceSecurityView() {
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-8">
-      {/* Header */}
       <header className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            BIZBOX 360 V11.0 · Governance, Security & Ecosystem Readiness
+            BIZBOX 360 V22.4 · Governance, Security & GoLive Readiness
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#101828] tracking-tight">
-            Quản trị Dữ liệu, Phân quyền & Hợp đồng NEXO
+            Quản trị Dữ liệu, Phân quyền MFA & Bảo mật Hệ thống
           </h1>
           <p className="text-sm text-[#475467]">
-            Theo dõi chất lượng 40 miền dữ liệu chuẩn MD01–MD40, công cụ CSV an toàn, ma trận phân quyền tách biệt tổ chức và kiểm thử khô hợp đồng tích hợp.
+            Theo dõi chất lượng 40 miền dữ liệu chuẩn MD01–MD40, công cụ XLSX/CSV an toàn, bộ điều hợp dữ liệu thực theo môi trường và ma trận phân quyền AAL2 phía máy chủ.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => navigate('/admin/data')}
+            onClick={() => navigate('/admin')}
             className="h-9 px-3.5 bg-white border border-[#D0D5DD] rounded-md text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
           >
-            Admin Data Studio
+            Admin Command Center
           </button>
           <button
             type="button"
-            onClick={() => navigate('/matching')}
+            onClick={() => navigate('/admin/data')}
+            className="h-9 px-3.5 bg-white border border-[#D0D5DD] rounded-md text-xs font-semibold text-[#101828] hover:border-[#155EEF] hover:text-[#155EEF] cursor-pointer"
+          >
+            Master Data Studio
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/readiness')}
             className="h-9 px-4 bg-[#155EEF] text-white rounded-md text-xs font-semibold hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            Mở Matching Hub
+            GoLive Readiness
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
 
-      {/* Top KPI summary */}
       <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1">
           <p className="text-xs text-[#667085]">Miền dữ liệu chuẩn</p>
@@ -100,12 +146,16 @@ export function GovernanceSecurityView() {
         </div>
 
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1">
-          <p className="text-xs text-[#667085]">Điểm cấu trúc dữ liệu</p>
+          <p className="text-xs text-[#667085]">{demo ? 'Điểm cấu trúc dữ liệu' : 'Doanh nghiệp thực / mẫu (DB)'}</p>
           <p className="text-2xl font-bold font-mono tabular-nums text-[#101828]">
-            {audit.dataQualityScore}/100
+            {demo
+              ? `${audit.dataQualityScore}/100`
+              : liveOverview
+              ? `${liveOverview.organizationsReal} / ${liveOverview.organizationsDemo}`
+              : '—'}
           </p>
           <p className="text-[11px] text-[#475467]">
-            {audit.duplicateCandidates.length} nhóm nghi trùng cần tách bạch
+            {demo ? `${audit.duplicateCandidates.length} nhóm nghi trùng` : liveErr ? liveErr : `Audit logs: ${liveOverview?.auditLogsTotal ?? 0}`}
           </p>
         </div>
 
@@ -113,7 +163,7 @@ export function GovernanceSecurityView() {
           <p className="text-xs text-[#667085]">Công cụ nhập bảng tính</p>
           <p className="text-sm font-bold text-[#101828] inline-flex items-center gap-1.5 pt-1">
             <FileSpreadsheet className="w-4 h-4 text-[#067647]" />
-            CSV / TSV / JSON an toàn
+            CSV / TSV / XLSX / JSON
           </p>
           <p className="text-[11px] text-[#067647]">
             Đã gỡ {SPREADSHEET_ENGINE_INFO.replacedPackage}
@@ -121,96 +171,42 @@ export function GovernanceSecurityView() {
         </div>
 
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-1">
-          <p className="text-xs text-[#667085]">Chờ xác minh hồ sơ</p>
+          <p className="text-xs text-[#667085]">{demo ? 'Chờ xác minh hồ sơ' : 'Yêu cầu Claim chờ duyệt (DB)'}</p>
           <p className="text-2xl font-bold font-mono tabular-nums text-[#B54708]">
-            {audit.pendingVerificationItems.length}
+            {demo ? audit.pendingVerificationItems.length : liveOverview ? liveOverview.claimsPending : '—'}
           </p>
-          <p className="text-[11px] text-[#667085]">Bao gồm ROAR Coffee (PENDING)</p>
+          <p className="text-[11px] text-[#667085]">{demo ? 'Bao gồm ROAR Coffee (PENDING)' : 'Từ bảng v22_business_claim_requests'}</p>
         </div>
       </section>
 
-      {/* Master Data Audit & Capacity */}
-      <section className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-[#101828]">Năng lực lưu trữ & Minh bạch phân loại dữ liệu</h2>
-            <p className="text-xs text-[#667085] mt-0.5">
-              Hệ thống sẵn sàng kiến trúc cho danh mục quy mô lớn nhưng tuyệt đối không tạo hồ sơ doanh nghiệp hoặc sản phẩm giả để lấp chỉ tiêu.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            {[
-              { label: 'Doanh nghiệp', cap: audit.capacitySupport.companies },
-              { label: 'Doanh nhân', cap: audit.capacitySupport.entrepreneurs },
-              { label: 'Thương hiệu', cap: audit.capacitySupport.brands },
-              { label: 'Nhà máy', cap: audit.capacitySupport.factories },
-              { label: 'Văn phòng', cap: audit.capacitySupport.offices },
-              { label: 'Bài tri thức', cap: audit.capacitySupport.knowledgeArticles },
-              { label: 'Mã SKU', cap: audit.capacitySupport.skus },
-              { label: 'Dịch vụ', cap: audit.capacitySupport.services },
-            ].map((c) => (
-              <div key={c.label} className="p-3 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
-                <p className="text-[#667085]">{c.label}</p>
-                <p className="text-base font-bold font-mono tabular-nums text-[#101828] mt-0.5">
-                  {c.cap.toLocaleString('vi-VN')}+
-                </p>
-              </div>
-            ))}
-          </div>
-          <ul className="space-y-1.5 text-xs text-[#344054] pt-2 border-t border-[#E4E7EC]">
-            {audit.notes.map((n, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#155EEF] shrink-0 mt-0.5" />
-                <span>{n}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
-          <h2 className="text-lg font-bold text-[#101828] inline-flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-[#FF7500]" />
-            Hàng đợi xác minh & trùng lặp
-          </h2>
-
-          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-            {audit.pendingVerificationItems.map((item) => (
-              <div key={`${item.domainId}-${item.id}`} className="p-3 bg-[#FFF4E5]/60 border border-[#FEDF89] rounded-md text-xs">
-                <p className="font-semibold text-[#101828]">
-                  [{item.domainId}] {item.label}
-                </p>
-                <p className="text-[#7A2E0E] mt-0.5">{item.note}</p>
-              </div>
-            ))}
-            {audit.duplicateCandidates.map((dup, idx) => (
-              <div key={`${dup.domainId}-${dup.normalizedKey}-${idx}`} className="p-3 bg-[#F5F7FA] border border-[#D0D5DD] rounded-md text-xs">
-                <p className="font-semibold text-[#101828]">
-                  Nghi trùng ({dup.matchType}): {dup.labels.join(' · ')}
-                </p>
-                <p className="text-[#667085] mt-0.5 font-mono">IDs: {dup.entityIds.join(', ')}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Database Adapters & RBAC Matrix */}
       <section className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
           <h2 className="text-lg font-bold text-[#101828] inline-flex items-center gap-2">
             <Database className="w-5 h-5 text-[#155EEF]" />
-            Trạng thái Bộ điều hợp dữ liệu
+            Trạng thái Bộ điều hợp dữ liệu (V22.4)
           </h2>
           <div className="space-y-3 text-xs">
             <div className="p-4 bg-[#F5F7FA] border border-[#155EEF]/40 rounded-md space-y-1">
-              <p className="font-bold text-[#101828]">{activeRepo.engine} (Đang chạy)</p>
-              <p className="text-[#344054]">{activeRepo.healthCheck().note}</p>
+              <p className="font-bold text-[#101828]">{activeHealth.engine} (Đang chạy · {activeHealth.mode})</p>
+              <p className="text-[#344054]">{activeHealth.note}</p>
             </div>
-            <div className="p-4 bg-white border border-[#E4E7EC] rounded-md space-y-1">
-              <p className="font-bold text-[#101828]">{postgresHealth.engine} (Dự phòng sản xuất)</p>
-              <p className="text-[#667085]">{postgresHealth.note}</p>
-            </div>
+            {demo && (
+              <div className="p-4 bg-white border border-[#E4E7EC] rounded-md space-y-1">
+                <p className="font-bold text-[#101828]">{postgresHealth.engine} (Dự phòng sản xuất)</p>
+                <p className="text-[#667085]">{postgresHealth.note}</p>
+              </div>
+            )}
           </div>
+          <ul className="space-y-1.5 text-xs text-[#344054] pt-2 border-t border-[#E4E7EC]">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#155EEF] shrink-0 mt-0.5" />
+              <span>Không fallback sang localStorage hoặc dữ liệu DEMO trong PRODUCTION_MODE.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#155EEF] shrink-0 mt-0.5" />
+              <span>Kiểm tra bắt buộc MFA AAL2 cho mọi API quản trị đặc quyền.</span>
+            </li>
+          </ul>
         </div>
 
         <div className="lg:col-span-7 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
@@ -220,7 +216,7 @@ export function GovernanceSecurityView() {
               Ma trận phân quyền & Cô lập tổ chức (Server-side)
             </h2>
             <p className="text-xs text-[#667085] mt-0.5">
-              Ở chế độ kết nối thật, mọi thao tác đọc nhật ký, tạo đơn và sửa danh mục đều kiểm tra phiên ký số và orgId phía máy chủ.
+              Ở chế độ kết nối thật, mọi thao tác quản trị, nhập dữ liệu, đọc nhật ký và cập nhật danh mục đều xác thực JWT Supabase, quyền thực tế và orgId phía máy chủ.
             </p>
           </div>
           <div className="overflow-x-auto border border-[#E4E7EC] rounded-lg">
@@ -253,7 +249,6 @@ export function GovernanceSecurityView() {
         </div>
       </section>
 
-      {/* NEXO Ecosystem Contract Dry-Run Tester */}
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -262,7 +257,7 @@ export function GovernanceSecurityView() {
               Kiểm thử khô Hợp đồng Hệ sinh thái NEXO ({ECOSYSTEM_CONNECTORS.length} connectors)
             </h2>
             <p className="text-xs text-[#667085] mt-0.5">
-              Tất cả hợp đồng đều ở bản nháp <span className="font-mono">v1.0.0-draft</span>, bắt buộc có đồng thuận tổ chức và khóa chống trùng <span className="font-mono">X-Idempotency-Key</span>. Không có kết nối live nào được bật.
+              Tất cả hợp đồng đều ở bản nháp <span className="font-mono">v1.0.0-draft</span>, bắt buộc có đồng thuận tổ chức và khóa chống trùng <span className="font-mono">X-Idempotency-Key</span>. Không có kết nối live trả phí nào được tự bật.
             </p>
           </div>
         </div>
@@ -293,19 +288,11 @@ export function GovernanceSecurityView() {
           </label>
           <div className="flex flex-col gap-1.5 text-xs text-[#344054] pb-1">
             <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={consentGranted}
-                onChange={(e) => setConsentGranted(e.target.checked)}
-              />
+              <input type="checkbox" checked={consentGranted} onChange={(e) => setConsentGranted(e.target.checked)} />
               Tổ chức đã đồng thuận chia sẻ
             </label>
             <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={featureFlagEnabled}
-                onChange={(e) => setFeatureFlagEnabled(e.target.checked)}
-              />
+              <input type="checkbox" checked={featureFlagEnabled} onChange={(e) => setFeatureFlagEnabled(e.target.checked)} />
               Thử yêu cầu Live Sync (sẽ bị khóa)
             </label>
           </div>
@@ -323,9 +310,7 @@ export function GovernanceSecurityView() {
           <div
             role="status"
             className={`p-4 rounded-md border text-xs space-y-1 ${
-              dryRunResult.ok
-                ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]'
-                : 'bg-[#FFF4E5] border-[#FEDF89] text-[#7A2E0E]'
+              dryRunResult.ok ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]' : 'bg-[#FFF4E5] border-[#FEDF89] text-[#7A2E0E]'
             }`}
           >
             <p className="font-semibold">
@@ -338,6 +323,23 @@ export function GovernanceSecurityView() {
           </div>
         )}
       </section>
+
+      {demo && (
+        <section className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3">
+          <h2 className="text-lg font-bold text-[#101828] inline-flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-[#FF7500]" />
+            Hàng đợi xác minh & trùng lặp (DEMO)
+          </h2>
+          <div className="grid sm:grid-cols-2 gap-2">
+            {audit.pendingVerificationItems.slice(0, 6).map((item) => (
+              <div key={`${item.domainId}-${item.id}`} className="p-3 bg-[#FFF4E5]/60 border border-[#FEDF89] rounded-md text-xs">
+                <p className="font-semibold text-[#101828]">[{item.domainId}] {item.label}</p>
+                <p className="text-[#7A2E0E] mt-0.5">{item.note}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

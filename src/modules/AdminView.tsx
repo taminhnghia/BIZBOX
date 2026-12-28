@@ -16,8 +16,10 @@ import { useBizbox360 } from '../context/Bizbox360Context';
 import { REVENUE_BREAKDOWN_2031, SEED_INTEGRATIONS } from '../data/seed';
 import { runDataIntegrityCheck } from '../lib/dataFoundation';
 import { formatDateVN } from '../lib/tokens';
+import { getEffectiveRuntimeMode } from '../lib/runtimeMode';
 
 export function AdminView() {
+  const isDemoMode = getEffectiveRuntimeMode() === 'DEMO_MODE';
   const {
     financialYears,
     pricingPolicies,
@@ -91,12 +93,12 @@ export function AdminView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bizbox-v10-demo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `bizbox-v22-4-sandbox-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast('Đã xuất tệp sao lưu JSON BIZBOX 360 V10.0.', 'success');
+    toast('Đã xuất tệp sao lưu JSON BIZBOX 360 V22.4.', 'success');
   };
 
   const handleImportBackup = (file: File | null) => {
@@ -126,10 +128,24 @@ export function AdminView() {
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      {!isDemoMode && (
+        <div className="bg-[#FFF4E5] border border-[#FDB022] rounded-lg px-4 py-3 text-xs text-[#7A2E0E] flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <strong>Lưu ý vận hành V22.4:</strong> Trang này là không gian hoạch định tài chính giả định & kiểm thử cục bộ. Mọi dữ liệu vận hành thật trên Supabase nằm tại Trung tâm Quản trị Hợp nhất.
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/admin')}
+            className="h-8 px-3 bg-[#101828] text-white font-semibold rounded cursor-pointer shrink-0"
+          >
+            Mở Trung tâm Quản trị Hợp nhất →
+          </button>
+        </div>
+      )}
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#FF7500]">Quản trị cấp cao · Môi trường cấu hình trải nghiệm</p>
-          <h1 className="text-2xl font-bold text-[#101828] mt-0.5">Trung tâm quản trị & hoạch định tài chính</h1>
+          <p className="text-xs font-medium text-[#FF7500]">Hoạch định & Mô phỏng · V22.4</p>
+          <h1 className="text-2xl font-bold text-[#101828] mt-0.5">Hoạch định tài chính & Biểu phí (Mô phỏng)</h1>
         </div>
         <div className="flex flex-wrap gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
           {[
@@ -137,10 +153,10 @@ export function AdminView() {
             { id: 'policies', label: 'Biểu phí REV01–08' },
             { id: 'verify', label: 'Thẩm định nhà cung cấp' },
             { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
-            { id: 'v7_governance', label: 'Quản trị V10.0' },
+            { id: 'v7_governance', label: 'Quản trị V22.4' },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
             { id: 'flags', label: `Cờ tính năng (${featureFlags.length})` },
-            { id: 'audit', label: 'Nhật ký kiểm toán' },
+            { id: 'audit', label: 'Nhật ký cục bộ' },
           ].map((t) => (
             <button
               key={t.id}
@@ -220,7 +236,7 @@ export function AdminView() {
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V10.0.0)</h2>
+                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V22.4)</h2>
                 <p className="text-xs text-[#667085]">
                   Trust Appeals, Quỹ F01–F08 (maker-checker), Sự kiện hợp nhất, Chiến dịch Cộng đồng & Interlink V2. 13 cờ thương mại ở trạng thái tắt trên server.
                 </p>
@@ -244,11 +260,11 @@ export function AdminView() {
                   type="button"
                   onClick={() => {
                     resetBizbox360Demo();
-                    toast('Đã khôi phục dữ liệu BIZBOX 360 V10.0 về mặc định DEMO.', 'info');
+                    toast('Đã khôi phục dữ liệu trải nghiệm về mặc định DEMO.', 'info');
                   }}
                   className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
                 >
-                  Khôi phục dữ liệu V10
+                  Khôi phục dữ liệu mẫu
                 </button>
               </div>
             </div>
@@ -276,7 +292,7 @@ export function AdminView() {
                     <AlertTriangle className="w-4 h-4 text-[#B42318]" />
                   )}
                   <span>
-                    Kiểm tra toàn vẹn dữ liệu V10 (schema v{integrityReport.schemaVersion}) —{' '}
+                    Kiểm tra toàn vẹn dữ liệu cục bộ (schema v{integrityReport.schemaVersion}) —{' '}
                     {integrityReport.ok ? 'Hợp lệ' : 'Cần xử lý lỗi'} ({integrityReport.issues.length} cảnh báo/lỗi)
                   </span>
                 </div>
@@ -341,18 +357,18 @@ export function AdminView() {
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#101828]">Kiểm duyệt & xác minh hồ sơ doanh nghiệp (V7.0)</h2>
+                <h2 className="text-sm font-bold text-[#101828]">Kiểm duyệt & xác minh hồ sơ doanh nghiệp (Sandbox cục bộ)</h2>
                 <p className="text-xs text-[#667085]">Gói trả phí hoàn toàn độc lập với huy hiệu xác minh. Mọi thao tác chỉ lưu cục bộ trong chế độ trải nghiệm.</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   resetEcosystemDemo();
-                  toast('Đã khôi phục dữ liệu hệ sinh thái V7.0 về mặc định trải nghiệm.', 'info');
+                  toast('Đã khôi phục dữ liệu hệ sinh thái về mặc định trải nghiệm.', 'info');
                 }}
                 className="h-8 px-3 border border-[#D0D5DD] rounded text-xs font-medium text-[#475467] hover:border-[#155EEF] cursor-pointer"
               >
-                Khôi phục dữ liệu V7
+                Khôi phục hệ sinh thái mẫu
               </button>
             </div>
             <table className="w-full text-xs text-left min-w-[720px]">

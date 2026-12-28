@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Briefcase, Building2, CheckCircle2, FileText, Layers, Network, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useEcosystem } from '../context/EcosystemContext';
+import { getEffectiveRuntimeMode } from '../lib/runtimeMode';
 
 import {
   V22_PILOT_CONTACT_SPHERES,
@@ -9,6 +10,15 @@ import {
 } from '../lib/v22DirectoryTypes';
 
 export type SpheresTab = 'contact' | 'product' | 'power_teams' | 'solutions';
+
+interface LiveTaxonomyItem {
+  code: string;
+  name_vi?: string;
+  name_en?: string;
+  description?: string | null;
+  sphere_codes?: string[];
+  is_demo?: boolean;
+}
 
 export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?: SpheresTab }) {
   const { navigate, toast } = useApp();
@@ -19,6 +29,38 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
     powerTeams,
     toggleCompanySphereMembership,
   } = useEcosystem();
+
+  const runtimeMode = getEffectiveRuntimeMode();
+  const isDemoMode = runtimeMode === 'DEMO_MODE';
+  const [liveSpheres, setLiveSpheres] = useState<LiveTaxonomyItem[] | null>(null);
+  const [livePowerTeams, setLivePowerTeams] = useState<LiveTaxonomyItem[] | null>(null);
+  const [liveStatus, setLiveStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+  const [liveError, setLiveError] = useState('');
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    let cancelled = false;
+    setLiveStatus('loading');
+    fetch('/api/v1/directory?view=taxonomy')
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) {
+          throw new Error(json?.error || `HTTP ${res.status}`);
+        }
+        if (cancelled) return;
+        setLiveSpheres(Array.isArray(json.contactSpheres) ? json.contactSpheres : []);
+        setLivePowerTeams(Array.isArray(json.powerTeams) ? json.powerTeams : []);
+        setLiveStatus('loaded');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLiveStatus('error');
+        setLiveError(err instanceof Error ? err.message : 'Unable to load taxonomy');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDemoMode]);
 
   const [tab, setTab] = useState<SpheresTab>(initialTab);
   const [activeCompanyId, setActiveCompanyId] = useState(companies[0]?.id || '');
@@ -31,12 +73,33 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
     [powerTeams, selectedPowerTeamId]
   );
 
+  const displayPilotSpheres =
+    !isDemoMode && liveStatus === 'loaded' && liveSpheres && liveSpheres.length > 0
+      ? liveSpheres.map((s) => ({
+          code: s.code,
+          nameVi: s.name_vi || s.name_en || s.code,
+        }))
+      : V22_PILOT_CONTACT_SPHERES.map((cs) => ({ code: cs.code, nameVi: cs.nameVi }));
+
+  const displayPilotPowerTeams =
+    !isDemoMode && liveStatus === 'loaded' && livePowerTeams && livePowerTeams.length > 0
+      ? livePowerTeams.map((pt) => ({
+          code: pt.code,
+          nameVi: pt.name_vi || pt.name_en || pt.code,
+          sphereCodes: Array.isArray(pt.sphere_codes) ? pt.sphere_codes : [],
+        }))
+      : V22_PILOT_POWER_TEAMS.map((pt) => ({
+          code: pt.code,
+          nameVi: pt.nameVi,
+          sphereCodes: [...pt.sphereCodes],
+        }));
+
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">
-            Contact Spheres · Power Teams · V22.0
+            Contact Spheres · Power Teams · V22.4
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
             Cấu trúc Hệ sinh thái Bổ trợ & Đội ngũ Giải pháp Toàn quốc
@@ -59,17 +122,46 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
         </select>
       </div>
 
-      {/* V22 Pilot Taxonomy (4 Contact Spheres & 7 Power Teams — additive, non-BNI) */}
+      {!isDemoMode && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 ${
+            liveStatus === 'error'
+              ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
+              : 'bg-[#EFF8FF] border-[#B2DDFF] text-[#175CD3]'
+          }`}
+        >
+          <span>
+            {liveStatus === 'loading' && 'Đang tải danh mục Contact Sphere & Power Team từ Supabase...'}
+            {liveStatus === 'loaded' &&
+              `Nguồn thực tế Supabase: ${liveSpheres?.length ?? 0} Contact Sphere · ${livePowerTeams?.length ?? 0} Power Team. Các thẻ tương tác bên dưới đang hiển thị bản đồ trải nghiệm cục bộ — quản trị bản ghi thật tại Trung tâm Quản trị V22.4.`}
+            {liveStatus === 'error' &&
+              `Không thể tải danh mục từ Supabase (${liveError}). Hệ thống không tự động trộn dữ liệu mẫu thành dữ liệu thật.`}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/admin')}
+            className="font-semibold underline cursor-pointer shrink-0"
+          >
+            Mở Quản trị V22.4
+          </button>
+        </div>
+      )}
+
+      {/* V22.4 Pilot Taxonomy (Contact Spheres & Power Teams — additive, non-BNI) */}
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#101828]">
-            Danh mục chuẩn hóa Pilot V22 ({V22_PILOT_CONTACT_SPHERES.length} Contact Sphere · {V22_PILOT_POWER_TEAMS.length} Power Team)
+            Danh mục chuẩn hóa V22.4 ({displayPilotSpheres.length} Contact Sphere · {displayPilotPowerTeams.length} Power Team)
           </h2>
-          <span className="text-[11px] text-[#667085]">Taxonomy mở rộng (không gán BNI · không khóa theo Chapter)</span>
+          <span className="text-[11px] text-[#667085]">
+            {!isDemoMode && liveStatus === 'loaded'
+              ? 'Đồng bộ từ Supabase (không gán BNI · không khóa theo Chapter)'
+              : 'Taxonomy chuẩn hóa (không gán BNI · không khóa theo Chapter)'}
+          </span>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {V22_PILOT_CONTACT_SPHERES.map((cs) => {
-            const linkedPts = V22_PILOT_POWER_TEAMS.filter((pt) => pt.sphereCodes.includes(cs.code));
+          {displayPilotSpheres.map((cs) => {
+            const linkedPts = displayPilotPowerTeams.filter((pt) => pt.sphereCodes.includes(cs.code));
             return (
               <div key={cs.code} className="border border-[#E4E7EC] rounded-md p-3 bg-[#F9FAFB] space-y-1.5">
                 <p className="font-mono text-[11px] font-semibold text-[#155EEF]">{cs.code}</p>

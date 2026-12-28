@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
   applySecurityHeaders,
+  authorizeAdminWithMfa,
   checkRateLimit,
   getAppMode,
   getClientIp,
@@ -73,10 +74,20 @@ export default async function handler(req: IncomingMessage & { url?: string }, r
 
     if (view === 'admin-private') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      if (!isAdmin && mode !== 'DEMO_MODE') {
-        res.statusCode = session ? 403 : 401;
-        res.end(JSON.stringify({ ok: false, error: 'Admin or Data Steward authorization required.' }));
-        return;
+      if (mode !== 'DEMO_MODE') {
+        if (!isAdmin && !session?.isPlatformAdmin) {
+          res.statusCode = session ? 403 : 401;
+          res.end(JSON.stringify({ ok: false, error: 'Admin or Data Steward authorization required.' }));
+          return;
+        }
+        if (session?.role === 'platform_admin' || session?.isPlatformAdmin) {
+          const mfa = authorizeAdminWithMfa(session, 'admin:manage', { requireAal2: true });
+          if (!mfa.allowed) {
+            res.statusCode = mfa.status;
+            res.end(JSON.stringify({ ok: false, code: mfa.code, error: mfa.reason }));
+            return;
+          }
+        }
       }
       const [orgs, stats] = await Promise.all([
         listAllOrgsForAdmin(),

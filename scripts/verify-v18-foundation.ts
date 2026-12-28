@@ -208,24 +208,24 @@ async function run() {
     assert.equal(missing.status, 'not_configured');
   });
 
-  // 10. V22.3.1 non-sensitive version metadata endpoint contract
+  // 10. V22.4 non-sensitive version metadata endpoint contract
   await check('Version endpoint returns non-sensitive release metadata for all 3 modes', () => {
     const demo = getVersionPayload({ APP_MODE: 'DEMO_MODE' });
-    assert.equal(demo.version, '22.3.1-demo');
-    assert.equal(demo.coreVersion, '22.3.1');
-    assert.equal(demo.releaseLabel, 'V22.3.1');
+    assert.equal(demo.version, '22.4.0-demo');
+    assert.equal(demo.coreVersion, '22.4.0');
+    assert.equal(demo.releaseLabel, 'V22.4');
     assert.equal(demo.releaseStage, 'DEMO_RELEASE_READY');
     assert.equal(demo.nodeEngine, '22.x');
-    assert.equal(demo.migrationsCount, 12);
+    assert.equal(demo.migrationsCount, 13);
     assert.equal(demo.secretsExposed, false);
     assert.equal(demo.featureFlagsEnabledCount, 0);
     const staging = getVersionPayload({ APP_MODE: 'CONNECTED_STAGING', SESSION_SIGNING_KEY: 'x'.repeat(40), STAGING_DATABASE_URL: 'postgres://fake' });
-    assert.equal(staging.version, '22.3.1-staging');
+    assert.equal(staging.version, '22.4.0-staging');
     assert.equal(staging.releaseStage, 'CONNECTED_STAGING');
     assert.ok(!JSON.stringify(staging).includes('postgres://fake'));
     assert.ok(!JSON.stringify(staging).includes('xxxxxxxx'));
     const prod = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE', SESSION_SIGNING_KEY: 'y'.repeat(40), DATABASE_URL: 'postgres://prod', APP_URL: 'https://example.invalid' });
-    assert.equal(prod.version, '22.3.1');
+    assert.equal(prod.version, '22.4.0');
     assert.equal(prod.releaseStage, 'PRODUCTION');
   });
 

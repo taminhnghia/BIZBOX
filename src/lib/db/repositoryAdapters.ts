@@ -1,10 +1,15 @@
 /**
- * BIZBOX 360 V11.0 — Repository Adapter Layer (Phases 151–155)
- * Clean abstraction allowing seamless switch between zero-credential DEMO_MODE
- * (`LocalDemoRepositoryAdapter`) and server-backed Supabase PostgreSQL (`SupabasePostgresAdapter`).
- * Never exposes service-role keys in browser code.
+ * BIZBOX 360 V22.4 — Unified Environment-Driven Repository Adapter Layer
+ *
+ * Single source of truth for selecting persistence engines:
+ * - DEMO_MODE: `LocalDemoRepositoryAdapter` (strictly isolated browser localStorage, zero Production writes).
+ * - CONNECTED_STAGING / PRODUCTION_MODE: `SupabasePostgresAdapter` (real server-verified Supabase
+ *   PostgreSQL via authenticated `/api/v1/*` routes and RLS-enforced PostgREST; ZERO localStorage
+ *   business fallback, ZERO fake success when DB fails).
  */
 import { dbAdapter } from './adapter';
+import { getEffectiveRuntimeMode, isDemoMode, type ClientRuntimeMode } from '../runtimeMode';
+import { getLocalClientSupabaseConfig } from '../supabaseClient';
 
 export type RepositoryEngine = 'LocalDemoRepositoryAdapter' | 'SupabasePostgresAdapter';
 
@@ -12,6 +17,7 @@ export interface TenantScopedContext {
   orgId: string;
   actorId: string;
   role: string;
+  accessToken?: string | null;
 }
 
 export interface RepositoryResult<T> {
@@ -19,15 +25,17 @@ export interface RepositoryResult<T> {
   data?: T;
   engine: RepositoryEngine;
   simulated: boolean;
+  status?: number;
   error?: string;
 }
 
 export interface BizboxRepositoryAdapter {
   readonly engine: RepositoryEngine;
+  readonly mode: ClientRuntimeMode;
   readonly isLiveDatabase: boolean;
   readTenantRecord<T>(ctx: TenantScopedContext, collection: string, key: string, fallback: T): Promise<RepositoryResult<T>>;
   writeTenantRecord<T>(ctx: TenantScopedContext, collection: string, key: string, value: T): Promise<RepositoryResult<boolean>>;
-  healthCheck(): { ok: boolean; engine: RepositoryEngine; connected: boolean; note: string };
+  healthCheck(): { ok: boolean; engine: RepositoryEngine; mode: ClientRuntimeMode; connected: boolean; note: string };
 }
 
 function tenantKey(orgId: string, collection: string, key: string): string {
@@ -39,6 +47,7 @@ function tenantKey(orgId: string, collection: string, key: string): string {
 
 export class LocalDemoRepositoryAdapter implements BizboxRepositoryAdapter {
   readonly engine: RepositoryEngine = 'LocalDemoRepositoryAdapter';
+  readonly mode: ClientRuntimeMode = 'DEMO_MODE';
   readonly isLiveDatabase = false;
 
   async readTenantRecord<T>(
@@ -47,12 +56,21 @@ export class LocalDemoRepositoryAdapter implements BizboxRepositoryAdapter {
     key: string,
     fallback: T
   ): Promise<RepositoryResult<T>> {
+    if (!isDemoMode()) {
+      return {
+        ok: false,
+        status: 403,
+        engine: this.engine,
+        simulated: false,
+        error: 'DEMO localStorage reads are strictly blocked outside DEMO_MODE.',
+      };
+    }
     if (!ctx.orgId.trim()) {
-      return { ok: false, engine: this.engine, simulated: true, error: 'Thiếu orgId (tenant isolation).' };
+      return { ok: false, status: 400, engine: this.engine, simulated: true, error: 'Missing orgId (tenant isolation).' };
     }
     const scopedKey = tenantKey(ctx.orgId, collection, key);
     const data = dbAdapter.get<T>(scopedKey, fallback);
-    return { ok: true, data, engine: this.engine, simulated: true };
+    return { ok: true, status: 200, data, engine: this.engine, simulated: true };
   }
 
   async writeTenantRecord<T>(
@@ -61,89 +79,141 @@ export class LocalDemoRepositoryAdapter implements BizboxRepositoryAdapter {
     key: string,
     value: T
   ): Promise<RepositoryResult<boolean>> {
+    if (!isDemoMode()) {
+      return {
+        ok: false,
+        status: 403,
+        engine: this.engine,
+        simulated: false,
+        error: 'DEMO localStorage writes are strictly blocked outside DEMO_MODE.',
+      };
+    }
     if (!ctx.orgId.trim()) {
-      return { ok: false, engine: this.engine, simulated: true, error: 'Thiếu orgId (tenant isolation).' };
+      return { ok: false, status: 400, engine: this.engine, simulated: true, error: 'Missing orgId (tenant isolation).' };
     }
     const scopedKey = tenantKey(ctx.orgId, collection, key);
     const ok = dbAdapter.set<T>(scopedKey, value);
     return {
       ok,
+      status: ok ? 200 : 500,
       data: ok,
       engine: this.engine,
       simulated: true,
-      error: ok ? undefined : 'Không thể ghi localStorage (có thể đầy bộ nhớ trình duyệt).',
+      error: ok ? undefined : 'Unable to write localStorage (browser storage may be full or restricted).',
     };
   }
 
   healthCheck() {
+    const activeMode = getEffectiveRuntimeMode();
     return {
-      ok: true,
+      ok: activeMode === 'DEMO_MODE',
       engine: this.engine,
+      mode: activeMode,
       connected: false,
-      note: 'DEMO_MODE hoạt động hoàn toàn không cần database credentials; dữ liệu cô lập theo orgId trên trình duyệt.',
+      note:
+        activeMode === 'DEMO_MODE'
+          ? 'DEMO_MODE isolated in browser storage. Never writes to Production database.'
+          : 'Blocked: LocalDemoRepositoryAdapter cannot run in CONNECTED_STAGING / PRODUCTION_MODE.',
     };
   }
 }
 
 export class SupabasePostgresAdapter implements BizboxRepositoryAdapter {
   readonly engine: RepositoryEngine = 'SupabasePostgresAdapter';
-  readonly isLiveDatabase = false; // Remains false until verified server credentials & RLS checks pass
+  readonly mode: ClientRuntimeMode;
+  readonly isLiveDatabase: boolean;
 
-  constructor(private readonly endpointUrl?: string) {}
+  constructor(private readonly endpointUrl?: string, mode?: ClientRuntimeMode) {
+    this.mode = mode ?? getEffectiveRuntimeMode();
+    this.isLiveDatabase = this.mode !== 'DEMO_MODE' && Boolean(this.endpointUrl);
+  }
 
   private ensureServerConfigured(): string | null {
     if (!this.endpointUrl) {
-      return 'Supabase/PostgreSQL chưa được cấu hình (thiếu SUPABASE_URL / DATABASE_URL ở phía server).';
+      return 'Supabase is not configured (missing SUPABASE_URL). Fail closed with zero DEMO fallback.';
     }
     return null;
   }
 
   async readTenantRecord<T>(
-    _ctx: TenantScopedContext,
+    ctx: TenantScopedContext,
     _collection: string,
     _key: string,
     _fallback: T
   ): Promise<RepositoryResult<T>> {
     const err = this.ensureServerConfigured();
+    if (err) {
+      return { ok: false, status: 503, engine: this.engine, simulated: false, error: err };
+    }
+    if (!ctx.accessToken) {
+      return {
+        ok: false,
+        status: 401,
+        engine: this.engine,
+        simulated: false,
+        error: 'Authenticated Supabase session token is required for live tenant reads.',
+      };
+    }
     return {
       ok: false,
+      status: 400,
       engine: this.engine,
       simulated: false,
-      error: err || 'Truy vấn trực tiếp Supabase bị khóa phía trình duyệt — phải đi qua API server có xác thực JWT & RLS.',
+      error: 'Use typed SupabaseProductionAdapter or authenticated /api/v1/* endpoints for table-scoped reads.',
     };
   }
 
   async writeTenantRecord<T>(
-    _ctx: TenantScopedContext,
+    ctx: TenantScopedContext,
     _collection: string,
     _key: string,
     _value: T
   ): Promise<RepositoryResult<boolean>> {
     const err = this.ensureServerConfigured();
+    if (err) {
+      return { ok: false, status: 503, engine: this.engine, simulated: false, error: err };
+    }
+    if (!ctx.accessToken) {
+      return {
+        ok: false,
+        status: 401,
+        engine: this.engine,
+        simulated: false,
+        error: 'Authenticated Supabase session token is required for live tenant writes.',
+      };
+    }
     return {
       ok: false,
+      status: 400,
       engine: this.engine,
       simulated: false,
-      error: err || 'Ghi trực tiếp Supabase bị khóa phía trình duyệt — phải đi qua API server có xác thực JWT & RLS.',
+      error: 'Use typed SupabaseProductionAdapter or authenticated /api/v1/* endpoints for table-scoped writes.',
     };
   }
 
   healthCheck() {
+    const configured = Boolean(this.endpointUrl || getLocalClientSupabaseConfig().configured);
+    const live = this.mode !== 'DEMO_MODE' && configured;
     return {
-      ok: false,
+      ok: live,
       engine: this.engine,
-      connected: false,
-      note: 'Adapter PostgreSQL/Supabase đã sẵn sàng schema SQL & RLS (supabase/migrations/20261223_bizbox_v11_schema.sql) nhưng đang tắt trong DEMO_MODE.',
+      mode: this.mode,
+      connected: live,
+      note:
+        this.mode === 'DEMO_MODE'
+          ? 'Supabase adapter is standby while DEMO_MODE is active.'
+          : configured
+          ? `Connected via Supabase PostgreSQL (${this.mode}). Zero localStorage business fallback; server enforces JWT, RBAC, MFA AAL2, and RLS.`
+          : `${this.mode} active without Supabase configuration — failing closed (no DEMO fallback).`,
     };
   }
 }
 
 export function createActiveRepositoryAdapter(): BizboxRepositoryAdapter {
-  const mode = typeof import.meta !== 'undefined' && import.meta.env?.VITE_APP_MODE === 'CONNECTED_MODE'
-    ? 'CONNECTED_MODE'
-    : 'DEMO_MODE';
-  if (mode === 'CONNECTED_MODE' && typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) {
-    return new SupabasePostgresAdapter(String(import.meta.env.VITE_SUPABASE_URL));
+  const mode = getEffectiveRuntimeMode();
+  const cfg = getLocalClientSupabaseConfig();
+  if (mode !== 'DEMO_MODE') {
+    return new SupabasePostgresAdapter(cfg.url ?? undefined, mode);
   }
   return new LocalDemoRepositoryAdapter();
 }

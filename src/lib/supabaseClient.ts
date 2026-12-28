@@ -39,8 +39,9 @@ export function getLocalClientSupabaseConfig(): {
   anonKey: string | null;
   configured: boolean;
 } {
-  const url = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '') || null;
-  const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim() || null;
+  const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
+  const url = String(metaEnv?.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '') || null;
+  const anonKey = String(metaEnv?.VITE_SUPABASE_ANON_KEY || '').trim() || null;
   return {
     url,
     anonKey,

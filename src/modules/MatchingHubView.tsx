@@ -125,7 +125,7 @@ export function MatchingHubView() {
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            BIZBOX 360 V11.0 · Market Activation & Explainable Matching
+            BIZBOX 360 V22.4 · Market Activation & Explainable Matching
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#101828] tracking-tight">
             Trung tâm Kết nối & So sánh Tổng chi phí

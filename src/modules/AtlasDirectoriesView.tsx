@@ -69,7 +69,7 @@ export function AtlasDirectoriesView({ initialTab = 'universe' }: { initialTab?:
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V10.1 · Business Data Universe</p>
+          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V22.4 · Business Data Universe</p>
           <h1 className="text-2xl font-bold text-[#101828] mt-1">
             {initialTab === 'universe' && '40 Miền Dữ liệu Chủ (MD01–MD40) & Báo cáo Thiếu hụt'}
             {initialTab === 'entrepreneurs' && 'Danh bạ Doanh nhân & Chuyên gia (Tự nguyện & Consent)'}
@@ -110,7 +110,7 @@ export function AtlasDirectoriesView({ initialTab = 'universe' }: { initialTab?:
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 overflow-x-auto text-xs space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-[#101828] flex items-center gap-1.5">
-                <Database className="w-4 h-4 text-[#155EEF]" /> Tiến độ mở rộng V10.1 (Thực tế vs Mục tiêu — Không bịa số liệu)
+                <Database className="w-4 h-4 text-[#155EEF]" /> Tiến độ mở rộng V22.4 (Thực tế vs Mục tiêu — Không bịa số liệu)
               </h2>
               <button type="button" onClick={() => navigate('/admin/data/import')} className="h-8 px-3 bg-[#155EEF] text-white rounded font-semibold cursor-pointer">
                 Mở Data Studio Import
