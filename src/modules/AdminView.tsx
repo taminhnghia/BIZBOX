@@ -124,6 +124,19 @@ export function AdminView() {
 
   const breakEvenYear = simulatedYears.find((y) => y.cashFlow >= 0)?.year ?? 'Sau 2031';
   const y2031 = simulatedYears[simulatedYears.length - 1];
+  if (!y2031) {
+    return (
+      <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-4">
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+          <h1 className="text-xl font-bold text-[#101828]">Hoạch định tài chính & Biểu phí (Mô phỏng)</h1>
+          <p className="mt-2 text-sm text-[#667085]">Chưa có dữ liệu hoạch định tài chính. Không hiển thị số liệu giả định khi dữ liệu trống.</p>
+          <button type="button" onClick={() => navigate('/admin-center')} className="mt-4 px-4 py-2 bg-[#155EEF] text-white font-semibold rounded">
+            Mở Trung tâm Quản trị Hợp nhất
+          </button>
+        </div>
+      </div>
+    );
+  }
   const takeRate2031 = y2031.gmv > 0 ? ((y2031.rev / y2031.gmv) * 100).toFixed(2) : '0.00';
 
   return (
