@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { createPayosPaymentLink, getPayosConfig } from '../../_shared/payosAdapter.js';
-import { applySecurityHeaders, authorizeAction, resolveRequestSession } from '../../_shared/security.js';
+import { applySecurityHeaders, authorizeAction, resolveRequestSessionAsync } from '../../_shared/security.js';
 
 async function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -13,6 +13,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 
 export default async function handler(req: IncomingMessage & { body?: Record<string, unknown> }, res: ServerResponse) {
   applySecurityHeaders(res);
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
     const cfg = getPayosConfig();
     res.statusCode = 200;
@@ -21,6 +22,7 @@ export default async function handler(req: IncomingMessage & { body?: Record<str
         configured: cfg.configured,
         liveEnabled: cfg.liveEnabled,
         webhookPath: cfg.webhookPath,
+        demoPaymentBlocked: true,
       })
     );
     return;
@@ -30,7 +32,7 @@ export default async function handler(req: IncomingMessage & { body?: Record<str
     res.end(JSON.stringify({ error: 'Method not allowed' }));
     return;
   }
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   const authz = authorizeAction(session, 'order:create');
   if (!authz.allowed && session?.mode !== 'DEMO_MODE') {
     res.statusCode = authz.status;
@@ -43,6 +45,18 @@ export default async function handler(req: IncomingMessage & { body?: Record<str
   } catch {
     res.statusCode = 400;
     res.end(JSON.stringify({ error: 'Invalid JSON body.' }));
+    return;
+  }
+  // BIZBOX V21.1: Never allow demo/sample items to create real PayOS payment links
+  if (body.isDemo === true || body.demoOnly === true || (typeof body.seedSource === 'string' && body.seedSource.trim().length > 0)) {
+    res.statusCode = 400;
+    res.end(
+      JSON.stringify({
+        ok: false,
+        code: 'DEMO_ITEM_PAYMENT_BLOCKED',
+        error: 'Demo/sample items cannot be used to create real PayOS payment transactions.',
+      })
+    );
     return;
   }
   // Outside DEMO_MODE, never trust raw client amountVnd — require a persisted order lookup.

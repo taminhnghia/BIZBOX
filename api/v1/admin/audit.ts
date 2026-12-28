@@ -4,11 +4,12 @@ import {
   authorizeAction,
   getAppMode,
   getServerAuditLogs,
-  resolveRequestSession,
+  resolveRequestSessionAsync,
 } from '../../_shared/security.js';
 
-export default function handler(req: IncomingMessage, res: ServerResponse) {
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
   applySecurityHeaders(res);
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') {
     res.statusCode = 405;
     res.end(JSON.stringify({ error: 'Method Not Allowed. Use GET.' }));
@@ -16,7 +17,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   }
 
   const mode = getAppMode();
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   if (mode !== 'DEMO_MODE') {
     const authz = authorizeAction(session, 'audit:read');
     if (!authz.allowed) {

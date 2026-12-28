@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Download, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import {
   ADMIN_MODULE_GROUPS_30,
   PILLAR_STATUS_LABELS,
@@ -68,9 +69,132 @@ const COPY: Record<
 };
 
 export function AdminCenter30View() {
-  const { locale, navigate } = useApp();
+  const { locale, navigate, toast } = useApp();
+  const auth = useAuth();
   const c = COPY[locale] ?? COPY.vi;
   const [cat, setCat] = useState<AdminCat>('all');
+  const [previewData, setPreviewData] = useState<Record<string, unknown> | null>(null);
+  const [backupDownloaded, setBackupDownloaded] = useState(false);
+  const [backupAck, setBackupAck] = useState(false);
+  const [confirmCode, setConfirmCode] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+
+  const resetText: Record<Locale, { title: string; desc: string; previewBtn: string; backupBtn: string; ackLabel: string; codePlaceholder: string; execBtn: string; doneMsg: string; errMsg: string }> = {
+    vi: {
+      title: 'Reset Demo một lần (Khi TIM công bố chính thức)',
+      desc: 'Chỉ xóa bản ghi mẫu được đánh dấu is_demo. Giữ nguyên toàn bộ dữ liệu thật, đơn hàng thật, thanh toán và master data.',
+      previewBtn: 'Xem trước phạm vi xóa',
+      backupBtn: 'Tải bản sao lưu JSON',
+      ackLabel: 'Tôi đã sao lưu và xác nhận chỉ xóa dữ liệu mẫu đã đánh dấu.',
+      codePlaceholder: 'Nhập mã xác nhận: RESET_DEMO_ONCE_TIM_LAUNCH',
+      execBtn: 'Xác nhận Reset Demo',
+      doneMsg: 'Đã kiểm tra quyền & xác nhận sao lưu. Thực thi RPC SQL public.bizbox_execute_demo_reset để hoàn tất.',
+      errMsg: 'Không thể thực hiện thao tác. Kiểm tra quyền quản trị hoặc mã xác nhận.',
+    },
+    en: {
+      title: 'One-Time Reset Demo (TIM Official Launch)',
+      desc: 'Removes only records flagged is_demo. Preserves all real users, real orders, payments, and master data.',
+      previewBtn: 'Preview deletion scope',
+      backupBtn: 'Download JSON backup',
+      ackLabel: 'I have downloaded the backup and confirm deleting only flagged sample data.',
+      codePlaceholder: 'Enter code: RESET_DEMO_ONCE_TIM_LAUNCH',
+      execBtn: 'Confirm Reset Demo',
+      doneMsg: 'Authorization, backup ack, and confirmation verified. Ready for SQL RPC public.bizbox_execute_demo_reset.',
+      errMsg: 'Action failed. Check admin permissions or confirmation code.',
+    },
+    zh: {
+      title: '一次性重置演示数据（TIM正式发布）',
+      desc: '仅删除标记为 is_demo 的示例数据，完整保留真实用户、真实订单、支付与主数据。',
+      previewBtn: '预览删除范围',
+      backupBtn: '下载 JSON 备份',
+      ackLabel: '我已下载备份并确认仅删除已标记的示例数据。',
+      codePlaceholder: '输入确认码：RESET_DEMO_ONCE_TIM_LAUNCH',
+      execBtn: '确认重置演示数据',
+      doneMsg: '权限、备份与确认码校验通过，可执行 SQL RPC public.bizbox_execute_demo_reset。',
+      errMsg: '操作失败，请检查管理员权限或确认码。',
+    },
+    ja: {
+      title: 'デモデータ一括リセット（TIM公式公開時・1回限定）',
+      desc: 'is_demo フラグ付きのサンプルのみを削除し、実データ・実注文・決済・マスタデータはすべて保持します。',
+      previewBtn: '削除範囲をプレビュー',
+      backupBtn: 'JSONバックアップをダウンロード',
+      ackLabel: 'バックアップを保存し、サンプルデータのみ削除することを確認します。',
+      codePlaceholder: '確認コード入力: RESET_DEMO_ONCE_TIM_LAUNCH',
+      execBtn: 'リセットを確認',
+      doneMsg: '権限・バックアップ・確認コードを検証しました。SQL RPC public.bizbox_execute_demo_reset を実行できます。',
+      errMsg: '操作に失敗しました。管理者権限または確認コードを確認してください。',
+    },
+    ko: {
+      title: '데모 데이터 1회 초기화 (TIM 공식 출시 시)',
+      desc: 'is_demo로 표시된 샘플만 삭제하며 실제 사용자·주문·결제 및 마스터 데이터는 모두 보존합니다.',
+      previewBtn: '삭제 범위 미리보기',
+      backupBtn: 'JSON 백업 다운로드',
+      ackLabel: '백업을 다운로드했으며 표시된 샘플 데이터만 삭제함을 확인합니다.',
+      codePlaceholder: '확인 코드 입력: RESET_DEMO_ONCE_TIM_LAUNCH',
+      execBtn: '초기화 확인',
+      doneMsg: '권한·백업·확인 코드 검증 완료. SQL RPC public.bizbox_execute_demo_reset 실행 준비가 되었습니다.',
+      errMsg: '작업 실패. 관리자 권한 또는 확인 코드를 확인해 주세요.',
+    },
+  };
+  const rt = resetText[locale] ?? resetText.vi;
+
+  const getAuthHeaders = () => {
+    const token = auth.getAccessToken();
+    const h: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) h.Authorization = `Bearer ${token}`;
+    return h;
+  };
+
+  const handlePreviewReset = async () => {
+    setResetBusy(true);
+    try {
+      const res = await fetch('/api/v1/admin/demo-reset', { headers: getAuthHeaders() });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        toast(String(data.error || rt.errMsg), 'warning');
+        return;
+      }
+      setPreviewData(data);
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const handleDownloadBackup = () => {
+    if (!previewData) return;
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), ...previewData }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bizbox-demo-reset-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupDownloaded(true);
+  };
+
+  const handleExecuteReset = async () => {
+    setResetBusy(true);
+    try {
+      const res = await fetch('/api/v1/admin/demo-reset', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          confirmation: confirmCode.trim(),
+          backupAcknowledged: backupAck,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        toast(String(data.error || rt.errMsg), 'warning');
+        return;
+      }
+      toast(rt.doneMsg, 'success');
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const items = useMemo(
     () => (cat === 'all' ? ADMIN_MODULE_GROUPS_30 : ADMIN_MODULE_GROUPS_30.filter((m) => m.category === cat)),
@@ -86,6 +210,72 @@ export function AdminCenter30View() {
           {c.title}
         </h1>
         <p className="text-sm text-[#475467] max-w-3xl">{c.subtitle}</p>
+      </section>
+
+      <section className="bg-[#FFF4E5]/60 border border-[#FEDF89] rounded-lg p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1 max-w-2xl">
+            <h2 className="text-sm font-bold text-[#7A2E0E] flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              {rt.title}
+            </h2>
+            <p className="text-xs text-[#7A2E0E]/90">{rt.desc}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={resetBusy}
+              onClick={() => void handlePreviewReset()}
+              className="h-9 px-3 bg-white border border-[#FDB022] rounded-md text-xs font-semibold text-[#7A2E0E] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              {rt.previewBtn}
+            </button>
+            {previewData && (
+              <button
+                type="button"
+                onClick={handleDownloadBackup}
+                className="h-9 px-3 bg-white border border-[#155EEF] rounded-md text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {rt.backupBtn}
+              </button>
+            )}
+          </div>
+        </div>
+        {previewData && (
+          <div className="bg-white border border-[#E4E7EC] rounded-md p-3 space-y-3 text-xs">
+            <pre className="text-[11px] text-[#344054] overflow-x-auto max-h-40 whitespace-pre-wrap">
+              {JSON.stringify(previewData.scope ?? previewData, null, 2)}
+            </pre>
+            <label className="flex items-start gap-2 cursor-pointer text-[#344054]">
+              <input
+                type="checkbox"
+                checked={backupAck}
+                onChange={(e) => setBackupAck(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>{rt.ackLabel}</span>
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={confirmCode}
+                onChange={(e) => setConfirmCode(e.target.value)}
+                placeholder={rt.codePlaceholder}
+                className="flex-1 h-9 px-3 border border-[#D0D5DD] rounded-md font-mono text-xs"
+              />
+              <button
+                type="button"
+                disabled={resetBusy || !backupAck || !backupDownloaded || confirmCode.trim() !== 'RESET_DEMO_ONCE_TIM_LAUNCH'}
+                onClick={() => void handleExecuteReset()}
+                className="h-9 px-4 bg-[#B42318] text-white font-semibold rounded-md text-xs cursor-pointer disabled:opacity-50"
+              >
+                {rt.execBtn}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="flex flex-wrap gap-1.5">

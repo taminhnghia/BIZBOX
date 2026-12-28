@@ -68,7 +68,7 @@ import type {
 import { TRANSLATIONS, type TranslationDict } from '../lib/i18n';
 import { LOCALE_METADATA, isSupportedLocale } from '../lib/i18nEngine';
 import { CATALOG_VERSION, dbAdapter, supabaseRepo, type SnapshotImportResult } from '../lib/db/adapter';
-import { isDemoMode } from '../lib/runtimeMode';
+import { isDemoMode, isPilotSampleCatalogEnabled } from '../lib/runtimeMode';
 import { useAuth } from './AuthContext';
 import {
   attachOfferToProduct,
@@ -395,6 +395,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const demo = isDemoMode();
+  const pilotCatalog = isPilotSampleCatalogEnabled();
 
   const [route, setRoute] = useState<ParsedRoute>(() => parseRoute(window.location.pathname));
   const [locale, setLocaleState] = useState<Locale>(() => {
@@ -484,10 +485,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     demo ? dbAdapter.get<SellerOnboardingDraft>('sellerOnboarding', DEFAULT_SELLER_ONBOARDING) : EMPTY_SELLER_ONBOARDING
   );
   const [storefrontConfigs, setStorefrontConfigs] = useState<StorefrontConfig[]>(() =>
-    demo ? dbAdapter.get<StorefrontConfig[]>('storefrontConfigs', SEED_STOREFRONTS) : []
+    demo ? dbAdapter.get<StorefrontConfig[]>('storefrontConfigs', SEED_STOREFRONTS) : pilotCatalog ? SEED_STOREFRONTS : []
   );
   const [dynamicCatalog, setDynamicCatalog] = useState<DynamicCatalogState>(() =>
-    demo ? dbAdapter.get<DynamicCatalogState>('dynamicCatalog', INITIAL_DYNAMIC_CATALOG) : EMPTY_DYNAMIC_CATALOG
+    demo
+      ? dbAdapter.get<DynamicCatalogState>('dynamicCatalog', INITIAL_DYNAMIC_CATALOG)
+      : pilotCatalog
+      ? INITIAL_DYNAMIC_CATALOG
+      : EMPTY_DYNAMIC_CATALOG
   );
   const [allProcurementRequests, setAllProcurementRequests] = useState<ProcurementRequest[]>(() =>
     demo ? dbAdapter.get<ProcurementRequest[]>('procurementRequests', SEED_PROCUREMENT_REQUESTS) : []
@@ -499,7 +504,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     demo ? dbAdapter.get<ProjectRoom[]>('projectRooms', SEED_PROJECT_ROOMS) : []
   );
   const [distributionOpps, setDistributionOpps] = useState<DistributionOpportunity[]>(() =>
-    demo ? dbAdapter.get<DistributionOpportunity[]>('distributionOpps', SEED_DISTRIBUTION_OPPS) : []
+    demo ? dbAdapter.get<DistributionOpportunity[]>('distributionOpps', SEED_DISTRIBUTION_OPPS) : pilotCatalog ? SEED_DISTRIBUTION_OPPS : []
   );
   const [allAffiliateRecords, setAllAffiliateRecords] = useState<AffiliateRecord[]>(() =>
     demo ? dbAdapter.get<AffiliateRecord[]>('affiliateRecords', SEED_AFFILIATE_RECORDS) : []
@@ -507,7 +512,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>(() =>
     demo ? dbAdapter.get<AdCampaign[]>('adCampaigns', SEED_AD_CAMPAIGNS) : []
   );
-  const [buildingNotices] = useState<BuildingNotice[]>(() => (demo ? SEED_BUILDING_NOTICES : []));
+  const [buildingNotices] = useState<BuildingNotice[]>(() => (demo || pilotCatalog ? SEED_BUILDING_NOTICES : []));
 
   const [verifyStatusMap, setVerifyStatusMap] = useState<Record<string, 'verified' | 'pending' | 'rejected'>>(() =>
     demo ? DEMO_VERIFY_STATUS_MAP : {}
@@ -751,23 +756,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
         mapY: 50,
         status: 'approved' as CatalogApprovalStatus,
       }));
+      const realProductSlugs = new Set(mappedProducts.map((p) => p.slug));
+      const realServiceIds = new Set(mappedServices.map((s) => s.id));
+      const realSpaceIds = new Set(mappedSpaces.map((o) => o.id));
       setDynamicCatalog({
         version: CATALOG_VERSION,
         updatedAt: new Date().toISOString(),
-        brands: [],
-        manufacturers: [],
-        sellers: [],
-        products: mappedProducts,
-        services: mappedServices,
-        spaces: mappedSpaces,
-        rentals: [],
+        brands: pilotCatalog ? SEED_BRANDS : [],
+        manufacturers: pilotCatalog ? SEED_MANUFACTURERS : [],
+        sellers: pilotCatalog ? SEED_SELLERS : [],
+        products: pilotCatalog
+          ? [...mappedProducts, ...INITIAL_DYNAMIC_CATALOG.products.filter((p) => !realProductSlugs.has(p.slug))]
+          : mappedProducts,
+        services: pilotCatalog
+          ? [...mappedServices, ...INITIAL_DYNAMIC_CATALOG.services.filter((s) => !realServiceIds.has(s.id))]
+          : mappedServices,
+        spaces: pilotCatalog
+          ? [...mappedSpaces, ...INITIAL_DYNAMIC_CATALOG.spaces.filter((o) => !realSpaceIds.has(o.id))]
+          : mappedSpaces,
+        rentals: pilotCatalog ? INITIAL_DYNAMIC_CATALOG.rentals : [],
       });
     };
     void loadPublicCatalog();
     return () => {
       cancelled = true;
     };
-  }, [demo, authToken, locale]);
+  }, [demo, pilotCatalog, authToken, locale]);
 
   // Load authenticated user notifications, org orders & procurement requests via RLS
   useEffect(() => {

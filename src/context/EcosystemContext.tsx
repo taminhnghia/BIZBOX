@@ -46,7 +46,7 @@ import type {
 } from '../data/ecosystemTypes';
 import { detectDuplicateReferral } from '../lib/ecosystemEngine';
 import { slugify } from '../lib/router';
-import { isDemoMode } from '../lib/runtimeMode';
+import { isDemoMode, isPilotSampleCatalogEnabled } from '../lib/runtimeMode';
 
 const STORAGE_KEY = 'bizbox_v7_ecosystem_v1';
 
@@ -122,7 +122,7 @@ function buildEmptyState(): EcosystemState {
 }
 
 function buildInitialState(): EcosystemState {
-  if (!isDemoMode()) return buildEmptyState();
+  if (!isPilotSampleCatalogEnabled()) return buildEmptyState();
   return {
     companies: SEED_COMPANIES,
     contactSpheres: SEED_CONTACT_SPHERES,
@@ -137,15 +137,15 @@ function buildInitialState(): EcosystemState {
     meetings: SEED_MEETINGS,
     crmRecords: SEED_CRM_RECORDS,
     onboardingDraft: DEFAULT_DRAFT,
-    followedCompanyIds: ['co-ergoviet'],
-    savedCompanyIds: ['co-ergoviet', 'co-anphat'],
+    followedCompanyIds: isDemoMode() ? ['co-ergoviet'] : [],
+    savedCompanyIds: isDemoMode() ? ['co-ergoviet', 'co-anphat'] : [],
     comparedCompanyIds: [],
     registeredEventIds: [],
   };
 }
 
 function loadState(): EcosystemState {
-  if (!isDemoMode()) return buildEmptyState();
+  if (!isDemoMode()) return buildInitialState();
   if (typeof window === 'undefined') return buildInitialState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);

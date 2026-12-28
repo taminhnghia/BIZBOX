@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Building2, CheckCircle2, Lock, LogIn, LogOut, Mail, Plus, RefreshCw, ShieldCheck, Trash2, User, UserPlus } from 'lucide-react';
+import { Building2, CheckCircle2, Lock, LogIn, LogOut, Mail, RefreshCw, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { useFirebase } from '../context/FirebaseContext';
 import type { Locale } from '../data/types';
 import {
   buildSupabaseGoogleOAuthUrl,
@@ -295,7 +294,6 @@ const COPY: Record<
 export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPortalMode }) {
   const { locale, navigate, toast } = useApp();
   const auth = useAuth();
-  const firebase = useFirebase();
   const tx = COPY[locale];
   const [accountType, setAccountType] = useState<'individual' | 'business'>('individual');
   const [email, setEmail] = useState('');
@@ -304,8 +302,6 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
   const [fullName, setFullName] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [taxCode, setTaxCode] = useState('');
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [isRecoveryCallback, setIsRecoveryCallback] = useState(false);
@@ -422,20 +418,6 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
     navigate('/');
   };
 
-  const handleGoogleFirebase = async () => {
-    setGoogleBusy(true);
-    try {
-      const res = await firebase.signInWithGoogle();
-      if (res.ok) {
-        toast(tx.signedIn, 'success');
-      } else {
-        toast(res.message || tx.callbackError, 'warning');
-      }
-    } finally {
-      setGoogleBusy(false);
-    }
-  };
-
   const handleGoogleSupabase = () => {
     const url = buildSupabaseGoogleOAuthUrl(`${window.location.origin}/auth/callback`);
     if (!url || !config?.googleOAuthEnabled) {
@@ -443,13 +425,6 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
       return;
     }
     window.location.assign(url);
-  };
-
-  const handleAddQuickTask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-    const ok = await firebase.addTask(newTaskTitle.trim());
-    if (ok) setNewTaskTitle('');
   };
 
   const title =
@@ -506,91 +481,6 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
                 {tx.resendBtn}
               </button>
             )}
-          </div>
-        )}
-
-        {firebase.isFirebaseSignedIn && firebase.user && (
-          <div className="p-3.5 bg-[#EFF8FF] border border-[#B2DDFF] rounded-lg text-xs text-[#175CD3] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {firebase.user.photoURL ? (
-                  <img
-                    src={firebase.user.photoURL}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full border border-[#B2DDFF] shrink-0"
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-[#155EEF] text-white flex items-center justify-center font-semibold shrink-0">
-                    {(firebase.user.displayName || firebase.user.email || 'G').slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="font-semibold truncate">{firebase.profile?.displayName || firebase.user.displayName || firebase.user.email}</p>
-                  <p className="text-[11px] truncate">{firebase.user.email}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => void firebase.signOut().then(() => toast(tx.signedOut, 'info'))}
-                className="h-8 px-3 bg-white border border-[#175CD3]/30 rounded text-xs font-medium text-[#175CD3] inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                {tx.signOutBtn}
-              </button>
-            </div>
-            <div className="pt-2 border-t border-[#B2DDFF]/70 space-y-2">
-              <form onSubmit={handleAddQuickTask} className="flex gap-1.5">
-                <input
-                  type="text"
-                  maxLength={160}
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Firestore task..."
-                  className="flex-1 h-8 px-2.5 bg-white border border-[#B2DDFF] rounded text-[#101828] text-xs"
-                />
-                <button
-                  type="submit"
-                  className="h-8 px-2.5 bg-[#155EEF] text-white rounded inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </form>
-              {firebase.tasks.length > 0 && (
-                <ul className="space-y-1 max-h-32 overflow-y-auto">
-                  {firebase.tasks.map((task) => (
-                    <li
-                      key={task.id}
-                      className="flex items-center justify-between gap-2 bg-white border border-[#E4E7EC] rounded px-2.5 py-1.5 text-[#101828]"
-                    >
-                      <button
-                        type="button"
-                        disabled={task.status === 'completed'}
-                        onClick={() => void firebase.updateTaskStatus(task.id, task.status === 'todo' ? 'in_progress' : 'completed')}
-                        className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer disabled:cursor-default"
-                      >
-                        <CheckCircle2
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            task.status === 'completed' ? 'text-[#067647]' : 'text-[#98A2B3]'
-                          }`}
-                        />
-                        <span className={`truncate ${task.status === 'completed' ? 'line-through text-[#667085]' : ''}`}>
-                          {task.title}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void firebase.deleteTask(task.id)}
-                        className="text-[#667085] hover:text-[#B42318] cursor-pointer shrink-0"
-                        aria-label="Delete"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
           </div>
         )}
 
@@ -748,31 +638,19 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
             </button>
 
             {initialMode !== 'forgot' && (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  disabled={googleBusy}
-                  onClick={() => void handleGoogleFirebase()}
-                  className="w-full h-10 border border-[#D0D5DD] bg-white text-[#101828] font-semibold rounded-md cursor-pointer hover:border-[#155EEF] inline-flex items-center justify-center gap-2 disabled:opacity-60"
-                >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z" />
-                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.72-4.96H1.29v3.11A12 12 0 0 0 12 24z" />
-                    <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.61H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.99-3.11z" />
-                    <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l3.99 3.11c.95-2.85 3.6-4.97 6.72-4.97z" />
-                  </svg>
-                  {tx.googleBtn}
-                </button>
-                {config?.googleOAuthEnabled && (
-                  <button
-                    type="button"
-                    onClick={handleGoogleSupabase}
-                    className="w-full h-9 border border-[#E4E7EC] bg-[#F9FAFB] text-[#475467] font-medium rounded-md cursor-pointer hover:border-[#155EEF]"
-                  >
-                    {tx.googleBtn} (Supabase OAuth)
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={handleGoogleSupabase}
+                className="w-full h-10 border border-[#D0D5DD] bg-white text-[#101828] font-semibold rounded-md cursor-pointer hover:border-[#155EEF] inline-flex items-center justify-center gap-2"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.72-4.96H1.29v3.11A12 12 0 0 0 12 24z" />
+                  <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.61H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.99-3.11z" />
+                  <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l3.99 3.11c.95-2.85 3.6-4.97 6.72-4.97z" />
+                </svg>
+                {tx.googleBtn}
+              </button>
             )}
           </form>
         )}

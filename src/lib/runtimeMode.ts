@@ -29,7 +29,7 @@ function parseRawMode(raw: unknown): ClientRuntimeMode | null {
 }
 
 export function resolveEnvClientMode(): ClientRuntimeMode {
-  const parsed = parseRawMode(import.meta.env.VITE_APP_MODE);
+  const parsed = parseRawMode(import.meta.env?.VITE_APP_MODE);
   if (parsed) return parsed;
   // Safe default for local Vite dev without env vars; production deployments set VITE_APP_MODE=PRODUCTION_MODE.
   return 'DEMO_MODE';
@@ -74,4 +74,17 @@ export function allowDemoData(): boolean {
 
 export function allowDemoRoleSwitch(): boolean {
   return isDemoMode();
+}
+
+/**
+ * BIZBOX V21.1 Live Pilot Production:
+ * Allows showing the clearly-tagged sample catalog (is_demo) alongside real
+ * Supabase data during Live Pilot so every module is fully explorable.
+ * Auth, RBAC, tenant memberships, orders, and PayOS payments NEVER use demo data
+ * outside DEMO_MODE. Set VITE_SHOW_DEMO_PILOT_DATA=false after TIM Reset Demo.
+ */
+export function isPilotSampleCatalogEnabled(): boolean {
+  if (isDemoMode()) return true;
+  const flag = String(import.meta.env?.VITE_SHOW_DEMO_PILOT_DATA ?? 'true').trim().toLowerCase();
+  return flag !== 'false' && flag !== '0';
 }

@@ -275,6 +275,7 @@ app.get('/api/v1/payments/payos-link', (_req: Request, res: Response) => {
     configured: cfg.configured,
     liveEnabled: cfg.liveEnabled,
     webhookPath: cfg.webhookPath,
+    demoPaymentBlocked: true,
   });
 });
 
@@ -283,6 +284,18 @@ app.post('/api/v1/payments/payos-link', async (req: Request, res: Response) => {
   const authz = authorizeAction(session, 'order:create');
   if (!authz.allowed && session?.mode !== 'DEMO_MODE') {
     res.status(authz.status).json({ error: authz.reason });
+    return;
+  }
+  if (
+    req.body?.isDemo === true ||
+    req.body?.demoOnly === true ||
+    (typeof req.body?.seedSource === 'string' && req.body.seedSource.trim().length > 0)
+  ) {
+    res.status(400).json({
+      ok: false,
+      code: 'DEMO_ITEM_PAYMENT_BLOCKED',
+      error: 'Demo/sample items cannot be used to create real PayOS payment transactions.',
+    });
     return;
   }
   const result = await createPayosPaymentLink({
@@ -747,6 +760,88 @@ app.get('/api/v1/admin/audit', async (req: Request, res: Response) => {
     note: 'DEMO audit buffer resets on restart; production uses public.audit_logs in PostgreSQL.',
     count: logs.length,
     logs,
+  });
+});
+
+const RESET_DEMO_CODE = 'RESET_DEMO_ONCE_TIM_LAUNCH';
+app.get('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {
+  const mode = getAppMode();
+  const session = await resolveRequestSessionAsync(req);
+  if (mode !== 'DEMO_MODE') {
+    const authz = authorizeAction(session, 'admin:manage');
+    if (!authz.allowed) {
+      res.status(authz.status).json({ error: authz.reason });
+      return;
+    }
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    mode,
+    seedSource: 'bizbox_v21_1_pilot_seed',
+    confirmationCodeRequired: RESET_DEMO_CODE,
+    alreadyReset: false,
+    masterDataPreserved: true,
+    realDataPreserved: true,
+    livePaymentsProtected: true,
+    scope: {
+      willDeleteIfFlaggedIsDemo: [
+        'v14_products (is_demo = true AND seed_source LIKE bizbox_v21%)',
+        'v14_service_listings (is_demo = true AND seed_source LIKE bizbox_v21%)',
+        'v14_office_listings (is_demo = true AND seed_source LIKE bizbox_v21%)',
+        'v14_suppliers (is_demo = true AND seed_source LIKE bizbox_v21%)',
+        'v14_business_profiles (is_demo = true AND seed_source LIKE bizbox_v21%)',
+        'v14_organizations (is_demo = true AND seed_source LIKE bizbox_v21%)',
+      ],
+      strictlyPreserved: [
+        'v14_user_profiles',
+        'v14_organization_memberships',
+        'v14_roles (master data)',
+        'v14_categories (master data)',
+        'v14_orders & v14_payments (all real rows)',
+        'All records with is_demo = false',
+      ],
+    },
+    sqlRpcPreview: 'public.bizbox_preview_demo_reset()',
+    sqlRpcExecute: 'public.bizbox_execute_demo_reset(p_confirmation_code, p_backup_manifest)',
+    requiresDatabaseRpc: mode !== 'DEMO_MODE',
+  });
+});
+
+app.post('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {
+  const mode = getAppMode();
+  const session = await resolveRequestSessionAsync(req);
+  if (mode !== 'DEMO_MODE') {
+    const authz = authorizeAction(session, 'admin:manage');
+    if (!authz.allowed) {
+      res.status(authz.status).json({ error: authz.reason });
+      return;
+    }
+  }
+  if (req.body?.confirmation !== RESET_DEMO_CODE) {
+    res.status(400).json({ ok: false, code: 'INVALID_CONFIRMATION_CODE', error: `confirmation must equal ${RESET_DEMO_CODE}.` });
+    return;
+  }
+  if (req.body?.backupAcknowledged !== true) {
+    res.status(400).json({ ok: false, code: 'BACKUP_ACKNOWLEDGEMENT_REQUIRED', error: 'Export and acknowledge backup before reset.' });
+    return;
+  }
+  recordServerAudit({
+    orgId: session?.orgId || 'platform',
+    actorId: session?.actorId || 'demo-admin',
+    actorRole: session?.role || 'platform_admin',
+    action: 'admin:demo_reset_request',
+    resourceType: 'pilot_seed',
+    resourceId: 'bizbox_v21_1_pilot_seed',
+    outcome: 'allowed',
+    detail: `mode=${mode} backupAcknowledged=true`,
+  });
+  res.status(mode === 'DEMO_MODE' ? 200 : 202).json({
+    ok: true,
+    mode,
+    status: mode === 'DEMO_MODE' ? 'SANDBOX_CONFIRMED' : 'SQL_RPC_REQUIRED',
+    rpc: 'public.bizbox_execute_demo_reset',
+    masterDataPreserved: true,
+    realDataPreserved: true,
   });
 });
 

@@ -66,7 +66,7 @@ import {
 } from '../lib/bizbox360Engine';
 import { validateSnapshotEnvelope } from '../lib/dataFoundation';
 import { slugify } from '../lib/router';
-import { isDemoMode } from '../lib/runtimeMode';
+import { isDemoMode, isPilotSampleCatalogEnabled } from '../lib/runtimeMode';
 
 export const BIZBOX_360_STORAGE_KEY = 'bizbox_v9_360_state';
 export const BIZBOX_360_SCHEMA_VERSION = 10;
@@ -128,7 +128,7 @@ function buildEmptyState(): Bizbox360State {
 }
 
 function buildInitialState(): Bizbox360State {
-  if (!isDemoMode()) return buildEmptyState();
+  if (!isPilotSampleCatalogEnabled()) return buildEmptyState();
   return {
     schemaVersion: BIZBOX_360_SCHEMA_VERSION,
     trustRecords: SEED_TRUST_RECORDS,
@@ -148,24 +148,26 @@ function buildInitialState(): Bizbox360State {
     contributions: SEED_CONTRIBUTIONS,
     awards: SEED_AWARD_NOMINATIONS,
     interlinks: SEED_INTERLINKS,
-    auditEvents: [
-      {
-        id: 'aud-360-init',
-        at: '2026-12-22',
-        actor: 'System',
-        role: 'platform',
-        domain: 'governance',
-        action: 'SCHEMA_READY',
-        targetId: 'v9',
-        detail: 'Initialized BIZBOX 360 V9.0.0 DEMO schema (zero live payments/donations).',
-      },
-    ],
+    auditEvents: isDemoMode()
+      ? [
+          {
+            id: 'aud-360-init',
+            at: '2026-12-22',
+            actor: 'System',
+            role: 'platform',
+            domain: 'governance',
+            action: 'SCHEMA_READY',
+            targetId: 'v9',
+            detail: 'Initialized BIZBOX 360 V9.0.0 DEMO schema (zero live payments/donations).',
+          },
+        ]
+      : [],
     storageWarning: null,
   };
 }
 
 function loadMigratedState(): Bizbox360State {
-  if (!isDemoMode()) return buildEmptyState();
+  if (!isDemoMode()) return buildInitialState();
   if (typeof window === 'undefined') return buildInitialState();
   try {
     const raw = window.localStorage.getItem(BIZBOX_360_STORAGE_KEY);

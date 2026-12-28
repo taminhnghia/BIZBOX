@@ -1,6 +1,7 @@
 import { useApp } from '../context/AppContext';
 import { I18N_MESSAGES } from '../lib/i18nEngine';
 import { BRAND_ASSETS } from '../lib/brandAssets';
+import { isDemoMode, isPilotSampleCatalogEnabled } from '../lib/runtimeMode';
 import type { Locale } from '../data/types';
 
 const FOOTER_COPY: Record<
@@ -210,6 +211,35 @@ export function SiteFooter() {
   const { navigate, locale, displayCurrency, timeZone } = useApp();
   const c = FOOTER_COPY[locale] ?? FOOTER_COPY.vi;
   const ns = I18N_MESSAGES[locale] ?? I18N_MESSAGES.vi;
+  const demo = isDemoMode();
+  const pilotCatalog = isPilotSampleCatalogEnabled();
+  const runtimeLabel: Record<Locale, string> = {
+    vi: demo
+      ? 'Phiên bản trình diễn V21.1'
+      : pilotCatalog
+      ? 'V21.1 Vận hành thử nghiệm thực tế · Danh mục mẫu được đánh dấu rõ'
+      : 'V21.1 Vận hành chính thức',
+    en: demo
+      ? 'V21.1 Demonstration Build'
+      : pilotCatalog
+      ? 'V21.1 Live Pilot Production · Sample catalog clearly tagged'
+      : 'V21.1 Live Production',
+    zh: demo
+      ? 'V21.1 演示版本'
+      : pilotCatalog
+      ? 'V21.1 试点运行版 · 示例目录明确标注'
+      : 'V21.1 正式运行版',
+    ja: demo
+      ? 'V21.1 デモンストレーション版'
+      : pilotCatalog
+      ? 'V21.1 パイロット運用版 · サンプル項目明記'
+      : 'V21.1 本番運用版',
+    ko: demo
+      ? 'V21.1 시연 버전'
+      : pilotCatalog
+      ? 'V21.1 라이브 파일럿 · 샘플 항목 명확 표시'
+      : 'V21.1 정식 운영 버전',
+  };
 
   const go = (path: string) => {
     navigate(path);
@@ -240,7 +270,7 @@ export function SiteFooter() {
           </button>
           <p className="text-xs text-white/75 leading-relaxed">{c.tagline}</p>
           <p className="text-[11px] text-white/55">
-            {c.buildNote} · {displayCurrency} · {timeZone}
+            {runtimeLabel[locale]} · {displayCurrency} · {timeZone}
           </p>
         </div>
 
