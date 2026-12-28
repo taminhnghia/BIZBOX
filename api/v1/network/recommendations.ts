@@ -42,8 +42,11 @@ export default function handler(req: IncomingMessage & { url?: string }, res: Se
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.1.0-demo',
+      version: '22.0.0-pilot',
       mode,
+      isDemoSample: true,
+      privateDraftsExcluded: true,
+      fabricatedPartnerships: false,
       nonMlmEnforced: true,
       trustScoresFabricated: false,
       groupDimensions: NETWORK_GROUP_DIMENSIONS,

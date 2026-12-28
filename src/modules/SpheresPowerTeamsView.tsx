@@ -3,6 +3,11 @@ import { Briefcase, Building2, CheckCircle2, FileText, Layers, Network, Users } 
 import { useApp } from '../context/AppContext';
 import { useEcosystem } from '../context/EcosystemContext';
 
+import {
+  V22_PILOT_CONTACT_SPHERES,
+  V22_PILOT_POWER_TEAMS,
+} from '../lib/v22DirectoryTypes';
+
 export type SpheresTab = 'contact' | 'product' | 'power_teams' | 'solutions';
 
 export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?: SpheresTab }) {
@@ -31,13 +36,13 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">
-            Contact Spheres · Product Spheres · Power Teams · V7.0
+            Contact Spheres · Power Teams · V22.0
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
-            Cấu trúc Hệ sinh thái Bổ trợ & Đội ngũ Giải pháp
+            Cấu trúc Hệ sinh thái Bổ trợ & Đội ngũ Giải pháp Toàn quốc
           </h1>
           <p className="text-sm text-[#475467]">
-            Contact Spheres kết nối các ngành bổ trợ cùng tệp khách hàng. Product Spheres cho phép nhiều nhà cung cấp cùng ngành cạnh tranh minh bạch. Power Teams phối hợp báo giá nhưng giữ nguyên pháp nhân xuất hóa đơn riêng.
+            Mô hình nhiều-nhiều không chia theo Chapter: một doanh nghiệp có thể tham gia nhiều Contact Sphere, Power Team và ngành nghề. Hai doanh nghiệp cùng nhóm không mặc nhiên là đối tác đã ký kết.
           </p>
         </div>
         <select
@@ -53,6 +58,32 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
           ))}
         </select>
       </div>
+
+      {/* V22 Pilot Taxonomy (4 Contact Spheres & 7 Power Teams — additive, non-BNI) */}
+      <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#101828]">
+            Danh mục chuẩn hóa Pilot V22 ({V22_PILOT_CONTACT_SPHERES.length} Contact Sphere · {V22_PILOT_POWER_TEAMS.length} Power Team)
+          </h2>
+          <span className="text-[11px] text-[#667085]">Taxonomy mở rộng (không gán BNI · không khóa theo Chapter)</span>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {V22_PILOT_CONTACT_SPHERES.map((cs) => {
+            const linkedPts = V22_PILOT_POWER_TEAMS.filter((pt) => pt.sphereCodes.includes(cs.code));
+            return (
+              <div key={cs.code} className="border border-[#E4E7EC] rounded-md p-3 bg-[#F9FAFB] space-y-1.5">
+                <p className="font-mono text-[11px] font-semibold text-[#155EEF]">{cs.code}</p>
+                <p className="font-bold text-[#101828]">{cs.nameVi}</p>
+                <ul className="space-y-0.5 text-[11px] text-[#475467]">
+                  {linkedPts.map((pt) => (
+                    <li key={pt.code}>• {pt.nameVi}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1 p-1 bg-white border border-[#E4E7EC] rounded-lg w-fit">

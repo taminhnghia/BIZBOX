@@ -1,0 +1,1533 @@
+Bạn là đội ngũ Principal Software Architect, Senior Full-stack Engineer, Database Architect, Product Designer, Data Engineer, Security Engineer và QA Engineer chịu trách nhiệm hoàn thiện BIZBOX 360.
+
+NHIỆM VỤ: Triển khai trực tiếp phiên bản BIZBOX V22.0 — Business Directory, Contact Sphere, Power Team & Business Storefront trên ứng dụng hiện hữu.
+
+Không chỉ viết kế hoạch. Phải triển khai mã nguồn, migration, giao diện, API, phân quyền, kiểm thử và tài liệu vận hành đầy đủ.
+
+============================================================
+PHẦN 01. BASELINE ĐÃ RÀ SOÁT
+============================================================
+
+Repository:
+https://github.com/taminhnghia/BIZBOX
+
+Website:
+https://bizbox-nine.vercel.app/
+
+Supabase project hiện hữu:
+dknrnzxwgqkfdtscrqkv
+
+Baseline GitHub được kiểm tra ngày 28/12/2026:
+Commit e788da248aedbdc918b53d2b85c910e304cf31ae
+
+Commit gần nhất đã bổ sung cơ chế chặn thanh toán đối với dữ liệu Demo và loại bỏ tích hợp Firebase cũ.
+
+Tiếp tục sử dụng Supabase làm hệ thống dữ liệu và xác thực chính.
+
+Không tạo ứng dụng mới.
+Không tạo repository mới.
+Không tạo database mới.
+Không tích hợp Firebase trở lại.
+Không làm lại BIZBOX từ đầu.
+Không xóa nghiệp vụ, dữ liệu hoặc giao diện hiện có.
+Không cấu hình lại dịch vụ đã hoạt động.
+
+Các phát hiện từ mã nguồn thực tế:
+
+1. DirectoryAtlasView.tsx:
+   - Đã có danh bạ doanh nghiệp, Business DNA, bản đồ,
+     tìm kiếm và liên kết hệ sinh thái.
+   - Cần kết nối nguồn dữ liệu doanh nghiệp thật từ backend.
+
+2. SpheresPowerTeamsView.tsx:
+   - Đã có Contact Sphere và Power Team.
+   - Cần hoàn thiện taxonomy nhiều-nhiều và lưu database.
+
+3. EcosystemContext.tsx:
+   - Đang sử dụng các SEED_COMPANIES, SEED_CONTACT_SPHERES,
+     SEED_POWER_TEAMS và các trạng thái cục bộ.
+   - Một số logic claim doanh nghiệp vẫn mang tính mô phỏng.
+   - Không được tiếp tục sử dụng local state làm nguồn dữ liệu
+     doanh nghiệp thật.
+
+4. AdminDataStudioView.tsx:
+   - Đã có khu vực nhập liệu MD04 — Companies.
+   - Đã có kiểm tra CSV/JSON và quản lý batch.
+   - Batch nhập hiện lưu trong React state, chưa chứng minh
+     được khả năng lưu bền vững vào database.
+
+5. importExport.ts:
+   - Đã có bộ đọc CSV và chống CSV formula injection.
+   - Hàm downloadXlsxFile hiện thực tế xuất CSV.
+   - Phải triển khai hỗ trợ XLSX thật, không đổi đuôi file
+     để giả lập tính năng.
+
+6. Business360ProfileView.tsx:
+   - Đã có giao diện yêu cầu nhận quyền quản lý doanh nghiệp.
+   - Trạng thái claim hiện có phần lưu bằng claimedSlugs
+     trong React state.
+   - Phải chuyển claim sang workflow xác minh có backend.
+
+7. SellerStudioView.tsx:
+   - Đã có quản trị gian hàng và danh mục sản phẩm.
+   - Còn thông tin, giá trị mặc định và KPI mô phỏng.
+   - Phải tận dụng giao diện này và kết nối theo quyền owner.
+
+8. api/v1/catalog/search.ts:
+   - Hiện còn xây dựng chỉ mục từ dữ liệu SEED.
+   - Cần phân biệt kết quả thực tế và dữ liệu thử nghiệm.
+
+9. api/v1/data/acquisition.ts và
+   api/v1/network/recommendations.ts:
+   - Còn sử dụng snapshot/queue và dữ liệu mô phỏng.
+   - Không được đưa dữ liệu private mới vào các endpoint
+     công khai này.
+
+10. Đã có AuthContext, SupabaseProductionAdapter,
+    runtimeMode, API security helpers và hệ thống RLS.
+
+11. Đã có migration:
+    supabase/migrations/20261226_v21_1_pilot_seed_and_reset.sql
+
+    Migration này sử dụng is_demo và seed_source.
+    Phải bảo toàn cơ chế cô lập và reset dữ liệu mẫu.
+
+12. BIZBOX_FINAL_SECURITY.sql hiện có policy cho
+    v14_business_profiles dựa trên public_visible và
+    v14_products dựa trên moderation_status.
+
+    Cần bổ sung điều kiện claim, consent và publication
+    cho các doanh nghiệp nhập mới.
+
+13. Schema database production chưa được xác minh trực tiếp
+    trong lần rà soát này do giới hạn kết nối.
+
+    Trước khi thực thi migration, bắt buộc kiểm tra schema,
+    migrations, constraints, policies và grants thực tế.
+
+    Không coi schema trên GitHub là bằng chứng migration
+    đã được áp dụng thành công vào production.
+
+============================================================
+PHẦN 02. NGUỒN MASTER DATA CHÍNH THỨC
+============================================================
+
+Sử dụng tài liệu của Mr. Dot:
+
+BIZBOX – Master Data Pilot 01 doanh nghiệp (28-12-2026)
+
+Google Sheet:
+https://docs.google.com/spreadsheets/d/1S1KJSW5CReGurETH20YOMWCmJiIT-2l_3If16Xg4D5Q/edit
+
+Tab:
+01_Doanh nghiệp
+
+Tab:
+02_Quy trình QC
+
+ChatGPT đã đọc được hai tab này thông qua quyền truy cập
+hiện có, không thay đổi quyền chia sẻ.
+
+Kết quả kiểm tra:
+
+- 20 doanh nghiệp độc lập.
+- 20 bizbox_id duy nhất từ BOX0001 đến BOX0020.
+- 23 trường dữ liệu.
+- 4 Contact Sphere.
+- 7 Power Team.
+- 8 dòng có mã số thuế được ghi nhận.
+- 12 dòng chưa có mã số thuế.
+- 2 dòng chưa có email doanh nghiệp.
+- Không trùng domain + tên doanh nghiệp trong bộ dữ liệu.
+- Tất cả 20 dòng đang SOURCE_CHECKED.
+- Tất cả 20 dòng đang UNCLAIMED.
+- Tất cả 20 dòng đang DRAFT_PRIVATE.
+- Source type: OFFICIAL_COMPANY_SITE.
+- Chưa có quyền sử dụng logo/hình ảnh doanh nghiệp.
+- Chapter reference để trống.
+
+Đây là danh sách doanh nghiệp từ nguồn công ty độc lập,
+không phải danh sách BNI, không đại diện toàn quốc và
+không phải danh sách đối tác đã ký kết với BIZBOX.
+
+Không tự diễn giải SOURCE_CHECKED thành:
+
+- Đã xác minh pháp nhân.
+- Đã hoàn thành KYC.
+- Đã xác minh chủ doanh nghiệp.
+- Đã đồng ý tham gia BIZBOX.
+- Thành viên BNI.
+- Đối tác thương mại của BIZBOX.
+
+Nếu AI Studio không có quyền đọc Sheet riêng tư:
+
+- Yêu cầu TIM tải lên bản XLSX hoặc CSV được phép sử dụng.
+- Không đổi quyền chia sẻ file.
+- Không yêu cầu bật Anyone with the link.
+- Không tìm cách vượt qua quyền truy cập.
+- Không tự tạo 20 doanh nghiệp thay thế.
+- Không suy đoán số điện thoại, email hoặc mã số thuế.
+- Vẫn có thể hoàn thiện importer bằng dữ liệu kiểm thử
+  tổng hợp, tách biệt hoàn toàn với bộ dữ liệu thật.
+
+Không đưa bản sao dữ liệu liên hệ hoặc file Sheet riêng tư
+vào GitHub, frontend bundle hay seed công khai.
+
+============================================================
+PHẦN 03. PRODUCT VISION — BIZBOX BUSINESS NETWORK
+============================================================
+
+Phát triển BIZBOX trở thành nền tảng giao thương B2B
+và danh bạ doanh nghiệp toàn quốc.
+
+Cấu trúc tổng thể:
+
+BIZBOX BUSINESS DIRECTORY
+    ├── Contact Sphere
+    ├── Power Team
+    ├── Ngành nghề
+    ├── Doanh nghiệp
+    ├── Business Storefront
+    ├── Sản phẩm & Dịch vụ
+    ├── Nhu cầu & Báo giá
+    ├── Kết nối kinh doanh
+    ├── Quản trị quan hệ khách hàng
+    └── Công cụ vận hành doanh nghiệp
+
+Kết hợp toàn bộ phân hệ này với hệ sinh thái BIZBOX hiện hữu.
+
+Mỗi doanh nghiệp có một định danh tổ chức chính.
+
+Không tạo nhiều tổ chức trùng nhau chỉ vì doanh nghiệp
+tham gia nhiều ngành nghề, Contact Sphere hoặc Power Team.
+
+Không lấy Chapter làm mô hình tổ chức cốt lõi.
+
+Chapter chỉ là metadata tùy chọn khi có nguồn hợp lệ
+và quyền sử dụng được xác minh.
+
+============================================================
+PHẦN 04. CONTACT SPHERE & POWER TEAM ENGINE
+============================================================
+
+Triển khai mô hình taxonomy nhiều-nhiều.
+
+Contact Sphere:
+Nhóm các ngành nghề có thể bổ trợ nhau trong chuỗi giá trị.
+
+Power Team:
+Nhóm các ngành nghề bổ trợ theo một nhu cầu hoặc nhóm
+giải pháp kinh doanh cụ thể.
+
+Bốn Contact Sphere trong Master Data Pilot:
+
+1. Văn phòng & Công nghệ
+2. Sản xuất & F&B
+3. Logistics & Thương mại
+4. Xây dựng & Bất động sản
+
+Bảy Power Team trong Master Data Pilot:
+
+1. Văn phòng phẩm & thiết bị.
+2. Giải pháp số cho doanh nghiệp.
+3. Nguyên liệu, bao bì & thiết bị F&B.
+4. Thực phẩm & đồ uống.
+5. Chuyển phát & giao nhận.
+6. Kho vận & cảng.
+7. Vật liệu & hoàn thiện công trình.
+
+Đây là các nhóm pilot, không thay thế toàn bộ taxonomy
+Contact Sphere và Power Team đã có trong BIZBOX.
+
+Cần xây dựng:
+
+[ ] Danh mục Contact Sphere.
+[ ] Danh mục Power Team.
+[ ] Danh mục ngành nghề.
+[ ] Mapping Contact Sphere ↔ Power Team.
+[ ] Mapping Power Team ↔ Ngành nghề.
+[ ] Mapping Doanh nghiệp ↔ Contact Sphere.
+[ ] Mapping Doanh nghiệp ↔ Power Team.
+[ ] Mapping Doanh nghiệp ↔ Ngành nghề.
+[ ] Mapping Doanh nghiệp ↔ Địa bàn phục vụ.
+[ ] Quản trị danh mục, alias, slug và bản dịch.
+[ ] Phân biệt liên kết đề xuất, owner khai báo và đã duyệt.
+[ ] Gợi ý nhóm ngành bổ trợ có giải thích.
+[ ] Cho phép owner chỉnh sửa nhóm ngành đã khai báo.
+
+Một doanh nghiệp có thể:
+
+- Thuộc nhiều Contact Sphere.
+- Thuộc nhiều Power Team.
+- Có nhiều ngành.
+- Hoạt động tại nhiều tỉnh/thành.
+- Phục vụ nhiều khu vực.
+- Có nhiều danh mục sản phẩm, dịch vụ.
+
+Không suy diễn hai doanh nghiệp trong cùng Power Team
+là đối tác đã hợp tác.
+
+Không tạo quan hệ giới thiệu, doanh thu hoặc giao dịch giả.
+
+============================================================
+PHẦN 05. DATABASE ARCHITECTURE & SCHEMA MAPPING
+============================================================
+
+Ưu tiên tái sử dụng các bảng hiện hữu đã xác định từ repo:
+
+v14_organizations
+v14_business_profiles
+v14_organization_memberships
+v14_user_profiles
+v14_roles
+v14_business_verifications
+v14_categories
+v14_suppliers
+v14_products
+v14_product_variants
+v14_inventory
+v14_service_listings
+v14_procurement_requests
+v14_quotations
+v14_membership_plans
+v14_subscriptions
+v14_audit_logs
+industry_sectors
+v11_companies
+global_company_profiles
+v122_acquisition_queue
+
+Chọn v14_organizations.id kiểu UUID làm canonical
+organization ID cho nghiệp vụ mới nếu kiểm tra runtime
+xác nhận đây là định danh chính.
+
+Các ID kiểu TEXT từ hệ thống cũ phải được ánh xạ rõ ràng.
+Không ép kiểu UUID tùy tiện hoặc tạo tổ chức trùng lặp.
+
+Không dùng v11_companies và global_company_profiles như
+hai nguồn doanh nghiệp độc lập mới.
+
+Nếu cần tương thích dữ liệu cũ, dùng bảng cross-reference
+hoặc adapter rõ ràng và giữ nguyên API hiện hữu.
+
+A. MAPPING ĐỦ 23 TRƯỜNG MASTER DATA PILOT
+
+01. bizbox_id
+    → External source identifier.
+    → Không dùng trực tiếp thay cho organization UUID.
+    → Unique theo source namespace + external ID.
+
+02. company_name
+    → v14_organizations.trading_name.
+
+03. legal_name_or_display
+    → v14_organizations.legal_name.
+    → Nếu chỉ là tên thương hiệu/tên hiển thị thì lưu
+      trạng thái chưa xác minh pháp nhân.
+    → Giữ nguyên chuỗi nguồn trong metadata private.
+
+04. tax_id
+    → v14_organizations.tax_id, kiểu TEXT.
+    → Null nếu nguồn để trống.
+    → Lưu riêng mức độ xác minh.
+    → Không coi mã đã điền là mã đã KYC.
+
+05. contact_sphere
+    → Bảng liên kết organization_contact_spheres.
+    → Mapping theo taxonomy ID ổn định.
+
+06. power_team
+    → Bảng liên kết organization_power_teams.
+
+07. industry
+    → Ánh xạ industry_sectors và industry_code hiện có.
+    → Bổ sung junction table để hỗ trợ nhiều ngành.
+
+08. province_city
+    → v14_business_profiles.province/city nếu xác định rõ.
+    → Dữ liệu nhiều địa bàn chuyển vào mapping khu vực.
+    → "Toàn quốc" là phạm vi phục vụ, không phải tỉnh/thành.
+    → Không tự suy đoán trụ sở hoặc tọa độ.
+
+09. website
+    → v14_business_profiles.website.
+    → Tạo normalized domain cho deduplication.
+
+10. business_phone
+    → Private proposed business contact.
+    → Kiểu TEXT giữ số 0 đầu.
+    → Chỉ xuất bản khi owner chọn công khai.
+
+11. business_email
+    → Private proposed business contact.
+    → Null khi không có.
+    → Không chuyển sang email đăng nhập hoặc thông tin
+      Auth User.
+
+12. contact_channel_type
+    → Metadata mục đích sử dụng kênh liên hệ.
+    → Giữ ghi chú như CSKH, hỗ trợ kỹ thuật, phòng sales.
+    → Không mặc định dùng mọi kênh để mời chào.
+
+13. catalog_seed
+    → Catalog suggestion hoặc đề mục ngành tham khảo.
+    → Không tạo SKU, sản phẩm cụ thể, giá, tồn kho,
+      hình ảnh hoặc cam kết thương mại từ trường này.
+
+14. source_contact_url
+    → Private provenance record.
+
+15. source_supplement_url
+    → Private provenance record thứ hai.
+    → Null nếu nguồn không có.
+
+16. verification_note
+    → Private QC/review notes.
+
+17. checked_date_ict
+    → Source checked date.
+    → Giữ giá trị gốc và chuẩn hóa date theo UTC+7.
+
+18. record_status
+    → Source verification status độc lập với KYC.
+    → SOURCE_CHECKED không được ghi thành verified
+      trong v14_organizations.verification_status.
+
+19. claim_status
+    → Claim workflow status.
+    → Mặc định UNCLAIMED.
+
+20. publish_status
+    → Publication workflow status.
+    → Mặc định DRAFT_PRIVATE.
+    → public_visible phải FALSE khi mới import.
+
+21. source_type
+    → Provenance source classification.
+
+22. chapter_reference
+    → Nullable private metadata.
+    → Không tự gán BNI hoặc Chapter bất kỳ.
+
+23. logo_image_status
+    → Media permission status.
+    → OWNER_PERMISSION_REQUIRED.
+    → Không tự sao chép logo hoặc ảnh từ website nguồn.
+
+B. CÁC CẤU TRÚC CẦN BỔ SUNG NẾU CHƯA TỒN TẠI
+
+Tên bảng dưới đây là đề xuất logic.
+
+Phải đối chiếu schema trước khi quyết định tên vật lý.
+Không tạo bảng trùng chức năng nếu có thể mở rộng bảng cũ.
+
+- Directory import batches.
+- Directory import rows.
+- External source identities.
+- Company source records.
+- Company directory state.
+- Proposed business contacts.
+- Approved public business contacts.
+- Company claim requests.
+- Claim evidence.
+- Contact Spheres.
+- Power Teams.
+- Contact Sphere/Power Team/Industry junctions.
+- Organization taxonomy memberships.
+- Organization service areas.
+- Storefront publication state.
+- Media permission records.
+- Catalog suggestions.
+- Field-level publication permissions.
+
+Có thể tận dụng v122_acquisition_queue cho intake/review
+và v14_business_verifications cho evidence.
+
+Không nhồi toàn bộ quy trình vào một JSON payload nếu điều
+đó khiến không kiểm soát được uniqueness, RLS và audit.
+
+Mỗi bảng phải có:
+
+- Primary key.
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- Created/updated timestamps.
+- Actor IDs nếu phù hợp.
+- Indexes phục vụ search, tenant isolation và dedupe.
+- RLS và grants theo nguyên tắc tối thiểu.
+- Migration tiến và hướng rollback.
+- Chống concurrent updates.
+- Data classification và source provenance khi phù hợp.
+
+============================================================
+PHẦN 06. ADMIN DATA STUDIO 2.0
+============================================================
+
+Nâng cấp trực tiếp:
+
+src/modules/AdminDataStudioView.tsx
+src/lib/importExport.ts
+src/lib/businessUniverseEngine.ts
+
+Giữ nguyên các route hiện hữu:
+
+/admin/data
+/admin/data/import
+/admin/data/quality
+/admin/data/sources
+/admin/data/review
+
+Thêm nguồn dữ liệu:
+
+1. Google Sheets:
+   - Người dùng chọn file hoặc nhập link được cấp quyền.
+   - Ưu tiên quyền đọc tối thiểu.
+   - Không yêu cầu public sharing.
+   - Không lưu Google access token vào localStorage.
+   - Nếu chưa có tích hợp trực tiếp, hỗ trợ XLSX/CSV export.
+
+2. CSV:
+   - UTF-8 và UTF-8 BOM.
+   - Giữ Unicode tiếng Việt.
+   - Hỗ trợ dữ liệu có dấu phẩy, xuống dòng và dấu ngoặc kép.
+   - Giữ số điện thoại/mã số thuế dưới dạng chuỗi.
+   - Chống formula injection khi xuất lại.
+
+3. XLSX:
+   - Hỗ trợ workbook XLSX thật.
+   - Chọn đúng sheet 01_Doanh nghiệp.
+   - Đọc tab 02_Quy trình QC.
+   - Không chạy macro hoặc công thức ngoài phạm vi cần thiết.
+   - Kiểm soát kích thước, số ô và số dòng.
+   - Không sử dụng thư viện có lỗ hổng đã biết.
+
+4. VinaSheet:
+   - Dùng chung hợp đồng CSV/XLSX.
+   - Chỉ thêm direct API khi đã xác minh API, quyền,
+     authentication và giới hạn thực tế.
+   - Không tự bịa API endpoint.
+
+QUY TRÌNH IMPORT WIZARD
+
+Bước 1: Chọn nguồn.
+Bước 2: Chọn sheet hoặc file.
+Bước 3: Tự nhận diện 23 cột.
+Bước 4: Hiển thị mapping.
+Bước 5: Validate và chuẩn hóa.
+Bước 6: Dedupe.
+Bước 7: Dry-run preview.
+Bước 8: Xử lý xung đột.
+Bước 9: Admin xác nhận import.
+Bước 10: Lưu transaction vào Supabase.
+Bước 11: Xuất báo cáo kết quả và audit.
+
+Preview phải thể hiện:
+
+- Tổng số dòng.
+- Số dòng hợp lệ.
+- Dòng thiếu trường tùy chọn.
+- Dòng sai định dạng.
+- Dòng trùng.
+- Dòng cần review.
+- Dòng dự kiến tạo mới.
+- Dòng dự kiến cập nhật metadata.
+- Dòng không thay đổi.
+
+Chia trạng thái từng dòng:
+
+NEW
+UNCHANGED
+UPDATE_METADATA
+REVIEW
+REJECTED
+IMPORTED
+FAILED
+
+Không cho một nút Import ghi trực tiếp dữ liệu vào
+production mà không có preview và xác nhận.
+
+Batch và kết quả từng dòng phải lưu database.
+
+Refresh trình duyệt hoặc cold start serverless không
+được làm mất lịch sử.
+
+============================================================
+PHẦN 07. DATA QUALITY & DEDUPLICATION ENGINE
+============================================================
+
+Chuẩn hóa dữ liệu:
+
+- Unicode NFC hoặc chuẩn tương đương có tài liệu.
+- Trim khoảng trắng, không làm mất nội dung gốc.
+- Giữ tên doanh nghiệp đúng dấu tiếng Việt.
+- Tạo normalized name phục vụ tìm kiếm và dedupe.
+- Chuẩn hóa URL về HTTP/HTTPS hợp lệ.
+- Chuẩn hóa hostname, loại bỏ tiền tố www tương ứng.
+- Không suy diễn hai công ty cùng tên là một pháp nhân.
+- Phone và tax ID không được ép sang kiểu số.
+- Không khôi phục số đã mất chữ số bằng suy đoán.
+- Email sai định dạng được đưa REVIEW.
+- Email trống là NULL.
+- Tax ID trống là NULL.
+- Giữ đầy đủ provenance và raw values cần thiết tại
+  vùng dữ liệu private có kiểm soát.
+
+Ưu tiên dedupe:
+
+1. External source namespace + bizbox_id.
+2. Mã số thuế đã xác minh đáng tin cậy.
+3. Normalized domain + normalized company name.
+4. Exact match hoặc candidate match để admin review.
+
+Nếu cùng mã số thuế nhưng tên hoặc domain khác:
+    REVIEW.
+
+Nếu cùng domain nhưng hai pháp nhân khác nhau:
+    REVIEW, không tự merge.
+
+Nếu source ID trỏ tới tổ chức khác trước đây:
+    REVIEW.
+
+Nếu dữ liệu mới khác dữ liệu do owner đã xác nhận:
+    Đưa bản đề xuất cập nhật vào review.
+    Không ghi đè dữ liệu owner.
+
+Bảo đảm idempotency bằng:
+
+- Unique constraints.
+- Batch idempotency key.
+- Hash phiên bản dữ liệu nguồn.
+- Transactional upsert.
+- Cơ chế xử lý đồng thời.
+- Không chỉ dựa trên kiểm tra frontend.
+
+Import cùng một file hai lần không được sinh thêm
+doanh nghiệp, category mapping, catalog suggestion
+hoặc claim request trùng.
+
+Mọi lỗi phải có:
+
+- Batch ID.
+- Row number.
+- Source identifier.
+- Field.
+- Error code.
+- Giải thích.
+- Suggested resolution.
+
+Không đưa thông tin nhạy cảm vào console log hoặc
+error message công khai.
+
+============================================================
+PHẦN 08. PRIVATE DIRECTORY & OWNER CLAIM
+============================================================
+
+Khi nhập 20 doanh nghiệp pilot:
+
+SOURCE_CHECKED
+UNCLAIMED
+DRAFT_PRIVATE
+
+Chỉ quản trị viên nền tảng được cấp quyền mới có thể xem
+và thao tác trên các hồ sơ chưa claim này.
+
+Không tự public vào:
+
+- Homepage.
+- Public directory.
+- Search results.
+- Map.
+- Sitemap.
+- Public API.
+- SEO metadata.
+- AI recommendations.
+- Public organization endpoints.
+- Catalog.
+- Partner listings.
+
+Không gửi email, DM, SMS, thông báo hoặc gọi điện tự động.
+
+Không tạo tài khoản Auth thay mặt doanh nghiệp.
+
+Không tự cấp organization membership cho TIM, Mr. Dot,
+người nhập liệu hoặc bất kỳ khách nào nếu họ không có
+thẩm quyền quản lý doanh nghiệp đó.
+
+CLAIM FLOW
+
+1. Người đại diện đăng ký tài khoản BIZBOX thật.
+2. Xác thực email hoặc Google OAuth.
+3. Chọn yêu cầu xác minh doanh nghiệp.
+4. Cung cấp tên pháp nhân, domain và thông tin cần thiết.
+5. Server đối chiếu yêu cầu với hồ sơ private.
+6. Không tiết lộ toàn bộ dữ liệu private cho người gửi.
+7. Chọn hình thức xác minh.
+8. Xác thực email tên miền hoặc giấy tờ chứng minh quyền.
+9. Admin review.
+10. Cấp quyền organization membership phù hợp.
+11. Owner xác nhận thông tin hồ sơ.
+12. Owner chọn từng trường được công khai.
+13. Duyệt nội dung và yêu cầu xuất bản.
+14. Chuyển sang PUBLIC khi đủ điều kiện.
+
+Không yêu cầu mã số thuế bắt buộc cho bước tạo request
+nếu hồ sơ cần xử lý theo hình thức xác minh khác.
+
+Không tự gửi email xác minh vào địa chỉ liên hệ nhập từ
+master data khi chưa có hành động hợp lệ của claimant.
+
+Không tự động approve chỉ vì email có cùng domain.
+
+Trường hợp domain dùng chung cho nhiều pháp nhân, email
+dịch vụ miễn phí, tranh chấp hoặc hồ sơ không rõ:
+
+- Yêu cầu kiểm duyệt bổ sung.
+- Không cấp quyền.
+- Không công khai.
+
+Claim requests phải có trạng thái:
+
+UNCLAIMED
+CLAIM_REQUESTED
+DOMAIN_VERIFIED
+DOCUMENT_REVIEW
+NEEDS_INFORMATION
+APPROVED
+REJECTED
+DISPUTED
+REVOKED
+
+Các trạng thái kiểm tra nguồn, xác minh pháp nhân,
+quyền sở hữu và xuất bản phải độc lập nhau.
+
+Publication states:
+
+DRAFT_PRIVATE
+PENDING_PUBLISH_REVIEW
+PUBLISHED
+HIDDEN
+SUSPENDED
+WITHDRAWN
+
+Yêu cầu claim phải lưu lại lịch sử và không được phép
+nhân đôi do người dùng bấm submit nhiều lần.
+
+Owner có quyền:
+
+- Chỉnh sửa hồ sơ.
+- Yêu cầu đính chính dữ liệu nguồn.
+- Chọn thông tin được công khai.
+- Ẩn gian hàng.
+- Gỡ hình ảnh.
+- Rút lại quyền công khai.
+- Yêu cầu hủy hoặc xóa dữ liệu theo quy trình phù hợp.
+
+============================================================
+PHẦN 09. BUSINESS STOREFRONT 360
+============================================================
+
+Tận dụng Business360ProfileView, DirectoryAtlasView,
+SellerStudioView và hệ thống storefront hiện tại.
+
+Mỗi doanh nghiệp được duyệt có một gian hàng số.
+
+A. Hồ sơ doanh nghiệp
+
+- Tên doanh nghiệp.
+- Tên thương mại.
+- Logo do owner cung cấp hoặc cấp quyền.
+- Cover do owner cung cấp hoặc cấp quyền.
+- Giới thiệu.
+- Website.
+- Hotline kinh doanh được chọn công khai.
+- Email kinh doanh được chọn công khai.
+- Địa bàn hoạt động.
+- Khu vực phục vụ.
+- Ngành nghề chính/phụ.
+- Contact Sphere.
+- Power Team.
+- Hồ sơ năng lực.
+- Năng lực cung ứng.
+- Kênh liên hệ được phép.
+- Trạng thái xác minh chính xác.
+
+B. Danh mục sản phẩm/dịch vụ
+
+- Danh mục phân cấp.
+- Sản phẩm do owner xác nhận.
+- Dịch vụ do owner xác nhận.
+- Hình ảnh có quyền sử dụng.
+- Mô tả do owner cung cấp.
+- Đơn vị tính.
+- Quy cách.
+- Điều kiện cung ứng.
+- Phạm vi giao hàng.
+- Số lượng đặt tối thiểu nếu được xác nhận.
+- Giá niêm yết hoặc yêu cầu báo giá.
+
+Không có giá thì hiển thị "Liên hệ".
+
+Lưu ý schema hiện tại:
+
+v14_products.base_price_vnd đang NOT NULL.
+
+Không ghi giá 0 để biểu diễn "Liên hệ".
+
+Phải thiết kế bổ sung quote-only pricing tương thích
+với schema, pricing APIs và checkout cũ.
+
+Có thể bổ sung pricing model và điều chỉnh nullable
+price có điều kiện, hoặc sử dụng cấu trúc quote-only
+phù hợp sau khi rà soát.
+
+Quote-only không được tạo đơn thanh toán trực tiếp.
+
+Tận dụng v14_service_listings.pricing_model,
+v14_procurement_requests và v14_quotations.
+
+catalog_seed chỉ đưa vào danh sách gợi ý ngành hàng,
+chờ owner xác nhận, không tự động tạo catalog.
+
+C. Công cụ giao thương
+
+- Gửi yêu cầu báo giá.
+- Lưu doanh nghiệp yêu thích.
+- Theo dõi gian hàng.
+- So sánh nhà cung cấp.
+- Tìm doanh nghiệp bổ trợ.
+- Quản lý yêu cầu kinh doanh.
+- Quản lý báo giá.
+- Lịch sử trao đổi.
+- Chia sẻ hồ sơ công khai.
+- QR dẫn đến gian hàng công khai.
+- Quản lý thông tin liên hệ được phép.
+
+QR, URL, SEO không được hoạt động với hồ sơ private.
+
+============================================================
+PHẦN 10. SEARCH, DIRECTORY & MAP
+============================================================
+
+Hoàn thiện các route hiện có:
+
+/directory
+/atlas
+/contact-spheres
+/power-teams
+/business-360
+/seller
+
+Giữ tương thích route cũ.
+
+Bổ sung route chi tiết và filter chỉ khi cần, không phá
+bookmark hoặc liên kết đã triển khai.
+
+Business Directory hỗ trợ:
+
+- Tìm theo tên doanh nghiệp.
+- Tìm theo từ khóa sản phẩm/dịch vụ đã xuất bản.
+- Contact Sphere.
+- Power Team.
+- Ngành nghề.
+- Tỉnh/thành.
+- Khu vực phục vụ.
+- Loại hình doanh nghiệp.
+- Nhà sản xuất.
+- Nhà phân phối.
+- Thương mại.
+- Nhà cung cấp dịch vụ.
+- Tình trạng xác minh.
+- Khả năng nhận yêu cầu báo giá.
+
+Hỗ trợ tiếng Việt có dấu và không dấu.
+
+Dùng database search/index phù hợp với quy mô hiện tại,
+không yêu cầu dịch vụ search trả phí.
+
+Phân trang và lọc phía backend.
+
+Chỉ đếm các doanh nghiệp mà người truy cập được phép xem.
+Không để số lượng thống kê làm lộ private drafts.
+
+Bản đồ:
+
+- Ưu tiên OpenStreetMap và hệ thống bản đồ hiện có.
+- Không tạo dịch vụ Google Maps trả phí.
+- Không tự suy đoán tọa độ địa chỉ.
+- Nếu chỉ có dữ liệu tỉnh/thành thì phân biệt rõ
+  vị trí khu vực với địa chỉ doanh nghiệp chính xác.
+- Chỉ hiển thị doanh nghiệp đã cho phép xuất bản.
+- Click điểm bản đồ dẫn đến gian hàng công khai.
+
+Quy mô nationwide là mục tiêu sản phẩm.
+
+Không tuyên bố đã phủ toàn quốc từ 20 doanh nghiệp pilot.
+
+============================================================
+PHẦN 11. FREEMIUM BUSINESS MODEL
+============================================================
+
+Tận dụng:
+
+v14_membership_plans
+v14_subscriptions
+Hệ thống entitlement/feature flags hiện hữu.
+
+Không tạo hệ thống subscription thứ hai.
+
+FREE
+
+- Hồ sơ doanh nghiệp cơ bản.
+- Gian hàng cơ bản.
+- Danh mục sản phẩm/dịch vụ cơ bản.
+- Thông tin liên hệ được phép công khai.
+- Nhận yêu cầu báo giá.
+- Quản lý yêu cầu cơ bản.
+- Tham gia Contact Sphere và Power Team phù hợp.
+
+PRO
+
+- CRM doanh nghiệp.
+- Quản lý khách hàng và cơ hội kinh doanh.
+- Quản lý nhiều danh mục.
+- Báo giá nâng cao.
+- Phân tích lượt xem và yêu cầu thực tế.
+- Quản lý đội ngũ.
+- Công cụ hỗ trợ vận hành.
+- Báo cáo.
+- Công cụ matching và quản trị mạng lưới nâng cao.
+
+Không tự xác định giá thuê bao mới.
+
+Không tự kích hoạt auto-renew hoặc đăng ký trả phí.
+
+Không tự thu tiền.
+
+Không bật thanh toán PayOS thật khi TIM chưa duyệt.
+
+Không cấp Pro thông qua client-side flag.
+
+Cho phép admin thử entitlement bằng test fixture hoặc
+cơ chế cấp quyền thử nghiệm có audit, thời hạn và không
+phát sinh giao dịch.
+
+Subscription không đồng nghĩa với pháp nhân đã xác minh,
+đối tác chính thức hoặc được chứng nhận chất lượng.
+
+============================================================
+PHẦN 12. RBAC, RLS & SECURITY HARDENING
+============================================================
+
+Phải tận dụng AuthContext, API security helpers và
+Supabase Auth đã có.
+
+Kiểm tra:
+
+api/_shared/security.ts
+api/_shared/supabaseAdapter.ts
+src/context/AuthContext.tsx
+src/lib/db/adapter.ts
+BIZBOX_FINAL_SECURITY.sql
+
+Vai trò mục tiêu:
+
+1. Guest:
+   - Chỉ xem projection dữ liệu đã công khai.
+
+2. Authenticated individual:
+   - Quản lý dữ liệu cá nhân và yêu cầu của mình.
+   - Không xem private directory drafts.
+
+3. Business member:
+   - Xem và thao tác theo membership được cấp.
+
+4. Organization owner/admin:
+   - Quản lý doanh nghiệp thuộc quyền.
+   - Không quản lý doanh nghiệp khác.
+   - Không tự xác minh claim hoặc pháp nhân.
+
+5. Data steward:
+   - Thực hiện intake/QC trong phạm vi do admin cấp.
+   - Không tự cấp quyền organization owner hoặc platform
+     admin.
+   - Chỉ mở quyền xem draft nếu được quy định rõ.
+
+6. Platform admin:
+   - Import.
+   - Dedupe review.
+   - Claim review.
+   - Publication review.
+   - Quản lý taxonomy.
+   - Audit.
+
+Các role ở trên phải được ánh xạ vào hệ thống role code
+hiện hữu thay vì tự tạo role trùng nghĩa.
+
+YÊU CẦU BẮT BUỘC
+
+- Kiểm tra JWT tại server.
+- Kiểm tra membership còn hoạt động.
+- Kiểm tra organization scope ở mọi mutation.
+- Không tin role/org ID từ header hoặc body client.
+- Không dùng user_metadata làm quyết định quyền.
+- Không dùng demo role trong production.
+- Không dùng localStorage làm nguồn phân quyền.
+- Không cấp service_role key cho frontend.
+- Kiểm tra RLS cho SELECT, INSERT, UPDATE, DELETE.
+- Kiểm tra USING và WITH CHECK.
+- Không cho thay org_id để chuyển dữ liệu giữa tenant.
+- Không cho sửa verification, claim, moderation hoặc
+  publication status trái quyền.
+
+Public API chỉ trả các field owner đã cho phép công khai.
+
+RLS cấp hàng không thay thế việc kiểm soát cột.
+
+Không để source URL riêng, raw contact, QC note,
+claim evidence, tax verification metadata hoặc audit
+lọt qua truy vấn public.
+
+Sử dụng public projection an toàn, field allowlist,
+column grants, view security_invoker hoặc API được
+kiểm soát phù hợp với kiến trúc Supabase hiện tại.
+
+Claim evidence và legal documents lưu ở private storage.
+
+Tận dụng private-verification-docs hiện hữu.
+Kiểm tra permission khi upload/download.
+Dùng signed URL có thời hạn phù hợp.
+
+Không lưu raw verification documents vào frontend,
+public bucket hoặc GitHub.
+
+HARDENING RLS HIỆN CÓ
+
+Không chỉ tin vào public_visible = TRUE hoặc
+moderation_status = approved.
+
+Với các hồ sơ directory được quản lý bởi module mới,
+phải kiểm tra đồng thời:
+
+- Claim đã duyệt.
+- Quyền owner hợp lệ.
+- Publication được duyệt.
+- Consent công khai trường tương ứng.
+- Hồ sơ không bị hidden/suspended/withdrawn.
+- Sản phẩm thuộc gian hàng đã đủ điều kiện xuất bản.
+- Sản phẩm đã được owner xác nhận.
+
+Rà soát mọi legacy public path, bao gồm v11_companies
+và các API dùng SEED.
+
+Không đánh dấu dữ liệu pilot private là PUBLIC_REFERENCE
+trong v11_companies nếu policy hiện có cho phép anon đọc.
+
+Không làm mất quyền truy cập hợp lệ của các hồ sơ cũ
+đã được xác nhận.
+
+Nếu có dữ liệu cũ chưa tương thích với gate mới:
+    lập báo cáo migration review.
+    áp dụng mặc định an toàn cho dữ liệu mới.
+    không tự công khai hoặc ghi đè dữ liệu cũ.
+
+Audit các hành động:
+
+IMPORT_PREVIEW
+IMPORT_COMMIT
+IMPORT_REVIEW
+DEDUPE_DECISION
+CLAIM_SUBMITTED
+CLAIM_REVIEWED
+ROLE_GRANTED
+ROLE_REVOKED
+PROFILE_UPDATED
+FIELD_VISIBILITY_CHANGED
+STOREFRONT_PUBLISHED
+STOREFRONT_HIDDEN
+CATALOG_APPROVED
+
+Audit log bất biến với client, dữ liệu nhạy cảm phải được
+redact phù hợp. Metadata chi tiết chỉ admin có quyền xem.
+
+============================================================
+PHẦN 13. LIVE PILOT & DATA CLASSIFICATION
+============================================================
+
+Áp dụng đúng quy trình TIM đã chốt:
+
+Vận hành backend thật.
+Vận hành xác thực thật.
+Vận hành nghiệp vụ thật.
+Giữ dữ liệu mô phỏng được đánh dấu rõ để trải nghiệm.
+Không reset dữ liệu trước khi công bố chính thức.
+
+PHÂN BIỆT 3 NHÓM DỮ LIỆU
+
+A. SYNTHETIC_DEMO
+
+Dữ liệu mô phỏng hiện hữu dùng thử toàn bộ chức năng.
+
+is_demo = TRUE và có seed_source tương ứng.
+
+B. SOURCE_CHECKED_PRIVATE
+
+20 doanh nghiệp Mr. Dot thu thập từ website công ty.
+
+Đây là dữ liệu có nguồn thực tế nhưng chưa claim,
+chưa cấp quyền công khai.
+
+Không gắn nhãn SYNTHETIC_DEMO.
+Không tự động xóa nhóm này bằng Reset Demo.
+Không tự đưa nhóm này vào public search.
+
+C. OWNER_APPROVED_REAL
+
+Dữ liệu owner đã xác nhận, được quản lý theo quyền,
+consent và publication lifecycle.
+
+Bảo toàn toàn bộ dữ liệu thật đã phát sinh.
+
+Kiểm tra đặc biệt:
+
+api/v1/admin/demo-reset.ts
+
+supabase/migrations/
+20261226_v21_1_pilot_seed_and_reset.sql
+
+Reset Demo hiện hữu không được xóa nhầm:
+
+- 20 doanh nghiệp nguồn thật đang private.
+- Doanh nghiệp owner đã claim.
+- Tài khoản Auth thật.
+- Hồ sơ xác minh thật.
+- Master data chuẩn.
+- Cấu hình hệ thống.
+- Đơn hàng hoặc báo giá thật.
+
+Không thực hiện reset trong upgrade này.
+
+============================================================
+PHẦN 14. UI/UX — BIZBOX CIP
+============================================================
+
+Giữ nhận diện BIZBOX hiện tại.
+
+Thiết kế theo hướng nền tảng B2B chuyên nghiệp:
+
+- Gọn.
+- Điều hướng rõ.
+- Mật độ thông tin hợp lý.
+- Không quá nhiều khoảng trống.
+- Desktop và mobile dùng cùng một hệ thống.
+- Không tạo trang quản trị rời độc lập.
+- Tối ưu tốc độ.
+- Hỗ trợ accessibility.
+- Có loading, empty state, error và permission state.
+
+Nâng cấp các màn hình:
+
+01. Business Directory.
+02. Contact Sphere Explorer.
+03. Power Team Explorer.
+04. Industry Directory.
+05. Business Storefront.
+06. Yêu cầu nhận quyền quản lý.
+07. Trung tâm quản trị gian hàng.
+08. Admin Import Wizard.
+09. Dedupe Review.
+10. Source Quality.
+11. Claim Review.
+12. Publication Review.
+13. Business Insights.
+14. Gói Free và Pro.
+
+Trên trang chủ chỉ hiển thị dữ liệu thực sự được công khai
+hoặc dữ liệu mô phỏng có nhãn rõ ràng.
+
+Không sử dụng logo doanh nghiệp thật khi chưa được cấp
+quyền. Với draft private, dùng placeholder trung tính.
+
+Header phải tiếp tục tuân thủ AuthContext:
+
+- Guest chỉ có Đăng nhập/Đăng ký.
+- Người đăng nhập có hồ sơ thật và quyền thật.
+- Không hiển thị doanh nghiệp Demo như tài khoản thật.
+- Không có menu admin cho người dùng thông thường.
+
+Chuẩn hóa toàn bộ 5 ngôn ngữ:
+
+VI – Tiếng Việt
+EN – English
+ZH – 中文
+JA – 日本語
+KO – 한국어
+
+Tiếng Việt là ngôn ngữ gốc.
+
+Không trộn tiếng Anh trong giao diện tiếng Việt nếu đã
+có bản dịch phù hợp.
+
+Không tự dịch tên pháp nhân hoặc tên thương hiệu theo
+cách làm thay đổi định danh doanh nghiệp.
+
+============================================================
+PHẦN 15. BACKEND API CONTRACT
+============================================================
+
+Rà soát API từ repository.
+
+Tái sử dụng endpoint hiện có nếu phù hợp.
+Chỉ thêm endpoint còn thiếu.
+
+Các endpoint logic đề xuất:
+
+Admin imports:
+- POST preview.
+- POST commit.
+- GET batch list.
+- GET batch details.
+- GET row errors.
+- POST review decision.
+
+Public directory:
+- GET companies.
+- GET published company detail.
+- GET Contact Spheres.
+- GET Power Teams.
+- GET published storefront catalog.
+
+Owner:
+- GET own organization profile.
+- PATCH authorized profile fields.
+- PATCH field visibility.
+- POST claim request.
+- POST claim evidence.
+- POST publication request.
+- POST hide/withdraw storefront.
+
+Admin:
+- GET private directory review.
+- POST claim decision.
+- POST publication decision.
+- POST taxonomy mapping decision.
+
+Không giả định đây là endpoint đã tồn tại.
+
+Phải triển khai route thật theo convention Vercel API
+của repo và kiểm tra rewrite hiện hữu.
+
+Mọi mutation phải có:
+
+- Authentication.
+- Authorization.
+- Input validation.
+- Rate limiting.
+- Idempotency khi cần.
+- Transaction.
+- Audit.
+- Kết quả lỗi rõ ràng.
+- Không expose secret.
+- No-cache cho dữ liệu private.
+- Cache invalidation khi hồ sơ đổi quyền công khai.
+
+Public response không được chứa toàn bộ dữ liệu nguồn.
+
+============================================================
+PHẦN 16. ACCEPTANCE TESTS — KIỂM THỬ BẮT BUỘC
+============================================================
+
+A. IMPORT PILOT
+
+[ ] Đọc chính xác 23 cột.
+[ ] Preview nhận đúng 20 dòng.
+[ ] Trong DB kiểm thử sạch, tạo đúng 20 draft unique.
+[ ] Không tạo thêm Auth User cho doanh nghiệp.
+[ ] Import lần 2 không tạo duplicate.
+[ ] 12 mã số thuế thiếu được giữ NULL.
+[ ] 2 email thiếu được giữ NULL.
+[ ] Số điện thoại giữ số 0 đầu.
+[ ] Unicode tiếng Việt không bị lỗi.
+[ ] Website và nguồn URL được lưu đúng.
+[ ] Xung đột tax ID được đưa REVIEW.
+[ ] Xung đột domain/name được đưa REVIEW.
+[ ] Owner-approved fields không bị ghi đè.
+[ ] Batch log vẫn tồn tại sau refresh và cold start.
+
+Nếu database thực tế đã có doanh nghiệp tương ứng:
+    báo đúng số NEW, MATCHED, REVIEW và UNCHANGED.
+
+Không tạo 20 bản ghi mới bằng mọi giá để đạt chỉ tiêu.
+
+B. PRIVACY
+
+[ ] Guest không thấy 20 private draft.
+[ ] User thường không thấy private draft.
+[ ] Owner A không thấy private source metadata của B.
+[ ] Private data không lọt vào public search.
+[ ] Private data không lọt vào sitemap.
+[ ] Private data không xuất hiện trên bản đồ.
+[ ] Public endpoints không trả raw source records.
+[ ] Storage evidence không truy cập công khai.
+[ ] Không có outbound email hoặc DM ngoài ý muốn.
+
+C. CLAIM
+
+[ ] Chưa đăng nhập không tạo claim trái phép.
+[ ] Domain trùng không tự cấp quyền.
+[ ] Claim pending không tự public.
+[ ] Claim chưa duyệt không tạo owner membership.
+[ ] Claim đã duyệt tạo đúng membership.
+[ ] User A không sửa doanh nghiệp B.
+[ ] Membership bị revoke mất quyền.
+[ ] Không tự cấp platform admin.
+[ ] Tranh chấp được chuyển review.
+[ ] Owner có thể rút lại publication consent.
+
+D. STORE FRONT
+
+[ ] Owner chỉnh sửa được gian hàng của mình.
+[ ] Logo chỉ xuất hiện sau quyền sử dụng phù hợp.
+[ ] Sản phẩm chỉ được công khai sau owner approval.
+[ ] Catalog_seed không tự tạo SKU.
+[ ] Không có giá thì hiện "Liên hệ".
+[ ] Quote-only không kích hoạt thanh toán.
+[ ] Hidden storefront biến mất khỏi search.
+[ ] Public catalog không thể truy cập nếu storefront mới
+    chưa đủ điều kiện publication.
+
+E. TAXONOMY & SEARCH
+
+[ ] Doanh nghiệp có nhiều Contact Sphere.
+[ ] Doanh nghiệp có nhiều Power Team.
+[ ] Doanh nghiệp có nhiều ngành.
+[ ] Filter kết hợp nhóm/ngành/vùng hoạt động chính xác.
+[ ] Không trùng doanh nghiệp khi nhiều mapping.
+[ ] "Toàn quốc" được xử lý như service area.
+[ ] Tìm kiếm tiếng Việt có dấu/không dấu hoạt động.
+[ ] Phân trang đúng.
+[ ] Không tạo quan hệ đối tác giả.
+[ ] Số lượng dashboard không làm lộ dữ liệu private.
+
+F. MONETIZATION & SAFETY
+
+[ ] Free dùng được chức năng miễn phí.
+[ ] Pro entitlement được kiểm tra server-side.
+[ ] Không thể tự nâng Pro từ frontend.
+[ ] PayOS live tiếp tục khóa.
+[ ] Không phát sinh thu phí.
+[ ] Không kích hoạt dịch vụ mới trả phí.
+[ ] Không tự gửi thông tin mời chào doanh nghiệp.
+[ ] Reset Demo không ảnh hưởng dữ liệu SOURCE_CHECKED_PRIVATE.
+
+G. TECHNICAL QUALITY
+
+[ ] TypeScript typecheck.
+[ ] Lint.
+[ ] Unit tests.
+[ ] Integration tests.
+[ ] API tests.
+[ ] PostgreSQL/RLS tests.
+[ ] E2E guest/owner/admin.
+[ ] Mobile responsive.
+[ ] Desktop responsive.
+[ ] Kiểm thử cả 5 ngôn ngữ.
+[ ] Production build thành công.
+[ ] Không có secret trong diff.
+[ ] Không có lỗi console nghiêm trọng.
+[ ] Không phá các module BIZBOX hiện có.
+
+Nếu thiếu môi trường kiểm thử kết nối Supabase thật:
+    đánh dấu kết quả là NOT_VERIFIED.
+    không tự tuyên bố PASS.
+
+============================================================
+PHẦN 17. MIGRATION & RELEASE SAFETY
+============================================================
+
+Quy trình triển khai migration:
+
+1. Xác minh schema production bằng truy vấn read-only.
+2. Đối chiếu migration history với repository.
+3. Lập schema diff.
+4. Kiểm tra RLS, grants, triggers và indexes.
+5. Xác định bảng cần tái sử dụng.
+6. Viết migration additive.
+7. Chuẩn bị rollback tương ứng.
+8. Test trên DB kiểm thử hoặc local Supabase phù hợp.
+9. Kiểm tra backward compatibility.
+10. Báo cáo phạm vi thay đổi.
+11. Chờ nghiệm thu trước khi áp dụng lên production.
+
+Không thực hiện:
+
+DROP TABLE
+TRUNCATE
+Reset toàn bộ database
+Xóa dữ liệu doanh nghiệp thật
+Ghi đè hàng loạt metadata owner-approved
+Tự động tạo tài khoản admin
+Tự động nạp dữ liệu private vào public seed
+
+Rollback phải bảo toàn dữ liệu thật và dữ liệu đã phát sinh
+sau migration nếu có.
+
+Nếu rollback có thể làm mất dữ liệu:
+    thực hiện phương án reversible disable hoặc corrective
+    migration thay vì xóa bảng tùy tiện.
+
+Không tự merge branch vào main.
+
+Không tự deploy hoặc promote production khi TIM chưa
+nghiệm thu upgrade này.
+
+============================================================
+PHẦN 18. DELIVERABLES
+============================================================
+
+Bắt buộc hoàn thành các deliverable sau:
+
+D01. BASELINE_AUDIT
+     Repo commit, danh sách module, API, bảng, policy
+     đã kiểm tra và vấn đề còn tồn tại.
+
+D02. SCHEMA_MAPPING
+     Mapping đủ 23 trường nguồn sang schema thực tế.
+
+D03. DATABASE_MIGRATION
+     Migration SQL additive, indexes, RLS, grants.
+     Rollback hoặc corrective migration tương ứng.
+
+D04. BUSINESS_DIRECTORY_ENGINE
+     Repository, service layer, backend search,
+     phân trang và public projection.
+
+D05. TAXONOMY_ENGINE
+     Contact Sphere, Power Team, Industry,
+     Company và Service Area nhiều-nhiều.
+
+D06. IMPORT_ENGINE
+     Google Sheets/CSV/XLSX, preview, dry-run,
+     validation, idempotency, provenance và QC.
+
+D07. OWNER_CLAIM_ENGINE
+     Domain/document verification, review workflow,
+     membership cấp đúng quyền.
+
+D08. STOREFRONT_360
+     Hồ sơ doanh nghiệp, quyền media, catalog,
+     publication, yêu cầu báo giá.
+
+D09. FREEMIUM_ENGINE
+     Free/Pro entitlement, không kích hoạt thanh toán.
+
+D10. ADMIN_WORKSPACE
+     Import, review, claim, publication, taxonomy,
+     audit và dashboard kiểm soát.
+
+D11. TEST_EVIDENCE
+     Kết quả unit/integration/RLS/E2E/build.
+
+D12. SECURITY_REPORT
+     Tenant isolation, public/private field projection,
+     quyền media, secret scanning, payment safety.
+
+D13. RELEASE_NOTES
+     Mô tả module thay đổi, commit baseline,
+     schema/API compatibility và known limitations.
+
+D14. OPERATION_GUIDE
+     Hướng dẫn ngắn gọn từng bước cho TIM và Mr. Dot.
+
+D15. REVIEWABLE_BRANCH / DRAFT PR
+     Toàn bộ thay đổi có thể review trước khi merge.
+     Không bật auto-merge.
+
+Tên tài liệu có thể theo convention hiện hữu trong repo.
+
+============================================================
+PHẦN 19. HƯỚNG DẪN VẬN HÀNH DÀNH CHO TIM / MR. DOT
+============================================================
+
+Sau khi được nghiệm thu, quy trình người dùng phải đơn giản:
+
+1. Đăng nhập BIZBOX Admin.
+2. Vào Quản trị dữ liệu.
+3. Chọn Import doanh nghiệp.
+4. Chọn Master Data Pilot hoặc file Excel/CSV.
+5. Kiểm tra preview 20 doanh nghiệp.
+6. Xử lý dòng REVIEW nếu có.
+7. Xác nhận nhập dữ liệu.
+8. Xem 20 hồ sơ private trong Admin.
+9. Tiếp nhận claim khi doanh nghiệp chủ động yêu cầu.
+10. Xác minh và duyệt hồ sơ.
+11. Owner hoàn thiện gian hàng.
+12. Owner chọn thông tin công khai.
+13. Duyệt xuất bản.
+14. Theo dõi yêu cầu báo giá và hoạt động kinh doanh.
+
+Không bắt TIM nhập từng bảng SQL thủ công nếu AI có thể
+chuẩn bị migration hoàn chỉnh và thực thi trong phạm vi
+quyền được cấp.
+
+Không yêu cầu TIM nhập lại credentials đã cấu hình.
+
+Nếu thiếu quyền, chỉ báo đúng thao tác chủ tài khoản
+bắt buộc phải thực hiện.
+
+============================================================
+PHẦN 20. DEFINITION OF DONE
+============================================================
+
+Chỉ được báo hoàn thành khi:
+
+- Đã triển khai chức năng thực tế.
+- Có migration an toàn.
+- Có bằng chứng dữ liệu lưu bền vững.
+- Không chỉ thay đổi UI.
+- Không chỉ thêm button hoặc placeholder.
+- Không chỉ sử dụng React state/localStorage cho dữ liệu thật.
+- Import có preview và idempotency.
+- Claim có backend và kiểm soát quyền.
+- Private drafts không thể bị công khai trái phép.
+- Storefront chỉ xuất bản sau xác minh và consent.
+- Taxonomy nhiều-nhiều hoạt động thực tế.
+- Không phát sinh doanh nghiệp, sản phẩm, đối tác hoặc
+  giá trị thương mại bịa đặt.
+- Không bật PayOS thật hoặc thu phí.
+- Không reset dữ liệu hiện hữu.
+- Đã kiểm thử và lập báo cáo trung thực.
+- Có branch/PR sẵn sàng để TIM nghiệm thu.
+
+Báo cáo cuối cùng theo bảng:
+
+Module | Code status | Database status | Test result |
+Verified evidence | Pending action | Blocker
+
+Phân loại kết quả:
+
+PASS
+FAIL
+NOT_VERIFIED
+BLOCKED
+NOT_APPLICABLE
+
+Không dùng PASS nếu chưa có bằng chứng.
+
+MỤC TIÊU CHỐT:
+
+BIZBOX V22.0 phải trở thành nền tảng danh bạ doanh nghiệp,
+gian hàng số, kết nối ngành nghề và giao thương B2B có
+khả năng mở rộng toàn quốc.
+
+Một nền tảng.
+Một định danh doanh nghiệp.
+Nhiều ngành nghề.
+Nhiều Contact Sphere.
+Nhiều Power Team.
+Một gian hàng chính thức.
+Một hệ thống quản trị và xác thực thống nhất.
+
+Bắt đầu thực hiện ngay trên repository BIZBOX hiện tại.
+Hoàn thành đồng bộ toàn bộ các module trong một release.
+Không chia thành nhiều prompt phát triển tiếp theo.

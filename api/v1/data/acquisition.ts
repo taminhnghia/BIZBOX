@@ -36,9 +36,12 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      version: '19.1.0-demo',
+      version: '22.0.0-pilot',
       mode,
-      note: 'Honest target vs actual inventory across MD01–MD40. Real-world coverage is never fabricated; ROAR Coffee Roastery remains PENDING_VERIFICATION.',
+      isDemoSnapshot: true,
+      privateDraftsExcluded: true,
+      sourceCheckedPrivateExposed: false,
+      note: 'Honest target vs actual inventory across MD01-MD40. SOURCE_CHECKED_PRIVATE pilot imports remain strictly admin-only.',
       snapshot,
       queueCount: INITIAL_ACQUISITION_QUEUE.length,
       queueValidations,

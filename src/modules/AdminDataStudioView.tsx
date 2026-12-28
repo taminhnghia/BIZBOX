@@ -5,6 +5,7 @@ import { MASTER_DATA_DOMAINS } from '../data/businessUniverseTaxonomies';
 import { MEDIA_PROVENANCE_REGISTRY } from '../data/businessUniverseEntities';
 import type { ImportBatchRecord, MasterDomainId } from '../data/businessUniverseTypes';
 import { parseCsv, rowsToObjects } from '../lib/importExport';
+import { V22PilotImportPanel } from '../components/V22PilotImportPanel';
 import {
   computeUniverseInventory,
   generateMasterDataTemplateCsv,
@@ -139,6 +140,7 @@ export function AdminDataStudioView({ initialTab = 'overview' }: { initialTab?: 
 
       {initialTab === 'import' && (
         <div className="space-y-5 text-xs">
+          <V22PilotImportPanel />
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">

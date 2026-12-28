@@ -1,19 +1,26 @@
 /**
- * BIZBOX 360 V11.0 — Hardened Zero-Dependency Import / Export Engine (Phases 141–155)
+ * BIZBOX 360 V22.0 — Hardened Import / Export Engine (CSV, TSV, JSON & Real OOXML .xlsx)
  *
  * Security upgrade:
- * - Removes vulnerable SheetJS `xlsx@0.18.5` completely.
- * - Uses strict RFC 4180 CSV/TSV + JSON parsing with:
- *   - 5 MB byte cap, 500-row UI batch cap (supports chunked multi-batch staging for 3,000+ SKUs)
+ * - Keeps vulnerable SheetJS `xlsx@0.18.5` completely removed.
+ * - Adds real ECMA-376 `.xlsx` reading & writing via `xlsxCodec.ts` (`fflate`):
+ *   - Multi-sheet support (`01_Doanh nghiệp`, `02_Quy trình QC`)
+ *   - Zip-bomb guards, macro ignoring, DOCTYPE blocking
+ *   - Preserves phone numbers & tax IDs strictly as text (leading `0` retained)
+ * - Keeps strict RFC 4180 CSV/TSV + JSON parsing with:
+ *   - 5 MB byte cap, 500-row UI batch cap
  *   - Prototype-pollution key stripping (__proto__, constructor, prototype)
- *   - Formula-injection neutralization on all exported CSV cells (=, +, -, @, \t, \r)
- *   - Safe UTF-8 BOM output so Microsoft Excel opens Vietnamese Unicode CSV natively.
+ *   - Formula-injection neutralization on all exported CSV/XLSX cells (=, +, -, @, \t, \r)
  */
 
+import { buildXlsxBytes, parseXlsxBytes, type ParsedXlsxWorkbook, type XlsxSheetInput } from './xlsxCodec.js';
+
 export const SPREADSHEET_ENGINE_INFO = {
-  engine: 'bizbox-hardened-csv-v11',
+  engine: 'bizbox-hardened-ooxml-csv-v22',
   xlsxDependencyRemoved: true,
   replacedPackage: 'xlsx@0.18.5',
+  realXlsxSupported: true,
+  xlsxLibrary: 'fflate-ooxml-codec',
   maxUploadBytes: 5 * 1024 * 1024,
   maxBatchRows: 500,
   formulaNeutralization: true,
@@ -133,11 +140,36 @@ export function parseJsonRecords(rawText: string, maxRows: number = MAX_IMPORT_R
   return { headers: Array.from(headerSet), records };
 }
 
+export async function parseSpreadsheetWorkbook(file: File): Promise<ParsedXlsxWorkbook> {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Dung lượng tệp vượt quá giới hạn an toàn 5 MB.');
+  }
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.xlsx')) {
+    const buffer = await file.arrayBuffer();
+    return parseXlsxBytes(new Uint8Array(buffer));
+  }
+  const single = await parseSpreadsheetFile(file);
+  return {
+    sheets: [{ name: file.name, rows: [single.headers, ...single.records.map((r) => single.headers.map((h) => r[h] || ''))], headers: single.headers, records: single.records }],
+    sheetNames: [file.name],
+    macroIgnored: false,
+    engine: 'bizbox-ooxml-fflate-v22',
+  };
+}
+
 export async function parseSpreadsheetFile(file: File): Promise<{ headers: string[]; records: Record<string, string>[] }> {
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new Error('Dung lượng tệp vượt quá giới hạn an toàn 5 MB.');
   }
   const lower = file.name.toLowerCase();
+  if (lower.endsWith('.xlsx')) {
+    const buffer = await file.arrayBuffer();
+    const wb = parseXlsxBytes(new Uint8Array(buffer));
+    const preferred =
+      wb.sheets.find((s) => /01_doanh|doanh nghiệp|companies/i.test(s.name)) || wb.sheets[0];
+    return { headers: preferred.headers, records: preferred.records.slice(0, MAX_IMPORT_ROWS) };
+  }
   if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
     const text = await file.text();
     return rowsToObjects(parseCsv(text, ','));
@@ -150,12 +182,12 @@ export async function parseSpreadsheetFile(file: File): Promise<{ headers: strin
     const text = await file.text();
     return parseJsonRecords(text);
   }
-  if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+  if (lower.endsWith('.xls')) {
     throw new Error(
-      'Vì lý do bảo mật (V11.0 đã gỡ bỏ thư viện xlsx@0.18.5 cũ), vui lòng xuất bảng tính Excel sang định dạng CSV UTF-8 (.csv), TSV (.tsv) hoặc JSON (.json) trước khi tải lên.'
+      'Định dạng nhị phân cũ (.xls BIFF8) không được hỗ trợ vì lý do bảo mật. Vui lòng lưu lại dưới dạng .xlsx (ECMA-376) hoặc .csv (UTF-8).'
     );
   }
-  throw new Error('Chỉ hỗ trợ định dạng an toàn: .csv (UTF-8), .tsv hoặc .json.');
+  throw new Error('Chỉ hỗ trợ định dạng an toàn: .xlsx, .csv (UTF-8), .tsv hoặc .json.');
 }
 
 export interface CatalogImportRow {
@@ -288,13 +320,28 @@ export function downloadCsvFile(filename: string, headers: string[], rows: (stri
 }
 
 /**
- * Legacy helper name preserved for caller compatibility.
- * Emits a formula-safe UTF-8 BOM CSV file (opens natively in Microsoft Excel with Vietnamese Unicode)
- * instead of using the removed `xlsx@0.18.5` package.
+ * Real ECMA-376 `.xlsx` binary workbook download (multi-sheet supported).
+ * Preserves phone numbers & tax IDs strictly as inline strings (leading `0` retained)
+ * and neutralizes formula prefixes (`=`, `+`, `-`, `@`).
  */
-export function downloadXlsxFile(filename: string, _sheetName: string, headers: string[], rows: (string | number)[][]) {
-  const csvName = filename.replace(/\.xlsx?$/i, '') + '.csv';
-  downloadCsvFile(csvName, headers, rows);
+export function downloadXlsxWorkbook(filename: string, sheets: XlsxSheetInput[]) {
+  const safeName = (filename.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.csv$/i, '').replace(/\.xlsx?$/i, '')) + '.xlsx';
+  const bytes = buildXlsxBytes(sheets, { neutralizeFormulas: true });
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const blob = new Blob([copy], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function downloadXlsxFile(filename: string, sheetName: string, headers: string[], rows: (string | number)[][]) {
+  downloadXlsxWorkbook(filename, [{ name: sheetName || 'Sheet1', headers, rows }]);
 }
 
 export function exportCatalogTemplateCsv() {
@@ -309,12 +356,21 @@ export function exportCatalogTemplateCsv() {
 }
 
 export function exportCatalogTemplateXlsx() {
-  exportCatalogTemplateCsv();
+  downloadXlsxFile(
+    'bizbox-catalog-template.xlsx',
+    'Catalog',
+    ['sku', 'name', 'category', 'channel', 'unitPriceVnd', 'moq', 'stockQty', 'unit', 'spec'],
+    [
+      ['EV-DESK-2027', 'Bàn nâng hạ thông minh, khung thép đôi', 'Office Furniture', 'mall', 6500000, 1, 45, 'Bộ', 'Chiều dài 140cm, động cơ kép "Dual Motor"'],
+      ['AP-CHAIR-M2', 'Ghế họp chân quỳ lưới thoáng khí', 'Office Furniture', 'factory', 1450000, 10, 200, 'Cái', 'Khung thép mạ crôm, bảo hành 24 tháng'],
+    ]
+  );
 }
 
 export function exportProcurementTemplateXlsx() {
-  downloadCsvFile(
-    'bizbox-procurement-list-template.csv',
+  downloadXlsxFile(
+    'bizbox-procurement-list-template.xlsx',
+    'Procurement',
     ['productName', 'spec', 'qty', 'unit', 'budgetVnd', 'preferredBrand', 'deliveryLocation', 'requiredDate'],
     [
       ['Ghế công thái học ErgoViet E9', 'Lưới thoáng, tay 3D', 10, 'Cái', 48000000, 'ErgoViet', 'Quận 1, TP.HCM', '2027-01-20'],

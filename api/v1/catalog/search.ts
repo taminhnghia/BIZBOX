@@ -33,13 +33,17 @@ export default function handler(req: IncomingMessage & { url?: string }, res: Se
     pageSize: Number.isFinite(pageSize) ? pageSize : 24,
   });
 
+  const mode = (process.env.APP_MODE || process.env.VITE_APP_MODE || 'DEMO_MODE').trim();
   res.statusCode = 200;
   res.end(
     JSON.stringify({
-      mode: 'DEMO_MODE',
+      mode,
+      dataSource: 'seed_demo_catalog',
+      isDemoSample: true,
+      privateDraftsExcluded: true,
       indexedProducts: cachedIndex.totalProducts,
       indexedServices: cachedIndex.totalServices,
-      capacityNote: 'Indexed architecture validated for 3,000+ SKUs and 500+ services.',
+      capacityNote: 'Indexed architecture validated for 3,000+ SKUs and 500+ services. Private SOURCE_CHECKED_PRIVATE records are excluded from this endpoint.',
       ...result,
     })
   );

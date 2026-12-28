@@ -20,6 +20,9 @@ import {
   sharedIdempotencyStore,
 } from './api/_shared/security.ts';
 import { runExplainableMatching } from './src/lib/matchingEngine.ts';
+import v22DirectoryHandler from './api/v1/directory/index.ts';
+import v22DirectoryImportHandler from './api/v1/admin/directory-import.ts';
+import v22DirectoryClaimsHandler from './api/v1/directory/claims.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
@@ -518,9 +521,12 @@ app.get('/api/v1/catalog/search', (req: Request, res: Response) => {
 
   res.json({
     mode: getAppMode(),
+    dataSource: 'seed_demo_catalog',
+    isDemoSample: true,
+    privateDraftsExcluded: true,
     indexedProducts: catalogIndex.totalProducts,
     indexedServices: catalogIndex.totalServices,
-    capacityNote: 'Indexed architecture validated for 3,000+ SKUs and 500+ services.',
+    capacityNote: 'Indexed architecture validated for 3,000+ SKUs and 500+ services. Private SOURCE_CHECKED_PRIVATE records are excluded.',
     ...result,
   });
 });
@@ -798,13 +804,28 @@ app.get('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {
         'v14_roles (master data)',
         'v14_categories (master data)',
         'v14_orders & v14_payments (all real rows)',
+        'All records with data_classification = SOURCE_CHECKED_PRIVATE (Mr. Dot pilot import)',
+        'All records with data_classification = OWNER_APPROVED_REAL',
+        'v22_import_batches, v22_import_rows, v22_org_source_provenance, v22_proposed_business_contacts, v22_business_claim_requests',
         'All records with is_demo = false',
       ],
     },
+    sourceCheckedPrivateProtected: true,
     sqlRpcPreview: 'public.bizbox_preview_demo_reset()',
     sqlRpcExecute: 'public.bizbox_execute_demo_reset(p_confirmation_code, p_backup_manifest)',
     requiresDatabaseRpc: mode !== 'DEMO_MODE',
   });
+});
+
+// BIZBOX V22.0 Directory, Taxonomy, Import & Claim API routes
+app.all('/api/v1/directory', (req: Request, res: Response) => {
+  void v22DirectoryHandler(req, res);
+});
+app.all('/api/v1/admin/directory-import', (req: Request, res: Response) => {
+  void v22DirectoryImportHandler(req, res);
+});
+app.all('/api/v1/directory/claims', (req: Request, res: Response) => {
+  void v22DirectoryClaimsHandler(req, res);
 });
 
 app.post('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {

@@ -2225,9 +2225,9 @@ test('V13.1 TRANSLATIONS and NAV_SHELL_COPY have zero DEMO_MODE/RFQ mixed-langua
 });
 
 async function runAsyncTests() {
-  await testAsync('V11.0 parseSpreadsheetFile rejects .xlsx uploads with migration guidance', async () => {
+  await testAsync('V22.0 parseSpreadsheetFile rejects invalid/corrupt .xlsx uploads (without xlsx@0.18.5)', async () => {
     const fakeFile = new File(['dummy'], 'legacy.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    await assert.rejects(() => parseSpreadsheetFile(fakeFile), /xlsx@0\.18\.5/);
+    await assert.rejects(() => parseSpreadsheetFile(fakeFile), /Invalid XLSX archive signature/);
   });
 
   await testAsync('V11.0 InMemoryIdempotencyStore isolates keys per orgId', async () => {

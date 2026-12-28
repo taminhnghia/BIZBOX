@@ -13,6 +13,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { QrCodeSvg } from '../components/QrCodeSvg';
 import {
   V15_BUSINESSES_EXPANSION,
@@ -273,6 +274,8 @@ const COPY: Record<
 
 export function Business360ProfileView({ slug }: Props) {
   const { locale, navigate, toast } = useApp();
+  const { session } = useAuth();
+  const accessToken = session?.accessToken ?? null;
   const c = COPY[locale] ?? COPY.vi;
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(24);
@@ -281,6 +284,8 @@ export function Business360ProfileView({ slug }: Props) {
   const [claimTaxId, setClaimTaxId] = useState('');
   const [claimMethod, setClaimMethod] = useState<'domain' | 'docs'>('domain');
   const [claimConfirmed, setClaimConfirmed] = useState(false);
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
   const [claimedSlugs, setClaimedSlugs] = useState<string[]>([]);
 
   const selected: V15DemoBusiness | undefined = useMemo(() => {
@@ -381,15 +386,52 @@ export function Business360ProfileView({ slug }: Props) {
             <p className="text-xs text-[#475467]">{c.claimDesc}</p>
             <form
               className="grid sm:grid-cols-2 gap-3 text-xs"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                if (!claimEmail.trim() || !claimTaxId.trim() || !claimConfirmed) return;
-                setClaimedSlugs((prev) => (prev.includes(selected.slug) ? prev : [...prev, selected.slug]));
-                setClaimOpen(false);
-                setClaimConfirmed(false);
-                toast(c.claimSubmitted, 'success');
+                if (!claimEmail.trim() || !claimConfirmed) return;
+                setClaimBusy(true);
+                setClaimError(null);
+                try {
+                  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+                  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+                  const resp = await fetch('/api/v1/directory/claims', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                      action: 'submit',
+                      requestedCompanyName: selected.name,
+                      requestedTaxId: claimTaxId.trim() || null,
+                      workEmail: claimEmail.trim(),
+                      claimMethod: claimMethod === 'docs' ? 'verification_doc' : 'domain_email',
+                      idempotencyKey: `claim-${selected.slug}-${claimEmail.trim().toLowerCase()}`,
+                    }),
+                  });
+                  const data = await resp.json();
+                  if (!resp.ok) {
+                    setClaimError(data.error || 'Không thể gửi yêu cầu xác minh.');
+                    return;
+                  }
+                  setClaimedSlugs((prev) => (prev.includes(selected.slug) ? prev : [...prev, selected.slug]));
+                  setClaimOpen(false);
+                  setClaimConfirmed(false);
+                  toast(
+                    Array.isArray(data.warnings) && data.warnings.length > 0
+                      ? `${c.claimSubmitted} (${data.warnings[0]})`
+                      : c.claimSubmitted,
+                    'success'
+                  );
+                } catch {
+                  setClaimError('Lỗi kết nối khi gửi yêu cầu xác minh.');
+                } finally {
+                  setClaimBusy(false);
+                }
               }}
             >
+              {claimError && (
+                <p className="sm:col-span-2 p-2.5 bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] rounded">
+                  {claimError}
+                </p>
+              )}
               <label className="space-y-1">
                 <span className="font-medium text-[#344054]">{c.claimEmailLabel}</span>
                 <input
@@ -404,9 +446,9 @@ export function Business360ProfileView({ slug }: Props) {
                 <span className="font-medium text-[#344054]">{c.claimTaxLabel}</span>
                 <input
                   type="text"
-                  required
                   value={claimTaxId}
                   onChange={(e) => setClaimTaxId(e.target.value)}
+                  placeholder="Tùy chọn nếu xác minh bằng giấy tờ khác"
                   className="w-full h-9 px-3 border border-[#D0D5DD] rounded-md font-mono"
                 />
               </label>
@@ -433,10 +475,10 @@ export function Business360ProfileView({ slug }: Props) {
               <div className="sm:col-span-2">
                 <button
                   type="submit"
-                  disabled={!claimConfirmed || !claimEmail.trim() || !claimTaxId.trim()}
+                  disabled={!claimConfirmed || !claimEmail.trim() || claimBusy}
                   className="px-4 py-2 text-xs font-semibold bg-[#155EEF] text-white rounded-md hover:bg-[#1047B8] disabled:opacity-50 cursor-pointer"
                 >
-                  {c.claimSubmitBtn}
+                  {claimBusy ? '...' : c.claimSubmitBtn}
                 </button>
               </div>
             </form>
