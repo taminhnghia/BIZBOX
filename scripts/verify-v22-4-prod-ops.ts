@@ -379,7 +379,10 @@ async function main() {
       const sqlNoComments = sql.replace(/--.*$/gm, '');
       assert.ok(sqlNoComments.includes('v22_4_admin_overview_stats'), 'Must define v22_4_admin_overview_stats RPC');
       assert.ok(sqlNoComments.includes('REVOKE ALL'), 'Must revoke broad privileges');
-      assert.ok(sqlNoComments.includes('bizbox_is_platform_admin_aal2'), 'Must guard RPC with AAL2 admin check');
+      assert.match(sqlNoComments, /SECURITY\s+INVOKER/i, 'RPC must use caller privileges');
+      assert.doesNotMatch(sqlNoComments, /SECURITY\s+DEFINER|\bcurrent_user\b/i, 'No definer or owner bypass');
+      assert.match(sqlNoComments, /REVOKE ALL ON FUNCTION public\.v22_4_admin_overview_stats\(\) FROM PUBLIC, anon, authenticated;/i);
+      assert.match(sqlNoComments, /GRANT EXECUTE ON FUNCTION public\.v22_4_admin_overview_stats\(\) TO service_role;/i);
       assert.ok(!/\bGRANT\s+ALL\b/i.test(sqlNoComments), 'Must never use GRANT ALL');
       assert.ok(!/DISABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(sqlNoComments), 'Must never disable RLS');
     });
