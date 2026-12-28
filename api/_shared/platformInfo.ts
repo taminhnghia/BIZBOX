@@ -228,7 +228,7 @@ export async function getReadinessPayloadAsync(options: ProbePayloadOptions = {}
       },
       missingRequired: envCheck.missingRequired,
       warnings: envCheck.warnings,
-      blockers,
+      blockers: [...new Set(blockers)],
       durability:
         envCheck.mode !== 'DEMO_MODE' && dbProbe.databaseConnected && dbProbe.schemaReady
           ? 'postgres_durable'
