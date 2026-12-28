@@ -8,7 +8,7 @@ import adminOverviewHandler from '../api/v1/admin/overview.ts';
 import adminMasterDataHandler from '../api/v1/admin/master-data.ts';
 import adminAuditHandler from '../api/v1/admin/audit.ts';
 import directoryHandler from '../api/v1/directory/index.ts';
-import { getVersionPayload } from '../api/_shared/platformInfo.ts';
+import { getReadinessPayloadAsync, getVersionPayload } from '../api/_shared/platformInfo.ts';
 import {
   LocalDemoRepositoryAdapter,
   SupabasePostgresAdapter,
@@ -392,6 +392,13 @@ async function main() {
       const legacy = fs.readFileSync(path.resolve('src/modules/AdminView.tsx'), 'utf8');
       assert.match(app, /case 'admin':[\s\S]*?isDemoMode\(\) \? <AdminView \/> : <AdminCenter30View \/>/);
       assert.match(legacy, /if \(!y2031\) \{[\s\S]*?return \([\s\S]*?const takeRate2031 = y2031\.gmv/);
+    });
+
+    await test('Readiness includes each blocker once when database is not configured', async () => {
+      const { payload } = await getReadinessPayloadAsync({ env: { APP_MODE: 'DEMO_MODE' }, bypassCache: true });
+      assert.equal(payload.blockers.filter((code) => code === 'DATABASE_NOT_CONFIGURED').length, 1);
+      assert.equal(new Set(payload.blockers).size, payload.blockers.length);
+      assert.equal(payload.readyForProduction, false);
     });
 
     // 11. Version parity & zero stale V10.1/V11.0/V22.3.1 labels in core UI views
