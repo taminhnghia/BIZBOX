@@ -19,6 +19,7 @@ import {
 } from './api/_shared/platformInfo.ts';
 import {
   authorizeAction,
+  authorizeAdminWithMfa,
   checkRateLimit,
   getAppMode,
   getClientIp,
@@ -31,6 +32,7 @@ import { runExplainableMatching } from './src/lib/matchingEngine.ts';
 import v22DirectoryHandler from './api/v1/directory/index.ts';
 import v22DirectoryImportHandler from './api/v1/admin/directory-import.ts';
 import v22DirectoryClaimsHandler from './api/v1/directory/claims.ts';
+import authMeHandler from './api/v1/auth/me.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
@@ -255,10 +257,14 @@ app.get('/api/v1/auth/config', (_req: Request, res: Response) => {
   const supabase = getSupabasePublicConfig();
   const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY || '').trim() || null;
   res.json({
+    version: APP_VERSION_CORE,
+    releaseLabel: APP_RELEASE_LABEL,
     mode,
     supabaseConfigured: supabase.configured,
     supabaseUrl: supabase.url,
     googleOAuthEnabled: supabase.googleOAuthEnabled,
+    googleOAuthConfigStatus: supabase.googleOAuthConfigStatus,
+    mfaRequiredForAdmin: true,
     turnstileEnabled: Boolean(turnstileSiteKey && (process.env.TURNSTILE_SECRET_KEY || '').trim()),
     turnstileSiteKey,
     demoRoleSwitchAllowed:
@@ -266,6 +272,10 @@ app.get('/api/v1/auth/config', (_req: Request, res: Response) => {
     allowDemoFallback: mode === 'DEMO_MODE',
     livePaymentsEnabled: false,
   });
+});
+
+app.get('/api/v1/auth/me', (req: Request, res: Response) => {
+  void authMeHandler(req, res);
 });
 
 app.get('/api/v1/storage/upload-policy', (_req: Request, res: Response) => {
@@ -749,9 +759,11 @@ app.get('/api/v1/admin/audit', async (req: Request, res: Response) => {
   const mode = getAppMode();
   const session = await resolveRequestSessionAsync(req);
   if (mode !== 'DEMO_MODE') {
-    const authz = authorizeAction(session, 'audit:read');
+    const authz = authorizeAdminWithMfa(session, 'audit:read', {
+      requireAal2: session?.role === 'platform_admin' || session?.isPlatformAdmin === true,
+    });
     if (!authz.allowed) {
-      res.status(authz.status).json({ error: authz.reason });
+      res.status(authz.status).json({ error: authz.reason, code: authz.code });
       return;
     }
   }
@@ -769,15 +781,23 @@ app.get('/api/v1/admin/audit', async (req: Request, res: Response) => {
 const RESET_DEMO_CODE = 'RESET_DEMO_ONCE_TIM_LAUNCH';
 app.get('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {
   const mode = getAppMode();
+  res.setHeader('Cache-Control', 'no-store');
+  if (mode === 'PRODUCTION_MODE') {
+    res.status(403).json({
+      ok: false,
+      code: 'DEMO_DISABLED_IN_PRODUCTION',
+      error: 'DEMO reset endpoints are disabled in PRODUCTION_MODE.',
+    });
+    return;
+  }
   const session = await resolveRequestSessionAsync(req);
   if (mode !== 'DEMO_MODE') {
-    const authz = authorizeAction(session, 'admin:manage');
+    const authz = authorizeAdminWithMfa(session, 'admin:manage', { requireAal2: true });
     if (!authz.allowed) {
-      res.status(authz.status).json({ error: authz.reason });
+      res.status(authz.status).json({ error: authz.reason, code: authz.code });
       return;
     }
   }
-  res.setHeader('Cache-Control', 'no-store');
   res.json({
     mode,
     seedSource: 'bizbox_v21_1_pilot_seed',
@@ -827,11 +847,19 @@ app.all('/api/v1/directory/claims', (req: Request, res: Response) => {
 
 app.post('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {
   const mode = getAppMode();
+  if (mode === 'PRODUCTION_MODE') {
+    res.status(403).json({
+      ok: false,
+      code: 'DEMO_DISABLED_IN_PRODUCTION',
+      error: 'DEMO reset mutations are hard-blocked in PRODUCTION_MODE.',
+    });
+    return;
+  }
   const session = await resolveRequestSessionAsync(req);
   if (mode !== 'DEMO_MODE') {
-    const authz = authorizeAction(session, 'admin:manage');
+    const authz = authorizeAdminWithMfa(session, 'admin:manage', { requireAal2: true });
     if (!authz.allowed) {
-      res.status(authz.status).json({ error: authz.reason });
+      res.status(authz.status).json({ error: authz.reason, code: authz.code });
       return;
     }
   }

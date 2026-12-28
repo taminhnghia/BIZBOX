@@ -222,7 +222,7 @@ export function ReadinessConsoleView() {
                 {schemaReady ? 'Đầy đủ cấu trúc' : 'Chưa đủ / Chưa xác minh'}
               </p>
               <p className="text-[11px] font-mono text-[#475467] truncate">
-                {readiness.durability} · {readiness.migrationsCount ?? 11} bản di trú
+                {readiness.durability} · {readiness.migrationsCount ?? 12} bản di trú
               </p>
             </div>
 

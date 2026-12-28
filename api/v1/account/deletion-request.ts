@@ -5,7 +5,7 @@ import {
   checkRateLimit,
   getClientIp,
   recordServerAudit,
-  resolveRequestSession,
+  resolveRequestSessionAsync,
 } from '../../_shared/security.js';
 
 async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<Record<string, unknown>> {
@@ -31,8 +31,8 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     res.end(JSON.stringify({ error: 'Rate limit exceeded.' }));
     return;
   }
-  const session = resolveRequestSession(req);
-  if (!session) {
+  const session = await resolveRequestSessionAsync(req);
+  if (!session || (session.mode !== 'DEMO_MODE' && session.authenticated === false)) {
     res.statusCode = 401;
     res.end(JSON.stringify({ error: 'Authentication required.' }));
     return;

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Download, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { isDemoMode } from '../lib/runtimeMode';
 import {
   ADMIN_MODULE_GROUPS_30,
   PILLAR_STATUS_LABELS,
@@ -32,35 +33,35 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Trung tâm quản trị · BIZBOX 360 V22.2',
+    eyebrow: 'Trung tâm quản trị · BIZBOX 360 V22.3',
     title: '30 nhóm chức năng quản trị toàn hệ sinh thái',
     subtitle: 'Áp dụng phân quyền theo vai trò và phạm vi tổ chức. Mọi kiểm tra quyền quan trọng đều thực thi tại máy chủ, không chỉ ẩn nút trên giao diện.',
     roleLabel: 'Vai trò tối thiểu',
     openBtn: 'Mở mô-đun',
   },
   en: {
-    eyebrow: 'Administration Center · BIZBOX 360 V22.2',
+    eyebrow: 'Administration Center · BIZBOX 360 V22.3',
     title: '30 Ecosystem Administration Modules',
     subtitle: 'Enforces role-based and tenant-scoped governance with server-side authorization checks beyond UI visibility.',
     roleLabel: 'Minimum role',
     openBtn: 'Open module',
   },
   zh: {
-    eyebrow: '管理中心 · BIZBOX 360 V22.2',
+    eyebrow: '管理中心 · BIZBOX 360 V22.3',
     title: '30项生态系统管理功能组',
     subtitle: '执行基于角色与租户范围的权限控制，关键操作均在服务端完成校验。',
     roleLabel: '最低权限',
     openBtn: '进入模块',
   },
   ja: {
-    eyebrow: '管理センター · BIZBOX 360 V22.2',
+    eyebrow: '管理センター · BIZBOX 360 V22.3',
     title: '30の管理機能グループ',
     subtitle: 'ロールおよび組織単位の権限制御をUIだけでなくサーバー側で厳格に検証します。',
     roleLabel: '必要ロール',
     openBtn: '開く',
   },
   ko: {
-    eyebrow: '관리 센터 · BIZBOX 360 V22.2',
+    eyebrow: '관리 센터 · BIZBOX 360 V22.3',
     title: '30개 통합 관리 기능 그룹',
     subtitle: '역할 및 조직 범위 기반 권한 제어를 화면 숨김이 아닌 서버 측에서 검증합니다.',
     roleLabel: '최소 역할',
@@ -212,71 +213,107 @@ export function AdminCenter30View() {
         <p className="text-sm text-[#475467] max-w-3xl">{c.subtitle}</p>
       </section>
 
-      <section className="bg-[#FFF4E5]/60 border border-[#FEDF89] rounded-lg p-5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1 max-w-2xl">
+      {!isDemoMode() && auth.isPlatformAdmin && !auth.mfaVerifiedAal2 && (
+        <section className="bg-[#FFF4E5]/70 border border-[#FEDF89] rounded-lg p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
             <h2 className="text-sm font-bold text-[#7A2E0E] flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4 shrink-0" />
-              {rt.title}
+              {locale === 'vi'
+                ? 'Cần xác thực hai lớp (MFA) để thực hiện thao tác quản trị'
+                : locale === 'zh'
+                ? '执行管理操作前需要完成双重验证 (MFA)'
+                : locale === 'ja'
+                ? '管理操作の実行には二要素認証 (MFA) が必要です'
+                : locale === 'ko'
+                ? '관리 작업을 수행하려면 2단계 인증 (MFA)이 필요합니다'
+                : 'Two-factor authentication (MFA) is required for privileged admin actions'}
             </h2>
-            <p className="text-xs text-[#7A2E0E]/90">{rt.desc}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={resetBusy}
-              onClick={() => void handlePreviewReset()}
-              className="h-9 px-3 bg-white border border-[#FDB022] rounded-md text-xs font-semibold text-[#7A2E0E] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              {rt.previewBtn}
-            </button>
-            {previewData && (
+          <button
+            type="button"
+            onClick={() => navigate('/account')}
+            className="h-9 px-4 bg-[#B54708] text-white rounded-md text-xs font-semibold cursor-pointer"
+          >
+            {locale === 'vi'
+              ? 'Xác thực tại Tài khoản'
+              : locale === 'zh'
+              ? '前往账户验证'
+              : locale === 'ja'
+              ? 'アカウントで認証'
+              : locale === 'ko'
+              ? '계정에서 인증'
+              : 'Verify in Account Center'}
+          </button>
+        </section>
+      )}
+
+      {isDemoMode() && (
+        <section className="bg-[#FFF4E5]/60 border border-[#FEDF89] rounded-lg p-5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 max-w-2xl">
+              <h2 className="text-sm font-bold text-[#7A2E0E] flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                {rt.title}
+              </h2>
+              <p className="text-xs text-[#7A2E0E]/90">{rt.desc}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={handleDownloadBackup}
-                className="h-9 px-3 bg-white border border-[#155EEF] rounded-md text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5 cursor-pointer"
+                disabled={resetBusy}
+                onClick={() => void handlePreviewReset()}
+                className="h-9 px-3 bg-white border border-[#FDB022] rounded-md text-xs font-semibold text-[#7A2E0E] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
-                <Download className="w-3.5 h-3.5" />
-                {rt.backupBtn}
+                <Eye className="w-3.5 h-3.5" />
+                {rt.previewBtn}
               </button>
-            )}
-          </div>
-        </div>
-        {previewData && (
-          <div className="bg-white border border-[#E4E7EC] rounded-md p-3 space-y-3 text-xs">
-            <pre className="text-[11px] text-[#344054] overflow-x-auto max-h-40 whitespace-pre-wrap">
-              {JSON.stringify(previewData.scope ?? previewData, null, 2)}
-            </pre>
-            <label className="flex items-start gap-2 cursor-pointer text-[#344054]">
-              <input
-                type="checkbox"
-                checked={backupAck}
-                onChange={(e) => setBackupAck(e.target.checked)}
-                className="mt-0.5"
-              />
-              <span>{rt.ackLabel}</span>
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                value={confirmCode}
-                onChange={(e) => setConfirmCode(e.target.value)}
-                placeholder={rt.codePlaceholder}
-                className="flex-1 h-9 px-3 border border-[#D0D5DD] rounded-md font-mono text-xs"
-              />
-              <button
-                type="button"
-                disabled={resetBusy || !backupAck || !backupDownloaded || confirmCode.trim() !== 'RESET_DEMO_ONCE_TIM_LAUNCH'}
-                onClick={() => void handleExecuteReset()}
-                className="h-9 px-4 bg-[#B42318] text-white font-semibold rounded-md text-xs cursor-pointer disabled:opacity-50"
-              >
-                {rt.execBtn}
-              </button>
+              {previewData && (
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className="h-9 px-3 bg-white border border-[#155EEF] rounded-md text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {rt.backupBtn}
+                </button>
+              )}
             </div>
           </div>
-        )}
-      </section>
+          {previewData && (
+            <div className="bg-white border border-[#E4E7EC] rounded-md p-3 space-y-3 text-xs">
+              <pre className="text-[11px] text-[#344054] overflow-x-auto max-h-40 whitespace-pre-wrap">
+                {JSON.stringify(previewData.scope ?? previewData, null, 2)}
+              </pre>
+              <label className="flex items-start gap-2 cursor-pointer text-[#344054]">
+                <input
+                  type="checkbox"
+                  checked={backupAck}
+                  onChange={(e) => setBackupAck(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>{rt.ackLabel}</span>
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={confirmCode}
+                  onChange={(e) => setConfirmCode(e.target.value)}
+                  placeholder={rt.codePlaceholder}
+                  className="flex-1 h-9 px-3 border border-[#D0D5DD] rounded-md font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={resetBusy || !backupAck || !backupDownloaded || confirmCode.trim() !== 'RESET_DEMO_ONCE_TIM_LAUNCH'}
+                  onClick={() => void handleExecuteReset()}
+                  className="h-9 px-4 bg-[#B42318] text-white font-semibold rounded-md text-xs cursor-pointer disabled:opacity-50"
+                >
+                  {rt.execBtn}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-1.5">
         {(['all', 'users', 'catalog', 'commerce', 'finance', 'trust', 'platform'] as AdminCat[]).map((k) => (

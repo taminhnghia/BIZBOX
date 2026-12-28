@@ -4,7 +4,9 @@ import { useApp } from '../context/AppContext';
 import { FAQ_ITEMS, SEED_SUBSCRIPTION_PLANS, USER_ROLES } from '../data/seed';
 import { JOURNAL_ARTICLES } from '../lib/search';
 import { getConnectionDiagnostics } from '../lib/db/adapter';
+import { isDemoMode } from '../lib/runtimeMode';
 import { formatDateVN, formatVND } from '../lib/tokens';
+import { ProductionAccountCenterView } from './ProductionAccountCenterView';
 
 export function SupplyView() {
   const { groupBuys, joinGroupBuy, recurring, toggleRecurringStatus, adjustRecurringQty, catalog, addToCart } = useApp();
@@ -138,6 +140,13 @@ export function PricingView() {
 }
 
 export function AccountDataView() {
+  if (!isDemoMode()) {
+    return <ProductionAccountCenterView />;
+  }
+  return <DemoAccountDataView />;
+}
+
+function DemoAccountDataView() {
   const { activeOrg, activeRole, setActiveRole, exportDemoData, importDemoData, resetDemoData, toast } = useApp();
   const [importText, setImportText] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);

@@ -1,11 +1,16 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { resolveRuntimeMode, type RuntimeEnvironmentMode } from './env.js';
-import { verifySupabaseAccessToken } from './supabaseAdapter.js';
+import {
+  resolveSupabaseIdentityFromToken,
+  type JwtAalLevel,
+  type ResolvedActiveMembership,
+  type ResolvedServerIdentity,
+} from './identityResolver.js';
 
 /**
- * BIZBOX 360 V12.0 — Server-Side Security, RBAC, Tenant Isolation,
- * Rate Limiting, Persistent Idempotency Interface & Audit Logs (Phases 181–190).
+ * BIZBOX 360 V22.3 — Server-Side Security, Authoritative RBAC, Tenant Isolation,
+ * AAL2 MFA Enforcement, Rate Limiting, Persistent Idempotency Interface & Audit Logs.
  */
 
 export type ServerRole =
@@ -21,7 +26,17 @@ export interface AuthSession {
   authenticated: boolean;
   actorId: string;
   orgId: string;
+  orgSlug?: string | null;
   role: ServerRole;
+  roleCode?: string;
+  isPlatformAdmin?: boolean;
+  memberships?: ResolvedActiveMembership[];
+  aal?: JwtAalLevel;
+  mfaEnrolled?: boolean;
+  mfaRequired?: boolean;
+  mfaSatisfied?: boolean;
+  permissions?: string[];
+  identity?: ResolvedServerIdentity;
   mode: RuntimeEnvironmentMode;
   demoRolePreviewIgnored: boolean;
 }
@@ -51,14 +66,25 @@ export function getAppMode(): RuntimeEnvironmentMode {
   return resolveRuntimeMode().mode;
 }
 
+export function isDemoActionAllowed(mode: RuntimeEnvironmentMode = getAppMode()): boolean {
+  return mode === 'DEMO_MODE';
+}
+
 /**
  * Create a signed HMAC-SHA256 bearer token (used in server tests & future Auth issuance).
  */
-export function signSessionToken(payload: { actorId: string; orgId: string; role: ServerRole; expSeconds?: number }): string {
+export function signSessionToken(payload: {
+  actorId: string;
+  orgId: string;
+  role: ServerRole;
+  aal?: JwtAalLevel;
+  expSeconds?: number;
+}): string {
   const body = {
     actorId: payload.actorId,
     orgId: payload.orgId,
     role: payload.role,
+    aal: payload.aal ?? 'aal1',
     exp: Math.floor(Date.now() / 1000) + (payload.expSeconds ?? 3600),
   };
   const encoded = Buffer.from(JSON.stringify(body), 'utf8').toString('base64url');
@@ -82,15 +108,24 @@ export function verifySessionToken(token: string): AuthSession | null {
       actorId?: string;
       orgId?: string;
       role?: ServerRole;
+      aal?: JwtAalLevel;
       exp?: number;
     };
     if (!parsed.actorId || !parsed.orgId || !parsed.role) return null;
     if (typeof parsed.exp !== 'number' || parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    const aal: JwtAalLevel = parsed.aal === 'aal2' ? 'aal2' : 'aal1';
+    const isPlatformAdmin = parsed.role === 'platform_admin';
     return {
       authenticated: true,
       actorId: parsed.actorId,
       orgId: parsed.orgId,
       role: parsed.role,
+      roleCode: parsed.role,
+      isPlatformAdmin,
+      aal,
+      mfaEnrolled: aal === 'aal2',
+      mfaRequired: isPlatformAdmin,
+      mfaSatisfied: !isPlatformAdmin || aal === 'aal2',
       mode: getAppMode(),
       demoRolePreviewIgnored: true,
     };
@@ -116,6 +151,11 @@ export function resolveRequestSession(req: IncomingMessage): AuthSession | null 
       actorId: 'demo-visitor',
       orgId: demoOrg,
       role: 'viewer',
+      roleCode: 'public_visitor',
+      isPlatformAdmin: false,
+      aal: 'aal1',
+      mfaRequired: false,
+      mfaSatisfied: true,
       mode: 'DEMO_MODE',
       demoRolePreviewIgnored: Boolean(req.headers['x-bizbox-demo-role']),
     };
@@ -133,19 +173,33 @@ const VALID_SERVER_ROLES = new Set<ServerRole>([
   'viewer',
 ]);
 
-function mapAppRoleToServerRole(appRole?: string | null): ServerRole {
+export function mapAppRoleToServerRole(appRole?: string | null): ServerRole {
   if (!appRole) return 'viewer';
   if (VALID_SERVER_ROLES.has(appRole as ServerRole)) return appRole as ServerRole;
-  if (appRole === 'super_admin') return 'platform_admin';
-  if (appRole === 'business_owner') return 'org_admin';
+  if (appRole === 'super_admin' || appRole === 'platform_admin') return 'platform_admin';
+  if (appRole === 'finance_admin' || appRole === 'finance_checker' || appRole === 'moderator') return 'data_steward';
+  if (appRole === 'business_owner' || appRole === 'org_admin') return 'org_admin';
   if (appRole === 'procurement_employee' || appRole === 'business_buyer') return 'buyer';
-  if (appRole === 'supplier' || appRole === 'manufacturer' || appRole === 'distributor') return 'seller';
+  if (
+    appRole === 'supplier' ||
+    appRole === 'manufacturer' ||
+    appRole === 'distributor' ||
+    appRole === 'service_provider' ||
+    appRole === 'property_owner' ||
+    appRole === 'broker'
+  ) {
+    return 'seller';
+  }
   return 'viewer';
 }
 
 /**
  * Verifies either an HMAC-signed internal session token or a real Supabase Auth Bearer JWT
- * against Supabase /auth/v1/user. Never trusts client-supplied orgId or role headers outside DEMO_MODE.
+ * against Supabase /auth/v1/user AND hydrates authoritative memberships/roles from:
+ * v14_user_profiles, v14_organizations, v14_organization_memberships, and v14_roles.
+ *
+ * Never trusts client-supplied role or arbitrary orgId headers outside DEMO_MODE.
+ * An `x-bizbox-org-id` header is accepted ONLY if it matches a verified ACTIVE membership.
  */
 export async function resolveRequestSessionAsync(req: IncomingMessage): Promise<AuthSession | null> {
   const mode = getAppMode();
@@ -155,13 +209,37 @@ export async function resolveRequestSessionAsync(req: IncomingMessage): Promise<
     const hmacSession = verifySessionToken(token);
     if (hmacSession) return hmacSession;
 
-    const verified = await verifySupabaseAccessToken(token);
-    if (!verified.ok || !verified.user) return null;
+    const resolved = await resolveSupabaseIdentityFromToken(token);
+    if (!resolved.ok || !resolved.identity) return null;
+    const id = resolved.identity;
+
+    // Optional workspace selection header is strictly validated against verified active memberships
+    const requestedOrgId = String(req.headers['x-bizbox-org-id'] || '').trim();
+    const activeMembership =
+      (requestedOrgId ? id.memberships.find((m) => m.org_id === requestedOrgId && m.status === 'active') : null) ||
+      id.memberships.find((m) => m.status === 'active' && m.organization?.slug === 'bizbox-platform') ||
+      id.memberships.find((m) => m.status === 'active') ||
+      null;
+
+    const serverRole: ServerRole = id.isPlatformAdmin
+      ? 'platform_admin'
+      : mapAppRoleToServerRole(activeMembership?.role_code || id.effectiveRoleCode);
+
     return {
       authenticated: true,
-      actorId: verified.user.id,
-      orgId: `user:${verified.user.id}`,
-      role: mapAppRoleToServerRole(verified.user.appRole),
+      actorId: id.userId,
+      orgId: activeMembership?.org_id || `user:${id.userId}`,
+      orgSlug: activeMembership?.organization?.slug ?? id.platformOrgSlug ?? null,
+      role: serverRole,
+      roleCode: id.isPlatformAdmin ? id.effectiveRoleCode : activeMembership?.role_code || id.effectiveRoleCode,
+      isPlatformAdmin: id.isPlatformAdmin,
+      memberships: id.memberships,
+      aal: id.aal,
+      mfaEnrolled: id.mfaEnrolled,
+      mfaRequired: id.requiresMfaForAdmin,
+      mfaSatisfied: id.mfaSatisfied,
+      permissions: id.permissions,
+      identity: id,
       mode,
       demoRolePreviewIgnored: true,
     };
@@ -185,19 +263,54 @@ const ROLE_PERMISSIONS: Record<ServerRole, Set<string>> = {
 export function authorizeAction(session: AuthSession | null, permission: string, targetOrgId?: string): {
   allowed: boolean;
   status: number;
+  code?: string;
   reason?: string;
 } {
   if (!session) {
-    return { allowed: false, status: 401, reason: 'Authentication required.' };
+    return { allowed: false, status: 401, code: 'AUTH_REQUIRED', reason: 'Authentication required.' };
   }
   if (targetOrgId && session.orgId !== targetOrgId && session.role !== 'platform_admin') {
-    return { allowed: false, status: 403, reason: 'Tenant isolation violation: cross-organization access denied.' };
+    return {
+      allowed: false,
+      status: 403,
+      code: 'TENANT_ISOLATION_DENIED',
+      reason: 'Tenant isolation violation: cross-organization access denied.',
+    };
   }
   const perms = ROLE_PERMISSIONS[session.role] || new Set();
   if (perms.has('*') || perms.has(permission)) {
     return { allowed: true, status: 200 };
   }
-  return { allowed: false, status: 403, reason: `Role "${session.role}" lacks permission "${permission}".` };
+  return {
+    allowed: false,
+    status: 403,
+    code: 'FORBIDDEN_ROLE',
+    reason: `Role "${session.role}" lacks permission "${permission}".`,
+  };
+}
+
+/**
+ * Enforces BOTH platform/steward authorization AND real verified MFA (JWT aal === 'aal2')
+ * for privileged administrative actions outside DEMO_MODE.
+ */
+export function authorizeAdminWithMfa(
+  session: AuthSession | null,
+  permission: string,
+  options: { requireAal2?: boolean } = {}
+): { allowed: boolean; status: number; code?: string; reason?: string } {
+  const base = authorizeAction(session, permission);
+  if (!base.allowed) return base;
+  if (!session || session.mode === 'DEMO_MODE') return base;
+  const requireAal2 = options.requireAal2 ?? true;
+  if (requireAal2 && session.mfaRequired !== false && session.aal !== 'aal2') {
+    return {
+      allowed: false,
+      status: 403,
+      code: 'MFA_AAL2_REQUIRED',
+      reason: 'Multi-factor authentication (AAL2) verification is required for this administrative action.',
+    };
+  }
+  return { allowed: true, status: 200 };
 }
 
 // Sliding-window rate limiter

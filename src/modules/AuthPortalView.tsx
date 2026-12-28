@@ -420,8 +420,12 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
 
   const handleGoogleSupabase = () => {
     const url = buildSupabaseGoogleOAuthUrl(`${window.location.origin}/auth/callback`);
-    if (!url || !config?.googleOAuthEnabled) {
+    if (!url || !auth.supabaseConfigured) {
       toast(tx.notConfigured, 'info');
+      return;
+    }
+    if (config?.googleOAuthConfigStatus === 'missing_supabase_config') {
+      toast(tx.notConfigured, 'warning');
       return;
     }
     window.location.assign(url);
@@ -443,7 +447,7 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
           <p className="text-xs font-semibold text-[#155EEF]">{tx.eyebrow}</p>
           <h1 className="text-2xl font-bold text-[#101828]">{title}</h1>
           <p className="text-xs text-[#475467]">{tx.subtitle}</p>
-          {config && (
+          {config && auth.mode === 'DEMO_MODE' && (
             <p className="text-[11px] font-medium text-[#344054] pt-1">
               {tx.modeLabel}: <span className="font-mono font-semibold text-[#155EEF]">{config.mode}</span>
             </p>

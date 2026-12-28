@@ -95,7 +95,7 @@ export function AppHeader() {
           noNotifications: 'No notifications yet.',
           roleLocked: 'Role is managed by your verified membership.',
           stagingBar: 'Live Staging · Connected to Supabase (live payments locked)',
-          prodBar: 'BIZBOX 360 V21.1 · Live Pilot · Sample items marked clearly (no real charge on sample data)',
+          prodBar: 'BIZBOX 360 V22.3 · Live Pilot · Sample items marked clearly (no real charge on sample data)',
         }
       : locale === 'zh'
       ? {
@@ -107,7 +107,7 @@ export function AppHeader() {
           noNotifications: '暂无通知。',
           roleLocked: '角色由已验证的企业成员身份决定。',
           stagingBar: '联调环境 · 已连接真实数据库（实盘支付已锁定）',
-          prodBar: 'BIZBOX 360 V21.1 · 试点运行 · 示例数据已明确标注（不产生真实扣款）',
+          prodBar: 'BIZBOX 360 V22.3 · 试点运行 · 示例数据已明确标注（不产生真实扣款）',
         }
       : locale === 'ja'
       ? {
@@ -119,7 +119,7 @@ export function AppHeader() {
           noNotifications: '通知はありません。',
           roleLocked: '役割は認証済み組織メンバーシップで管理されます。',
           stagingBar: '検証環境 · 実データベース接続中（実決済ロック中）',
-          prodBar: 'BIZBOX 360 V21.1 · パイロット運用 · サンプルデータは明記（実課金なし）',
+          prodBar: 'BIZBOX 360 V22.3 · パイロット運用 · サンプルデータは明記（実課金なし）',
         }
       : locale === 'ko'
       ? {
@@ -131,7 +131,7 @@ export function AppHeader() {
           noNotifications: '알림이 없습니다.',
           roleLocked: '역할은 인증된 조직 멤버십으로 관리됩니다.',
           stagingBar: '연동 스테이징 · 실제 DB 연결됨 (실결제 잠금)',
-          prodBar: 'BIZBOX 360 V21.1 · 라이브 파일럿 · 샘플 데이터 명확 표시 (실결제 불가)',
+          prodBar: 'BIZBOX 360 V22.3 · 라이브 파일럿 · 샘플 데이터 명확 표시 (실결제 불가)',
         }
       : {
           signIn: 'Đăng nhập',
@@ -142,7 +142,7 @@ export function AppHeader() {
           noNotifications: 'Chưa có thông báo nào.',
           roleLocked: 'Vai trò được xác thực theo tư cách thành viên doanh nghiệp.',
           stagingBar: 'Môi trường kết nối · Đã kết nối cơ sở dữ liệu thật (đã khóa thanh toán thật)',
-          prodBar: 'BIZBOX 360 V21.1 · Vận hành thử nghiệm thực tế · Dữ liệu mẫu được đánh dấu rõ (không thu phí thật)',
+          prodBar: 'BIZBOX 360 V22.3 · Vận hành thử nghiệm thực tế · Dữ liệu mẫu được đánh dấu rõ (không thu phí thật)',
         };
 
   const userInitials = useMemo(() => {
@@ -870,23 +870,44 @@ export function AppHeader() {
                       </div>
                     </div>
 
-                    {organizations.length > 0 && (
-                      <div>
-                        <label className="block text-xs font-semibold text-[#101828] mb-1.5">
-                          {nc.account.orgLabel}
-                        </label>
-                        <select
-                          value={activeOrg.id}
-                          onChange={(e) => setActiveOrgId(e.target.value)}
-                          className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
-                        >
-                          {organizations.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                    {demo ? (
+                      organizations.length > 0 && (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#101828] mb-1.5">
+                            {nc.account.orgLabel}
+                          </label>
+                          <select
+                            value={activeOrg.id}
+                            onChange={(e) => setActiveOrgId(e.target.value)}
+                            className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
+                          >
+                            {organizations.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )
+                    ) : (
+                      auth.memberships.length > 0 && (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#101828] mb-1.5">
+                            {nc.account.orgLabel}
+                          </label>
+                          <select
+                            value={auth.activeOrgId || ''}
+                            onChange={(e) => auth.setActiveOrgId(e.target.value)}
+                            className="w-full h-9 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white text-[#101828]"
+                          >
+                            {auth.memberships.map((m) => (
+                              <option key={m.id} value={m.org_id}>
+                                {m.organization?.trading_name || m.organization?.legal_name || m.org_id}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )
                     )}
 
                     {canSwitchDemoRole ? (

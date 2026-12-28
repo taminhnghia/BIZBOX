@@ -14,13 +14,19 @@ import {
 } from '../lib/runtimeMode';
 import { dbAdapter } from '../lib/db/adapter';
 import {
+  decodeClientJwtAal,
   fetchServerAuthConfig,
   getLocalClientSupabaseConfig,
   getStoredSupabaseSession,
   saveStoredSupabaseSession,
   supabaseEnsureUserProfile,
   supabaseFetchActiveMemberships,
+  supabaseFetchServerIdentity,
   supabaseGetCurrentUser,
+  supabaseMfaChallengeAndVerify,
+  supabaseMfaEnrollTotp,
+  supabaseMfaListFactors,
+  supabaseMfaUnenroll,
   supabasePasswordReset,
   supabasePasswordSignIn,
   supabasePasswordSignUp,
@@ -28,10 +34,13 @@ import {
   supabaseResendVerificationEmail,
   supabaseRestUpdate,
   supabaseSignOut,
+  supabaseSignOutGlobal,
   supabaseUpdatePassword,
   type ClientAuthConfig,
+  type ServerVerifiedIdentity,
   type StoredSupabaseSession,
   type SupabaseAuthUser,
+  type SupabaseMfaFactor,
   type V14ActiveMembership,
   type V14UserProfile,
 } from '../lib/supabaseClient';
@@ -97,11 +106,19 @@ export interface AuthContextValue {
   memberships: V14ActiveMembership[];
   activeOrgId: string | null;
   activeMembership: V14ActiveMembership | null;
-  /** Strictly server-verified role code from active membership or app_metadata. Never auto-assigns admin/owner. */
+  /** Strictly server-verified role code from /api/v1/auth/me, active membership, or app_metadata. */
   effectiveRoleCode: string;
   displayName: string;
   isPlatformAdmin: boolean;
   isOrgAdmin: boolean;
+  authProvider: string;
+  aal: 'aal1' | 'aal2';
+  mfaFactors: SupabaseMfaFactor[];
+  mfaEnrolled: boolean;
+  mfaVerifiedAal2: boolean;
+  requiresMfaForAdmin: boolean;
+  activeRolePermissions: string[];
+  serverIdentity: ServerVerifiedIdentity | null;
   setActiveOrgId: (orgId: string | null) => void;
   canAccessWorkspace: (workspace: WorkspaceKey) => boolean;
   signIn: (email: string, password: string) => Promise<{ ok: boolean; message?: string; errorCode?: string }>;
@@ -115,6 +132,18 @@ export interface AuthContextValue {
     taxCode?: string;
   }) => Promise<{ ok: boolean; message?: string; errorCode?: string; needsEmailVerification?: boolean }>;
   signOut: () => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
+  enrollTotpMfa: (friendlyName?: string) => Promise<{
+    ok: boolean;
+    factorId?: string;
+    qrCode?: string;
+    secret?: string;
+    uri?: string;
+    message?: string;
+  }>;
+  verifyTotpMfa: (factorId: string, code: string) => Promise<{ ok: boolean; aal?: 'aal1' | 'aal2'; message?: string }>;
+  unenrollMfa: (factorId: string) => Promise<{ ok: boolean; message?: string }>;
+  refreshMfaFactors: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ ok: boolean; message?: string }>;
   updatePassword: (newPassword: string) => Promise<{ ok: boolean; message?: string }>;
   resendVerification: (email?: string) => Promise<{ ok: boolean; message?: string }>;
@@ -146,6 +175,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<V14UserProfile | null>(null);
   const [memberships, setMemberships] = useState<V14ActiveMembership[]>([]);
   const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
+  const [serverIdentity, setServerIdentity] = useState<ServerVerifiedIdentity | null>(null);
+  const [mfaFactors, setMfaFactors] = useState<SupabaseMfaFactor[]>([]);
 
   const localCfg = getLocalClientSupabaseConfig();
 
@@ -156,6 +187,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setMemberships([]);
     setActiveOrgIdState(null);
+    setServerIdentity(null);
+    setMfaFactors([]);
     if (!isDemoMode()) {
       dbAdapter.clearBusinessLocalCache();
     }
@@ -202,14 +235,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(normalizedSession);
       setUser(verifiedUser);
 
-      // Load real profile & active memberships via RLS-enforced PostgREST
-      const [profileRes, activeMems] = await Promise.all([
+      // Hydrate authoritative server identity (/api/v1/auth/me) alongside RLS profile/memberships/MFA
+      const [meRes, profileRes, activeMems, factorsRes] = await Promise.all([
+        supabaseFetchServerIdentity(normalizedSession.accessToken),
         supabaseEnsureUserProfile(verifiedUser, normalizedSession.accessToken),
         supabaseFetchActiveMemberships(verifiedUser.id, normalizedSession.accessToken),
+        supabaseMfaListFactors(normalizedSession.accessToken),
       ]);
 
-      setProfile(profileRes.ok ? profileRes.data : null);
-      setMemberships(activeMems);
+      const verifiedIdentity = meRes.ok ? meRes.identity ?? null : null;
+      setServerIdentity(verifiedIdentity);
+
+      // Prefer server-verified profile/memberships when available (immune to browser PostgREST embed gaps)
+      const effectiveProfile = verifiedIdentity?.profile ?? (profileRes.ok ? profileRes.data : null);
+      const effectiveMems =
+        verifiedIdentity && Array.isArray(verifiedIdentity.memberships) && verifiedIdentity.memberships.length > 0
+          ? verifiedIdentity.memberships
+          : activeMems;
+      const effectiveFactors =
+        verifiedIdentity && Array.isArray(verifiedIdentity.mfaFactors) && verifiedIdentity.mfaFactors.length > 0
+          ? verifiedIdentity.mfaFactors
+          : factorsRes.ok
+          ? factorsRes.factors
+          : [];
+
+      setProfile(effectiveProfile);
+      setMemberships(effectiveMems);
+      setMfaFactors(effectiveFactors);
 
       let storedOrg: string | null = null;
       try {
@@ -217,10 +269,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         storedOrg = null;
       }
-      if (storedOrg && activeMems.some((m) => m.org_id === storedOrg)) {
+      if (storedOrg && effectiveMems.some((m) => m.org_id === storedOrg)) {
         setActiveOrgIdState(storedOrg);
-      } else if (activeMems.length > 0) {
-        const firstOrg = activeMems[0].org_id;
+      } else if (effectiveMems.length > 0) {
+        // Prioritize bizbox-platform organization when user holds active platform membership
+        const platformOrg = effectiveMems.find((m) => m.organization?.slug === 'bizbox-platform');
+        const firstOrg = platformOrg?.org_id || effectiveMems[0].org_id;
         setActiveOrgIdState(firstOrg);
         try {
           window.sessionStorage.setItem(ACTIVE_ORG_SESSION_KEY, firstOrg);
@@ -310,24 +364,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const appMetadataRole = useMemo(() => extractAppMetadataRole(user), [user]);
 
-  const effectiveRoleCode = useMemo(() => {
-    if (!user) return 'public_visitor';
-    if (appMetadataRole && PLATFORM_ADMIN_ROLES.has(appMetadataRole)) return appMetadataRole;
-    if (activeMembership?.role_code) return activeMembership.role_code;
-    if (appMetadataRole) return appMetadataRole;
-    // Never auto-assign business_owner / org_admin / platform_admin!
-    return 'individual_user';
-  }, [user, appMetadataRole, activeMembership]);
+  const jwtMeta = useMemo(() => decodeClientJwtAal(session?.accessToken), [session?.accessToken]);
+
+  const aal: 'aal1' | 'aal2' = serverIdentity?.aal ?? jwtMeta.aal;
+  const authProvider = serverIdentity?.authProvider || jwtMeta.provider || 'email';
+  const mfaEnrolled = useMemo(
+    () =>
+      Boolean(
+        serverIdentity?.mfaEnrolled ||
+          mfaFactors.some((f) => f.status === 'verified')
+      ),
+    [serverIdentity?.mfaEnrolled, mfaFactors]
+  );
+  const mfaVerifiedAal2 = aal === 'aal2';
 
   const isPlatformAdmin = useMemo(
     () =>
       Boolean(
         user &&
-          ((appMetadataRole && PLATFORM_ADMIN_ROLES.has(appMetadataRole)) ||
+          (serverIdentity?.isPlatformAdmin ||
+            (appMetadataRole && PLATFORM_ADMIN_ROLES.has(appMetadataRole)) ||
             memberships.some((m) => m.status === 'active' && PLATFORM_ADMIN_ROLES.has(m.role_code)))
       ),
-    [user, appMetadataRole, memberships]
+    [user, serverIdentity?.isPlatformAdmin, appMetadataRole, memberships]
   );
+
+  const effectiveRoleCode = useMemo(() => {
+    if (!user) return 'public_visitor';
+    if (serverIdentity?.isPlatformAdmin && serverIdentity.effectiveRoleCode) {
+      return serverIdentity.effectiveRoleCode;
+    }
+    const platformMem = memberships.find(
+      (m) => m.status === 'active' && PLATFORM_ADMIN_ROLES.has(m.role_code)
+    );
+    if (platformMem) return platformMem.role_code;
+    if (appMetadataRole && PLATFORM_ADMIN_ROLES.has(appMetadataRole)) return appMetadataRole;
+    if (activeMembership?.role_code) return activeMembership.role_code;
+    if (serverIdentity?.effectiveRoleCode && serverIdentity.effectiveRoleCode !== 'individual_user') {
+      return serverIdentity.effectiveRoleCode;
+    }
+    if (appMetadataRole) return appMetadataRole;
+    return 'individual_user';
+  }, [user, serverIdentity, memberships, appMetadataRole, activeMembership]);
+
+  const requiresMfaForAdmin = Boolean(isPlatformAdmin && mode !== 'DEMO_MODE');
+
+  const activeRolePermissions = useMemo(() => {
+    const set = new Set<string>();
+    if (Array.isArray(serverIdentity?.permissions)) {
+      serverIdentity.permissions.forEach((p) => set.add(p));
+    }
+    if (Array.isArray(activeMembership?.permissions)) {
+      activeMembership.permissions.forEach((p) => set.add(p));
+    }
+    return [...set];
+  }, [serverIdentity?.permissions, activeMembership?.permissions]);
 
   const isOrgAdmin = useMemo(
     () => Boolean(user && (isPlatformAdmin || (activeMembership && ORG_ADMIN_ROLES.has(activeMembership.role_code)))),
@@ -425,8 +516,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-    await supabaseSignOut(token);
+    await supabaseSignOut(token, 'local');
   }, [session?.accessToken, clearLocalAuthState]);
+
+  const signOutEverywhere = useCallback(async () => {
+    const token = session?.accessToken;
+    clearLocalAuthState();
+    try {
+      window.localStorage.setItem(LOGOUT_SYNC_KEY, String(Date.now()));
+    } catch {
+      // ignore
+    }
+    await supabaseSignOutGlobal(token);
+  }, [session?.accessToken, clearLocalAuthState]);
+
+  const refreshMfaFactors = useCallback(async () => {
+    if (!session?.accessToken) {
+      setMfaFactors([]);
+      return;
+    }
+    const res = await supabaseMfaListFactors(session.accessToken);
+    if (res.ok) setMfaFactors(res.factors);
+  }, [session?.accessToken]);
+
+  const enrollTotpMfa = useCallback(
+    async (friendlyName?: string) => {
+      if (!session?.accessToken) return { ok: false, message: 'Authentication required.' };
+      const res = await supabaseMfaEnrollTotp(session.accessToken, friendlyName);
+      if (res.ok) {
+        void refreshMfaFactors();
+      }
+      return res;
+    },
+    [session?.accessToken, refreshMfaFactors]
+  );
+
+  const verifyTotpMfa = useCallback(
+    async (factorId: string, code: string) => {
+      if (!session?.accessToken) return { ok: false, message: 'Authentication required.' };
+      const res = await supabaseMfaChallengeAndVerify(session.accessToken, factorId, code);
+      if (!res.ok || !res.session) {
+        return { ok: false, message: res.message || 'MFA verification failed.' };
+      }
+      // Persist upgraded AAL2 session and re-hydrate /api/v1/auth/me immediately
+      await hydrateAuthenticatedUser(res.session, res.user);
+      return { ok: true, aal: res.aal };
+    },
+    [session?.accessToken, hydrateAuthenticatedUser]
+  );
+
+  const unenrollMfa = useCallback(
+    async (factorId: string) => {
+      if (!session?.accessToken) return { ok: false, message: 'Authentication required.' };
+      const res = await supabaseMfaUnenroll(session.accessToken, factorId);
+      if (res.ok) {
+        await refreshMfaFactors();
+        const me = await supabaseFetchServerIdentity(session.accessToken);
+        if (me.ok && me.identity) setServerIdentity(me.identity);
+      }
+      return res;
+    },
+    [session?.accessToken, refreshMfaFactors]
+  );
 
   const resetPassword = useCallback(async (email: string) => {
     return supabasePasswordReset(email, `${window.location.origin}/auth/callback`);
@@ -516,11 +667,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     displayName,
     isPlatformAdmin,
     isOrgAdmin,
+    authProvider,
+    aal,
+    mfaFactors,
+    mfaEnrolled,
+    mfaVerifiedAal2,
+    requiresMfaForAdmin,
+    activeRolePermissions,
+    serverIdentity,
     setActiveOrgId,
     canAccessWorkspace,
     signIn,
     signUp,
     signOut,
+    signOutEverywhere,
+    enrollTotpMfa,
+    verifyTotpMfa,
+    unenrollMfa,
+    refreshMfaFactors,
     resetPassword,
     updatePassword,
     resendVerification,

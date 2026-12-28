@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import {
   applySecurityHeaders,
   authorizeAction,
+  authorizeAdminWithMfa,
   checkRateLimit,
   getAppMode,
   getClientIp,
@@ -68,12 +69,20 @@ export default async function handler(
 
   if (mode !== 'DEMO_MODE') {
     const isStewardOrAdmin =
-      session && (session.role === 'platform_admin' || session.role === 'data_steward');
+      session && (session.role === 'platform_admin' || session.role === 'data_steward' || session.isPlatformAdmin);
     if (!isStewardOrAdmin) {
       const authz = authorizeAction(session, 'admin:manage');
       res.statusCode = authz.status;
-      res.end(JSON.stringify({ ok: false, error: authz.reason || 'Admin or Data Steward access required.' }));
+      res.end(JSON.stringify({ ok: false, code: authz.code, error: authz.reason || 'Admin or Data Steward access required.' }));
       return;
+    }
+    if (session.role === 'platform_admin' || session.isPlatformAdmin) {
+      const mfaCheck = authorizeAdminWithMfa(session, 'admin:manage', { requireAal2: true });
+      if (!mfaCheck.allowed) {
+        res.statusCode = mfaCheck.status;
+        res.end(JSON.stringify({ ok: false, code: mfaCheck.code, error: mfaCheck.reason }));
+        return;
+      }
     }
   }
 

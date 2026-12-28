@@ -13,11 +13,20 @@ import {
   type ClientRuntimeMode,
 } from './runtimeMode';
 
+export type GoogleOAuthConfigStatus =
+  | 'configured_via_env'
+  | 'supabase_dashboard_managed'
+  | 'missing_supabase_config';
+
 export interface ClientAuthConfig {
+  version?: string;
+  releaseLabel?: string;
   mode: ClientRuntimeMode;
   supabaseConfigured: boolean;
   supabaseUrl: string | null;
   googleOAuthEnabled: boolean;
+  googleOAuthConfigStatus?: GoogleOAuthConfigStatus;
+  mfaRequiredForAdmin?: boolean;
   turnstileEnabled: boolean;
   turnstileSiteKey: string | null;
   demoRoleSwitchAllowed: boolean;
@@ -121,8 +130,71 @@ export interface V14ActiveMembership {
   org_id: string;
   user_id: string;
   role_code: string;
+  role_name?: string | null;
+  role_scope?: string | null;
+  permissions?: string[];
   status: string;
   organization: V14OrganizationSummary | null;
+}
+
+export interface SupabaseMfaFactor {
+  id: string;
+  friendly_name?: string | null;
+  factor_type: 'totp' | 'phone' | string;
+  status: 'verified' | 'unverified' | string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ServerVerifiedIdentity {
+  userId: string;
+  email: string | null;
+  emailVerified: boolean;
+  fullName: string;
+  authProvider: string;
+  aal: 'aal1' | 'aal2';
+  amr: string[];
+  mfaEnrolled: boolean;
+  mfaRequired: boolean;
+  mfaSatisfied: boolean;
+  mfaFactors: SupabaseMfaFactor[];
+  isPlatformAdmin: boolean;
+  platformOrgSlug: string | null;
+  effectiveRoleCode: string;
+  permissions: string[];
+  profile: V14UserProfile | null;
+  memberships: V14ActiveMembership[];
+}
+
+export function decodeClientJwtAal(accessToken?: string | null): {
+  aal: 'aal1' | 'aal2';
+  amr: string[];
+  provider: string;
+  exp: number | null;
+} {
+  if (!accessToken || typeof accessToken !== 'string') {
+    return { aal: 'aal1', amr: [], provider: 'email', exp: null };
+  }
+  try {
+    const parts = accessToken.split('.');
+    if (parts.length !== 3) return { aal: 'aal1', amr: [], provider: 'email', exp: null };
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded)) as {
+      aal?: string;
+      amr?: Array<string | { method?: string }>;
+      app_metadata?: { provider?: string };
+      exp?: number;
+    };
+    const aal = parsed.aal === 'aal2' ? 'aal2' : 'aal1';
+    const amr = Array.isArray(parsed.amr)
+      ? parsed.amr.map((x) => (typeof x === 'string' ? x : String(x?.method || ''))).filter(Boolean)
+      : [];
+    const provider = typeof parsed.app_metadata?.provider === 'string' ? parsed.app_metadata.provider : 'email';
+    return { aal, amr, provider, exp: typeof parsed.exp === 'number' ? parsed.exp * 1000 : null };
+  } catch {
+    return { aal: 'aal1', amr: [], provider: 'email', exp: null };
+  }
 }
 
 export function getStoredSupabaseSession(): StoredSupabaseSession | null {
@@ -409,12 +481,13 @@ export async function supabaseGetCurrentUser(accessToken: string): Promise<{
   }
 }
 
-export async function supabaseSignOut(accessToken?: string): Promise<void> {
+export async function supabaseSignOut(accessToken?: string, scope: 'local' | 'global' = 'local'): Promise<void> {
   const cfg = getLocalClientSupabaseConfig();
   saveStoredSupabaseSession(null);
   if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) return;
   try {
-    await fetch(`${cfg.url}/auth/v1/logout`, {
+    const url = scope === 'global' ? `${cfg.url}/auth/v1/logout?scope=global` : `${cfg.url}/auth/v1/logout`;
+    await fetch(url, {
       method: 'POST',
       headers: {
         apikey: cfg.anonKey,
@@ -423,6 +496,312 @@ export async function supabaseSignOut(accessToken?: string): Promise<void> {
     });
   } catch {
     // Session cleared locally even if network fails
+  }
+}
+
+export async function supabaseSignOutGlobal(accessToken?: string): Promise<void> {
+  return supabaseSignOut(accessToken, 'global');
+}
+
+export async function supabaseFetchServerIdentity(
+  accessToken: string
+): Promise<{ ok: boolean; status: number; identity?: ServerVerifiedIdentity; error?: string }> {
+  if (!accessToken) return { ok: false, status: 401, error: 'AUTH_REQUIRED' };
+  try {
+    const resp = await fetch('/api/v1/auth/me', {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!resp.ok) {
+      const body = (await resp.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, status: resp.status, error: body.error || `HTTP_${resp.status}` };
+    }
+    const raw = (await resp.json()) as {
+      userId?: string;
+      email?: string | null;
+      emailConfirmedAt?: string | null;
+      authProvider?: string;
+      profile?: V14UserProfile | null;
+      memberships?: Array<{
+        id: string;
+        org_id: string;
+        user_id: string;
+        role_code: string;
+        status: string;
+        organization?: V14OrganizationSummary | null;
+        role?: { code?: string; display_name?: string | null; scope?: string | null; permissions?: string[] } | null;
+      }>;
+      effectiveRoleCode?: string;
+      isPlatformAdmin?: boolean;
+      platformOrgSlug?: string | null;
+      aal?: 'aal1' | 'aal2';
+      amr?: string[];
+      mfaEnrolled?: boolean;
+      mfaFactors?: Array<{
+        id: string;
+        factorType?: string;
+        factor_type?: string;
+        friendlyName?: string | null;
+        friendly_name?: string | null;
+        status: string;
+      }>;
+      requiresMfaForAdmin?: boolean;
+      mfaSatisfied?: boolean;
+      permissions?: string[];
+    };
+    if (!raw.userId) {
+      return { ok: false, status: 502, error: 'INVALID_IDENTITY_RESPONSE' };
+    }
+    const mappedMemberships: V14ActiveMembership[] = Array.isArray(raw.memberships)
+      ? raw.memberships.map((m) => ({
+          id: m.id,
+          org_id: m.org_id,
+          user_id: m.user_id,
+          role_code: m.role_code,
+          role_name: m.role?.display_name ?? null,
+          role_scope: m.role?.scope ?? null,
+          permissions: Array.isArray(m.role?.permissions) ? m.role.permissions : [],
+          status: m.status,
+          organization: m.organization ?? null,
+        }))
+      : [];
+    const mappedFactors: SupabaseMfaFactor[] = Array.isArray(raw.mfaFactors)
+      ? raw.mfaFactors.map((f) => ({
+          id: f.id,
+          factor_type: f.factorType || f.factor_type || 'totp',
+          friendly_name: f.friendlyName ?? f.friendly_name ?? null,
+          status: f.status,
+        }))
+      : [];
+    const identity: ServerVerifiedIdentity = {
+      userId: raw.userId,
+      email: raw.email ?? null,
+      emailVerified: Boolean(raw.emailConfirmedAt),
+      fullName: raw.profile?.full_name || raw.email || '',
+      authProvider: raw.authProvider || 'email',
+      aal: raw.aal === 'aal2' ? 'aal2' : 'aal1',
+      amr: Array.isArray(raw.amr) ? raw.amr : [],
+      mfaEnrolled: Boolean(raw.mfaEnrolled),
+      mfaRequired: Boolean(raw.requiresMfaForAdmin),
+      mfaSatisfied: Boolean(raw.mfaSatisfied),
+      mfaFactors: mappedFactors,
+      isPlatformAdmin: Boolean(raw.isPlatformAdmin),
+      platformOrgSlug: raw.platformOrgSlug ?? null,
+      effectiveRoleCode: raw.effectiveRoleCode || 'individual_user',
+      permissions: Array.isArray(raw.permissions) ? raw.permissions : [],
+      profile: raw.profile ?? null,
+      memberships: mappedMemberships,
+    };
+    return { ok: true, status: 200, identity };
+  } catch (err) {
+    return { ok: false, status: 0, error: err instanceof Error ? err.message : 'NETWORK_ERROR' };
+  }
+}
+
+export async function supabaseMfaListFactors(
+  accessToken: string
+): Promise<{ ok: boolean; factors: SupabaseMfaFactor[]; message?: string }> {
+  const cfg = getLocalClientSupabaseConfig();
+  if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) {
+    return { ok: false, factors: [], message: 'Supabase Auth is not configured.' };
+  }
+  try {
+    const resp = await fetch(`${cfg.url}/auth/v1/user`, {
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      cache: 'no-store',
+    });
+    if (!resp.ok) return { ok: false, factors: [], message: `HTTP_${resp.status}` };
+    const data = (await resp.json().catch(() => ({}))) as { factors?: SupabaseMfaFactor[] };
+    const factors = Array.isArray(data.factors) ? data.factors : [];
+    return { ok: true, factors };
+  } catch (err) {
+    return { ok: false, factors: [], message: err instanceof Error ? err.message : 'NETWORK_ERROR' };
+  }
+}
+
+export async function supabaseMfaEnrollTotp(
+  accessToken: string,
+  friendlyName = 'BIZBOX Authenticator'
+): Promise<{
+  ok: boolean;
+  factorId?: string;
+  qrCode?: string;
+  secret?: string;
+  uri?: string;
+  message?: string;
+}> {
+  const cfg = getLocalClientSupabaseConfig();
+  if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) {
+    return { ok: false, message: 'Supabase Auth is not configured.' };
+  }
+  try {
+    const resp = await fetch(`${cfg.url}/auth/v1/factors`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        factor_type: 'totp',
+        friendly_name: friendlyName,
+      }),
+    });
+    const data = (await resp.json().catch(() => ({}))) as {
+      id?: string;
+      totp?: { qr_code?: string; secret?: string; uri?: string };
+      message?: string;
+      msg?: string;
+      error_description?: string;
+    };
+    if (!resp.ok || !data.id || !data.totp?.secret) {
+      return {
+        ok: false,
+        message: data.error_description || data.msg || data.message || 'Unable to enroll TOTP MFA factor.',
+      };
+    }
+    return {
+      ok: true,
+      factorId: data.id,
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+      uri: data.totp.uri,
+    };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'NETWORK_ERROR' };
+  }
+}
+
+export async function supabaseMfaChallengeAndVerify(
+  accessToken: string,
+  factorId: string,
+  code: string
+): Promise<{
+  ok: boolean;
+  session?: StoredSupabaseSession;
+  user?: SupabaseAuthUser;
+  aal?: 'aal1' | 'aal2';
+  message?: string;
+}> {
+  const cfg = getLocalClientSupabaseConfig();
+  if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) {
+    return { ok: false, message: 'Supabase Auth is not configured.' };
+  }
+  const cleanCode = code.replace(/\D/g, '').slice(0, 6);
+  if (cleanCode.length !== 6) {
+    return { ok: false, message: 'Enter a valid 6-digit verification code.' };
+  }
+  try {
+    const chResp = await fetch(`${cfg.url}/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    });
+    const chData = (await chResp.json().catch(() => ({}))) as {
+      id?: string;
+      message?: string;
+      msg?: string;
+      error_description?: string;
+    };
+    if (!chResp.ok || !chData.id) {
+      return {
+        ok: false,
+        message: chData.error_description || chData.msg || chData.message || 'Unable to start MFA challenge.',
+      };
+    }
+
+    const vResp = await fetch(`${cfg.url}/auth/v1/factors/${encodeURIComponent(factorId)}/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        challenge_id: chData.id,
+        code: cleanCode,
+      }),
+    });
+    const vData = (await vResp.json().catch(() => ({}))) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      user?: {
+        id?: string;
+        email?: string | null;
+        email_confirmed_at?: string | null;
+        app_metadata?: Record<string, unknown>;
+        user_metadata?: Record<string, unknown>;
+      };
+      message?: string;
+      msg?: string;
+      error_description?: string;
+    };
+    if (!vResp.ok || !vData.access_token) {
+      return {
+        ok: false,
+        message: vData.error_description || vData.msg || vData.message || 'Invalid verification code.',
+      };
+    }
+
+    const expiresIn = typeof vData.expires_in === 'number' ? vData.expires_in : 3600;
+    const jwtInfo = decodeClientJwtAal(vData.access_token);
+    const user: SupabaseAuthUser | undefined = vData.user?.id
+      ? {
+          id: vData.user.id,
+          email: vData.user.email ?? null,
+          emailConfirmedAt: vData.user.email_confirmed_at ?? null,
+          appMetadata: vData.user.app_metadata ?? {},
+          userMetadata: vData.user.user_metadata ?? {},
+        }
+      : undefined;
+    const upgraded: StoredSupabaseSession = {
+      accessToken: vData.access_token,
+      refreshToken: vData.refresh_token,
+      userId: user?.id,
+      email: user?.email ?? undefined,
+      emailConfirmedAt: user?.emailConfirmedAt ?? null,
+      expiresAt: Date.now() + expiresIn * 1000,
+    };
+    return { ok: true, session: upgraded, user, aal: jwtInfo.aal };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'NETWORK_ERROR' };
+  }
+}
+
+export async function supabaseMfaUnenroll(
+  accessToken: string,
+  factorId: string
+): Promise<{ ok: boolean; message?: string }> {
+  const cfg = getLocalClientSupabaseConfig();
+  if (!cfg.configured || !cfg.url || !cfg.anonKey || !accessToken) {
+    return { ok: false, message: 'Supabase Auth is not configured.' };
+  }
+  try {
+    const resp = await fetch(`${cfg.url}/auth/v1/factors/${encodeURIComponent(factorId)}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!resp.ok) {
+      const data = (await resp.json().catch(() => ({}))) as { msg?: string; message?: string; error_description?: string };
+      return { ok: false, message: data.error_description || data.msg || data.message || 'Unable to remove MFA factor.' };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'NETWORK_ERROR' };
   }
 }
 
@@ -656,27 +1035,63 @@ export async function supabaseFetchActiveMemberships(
   userId: string,
   accessToken: string
 ): Promise<V14ActiveMembership[]> {
-  const res = await supabaseRestSelect<{
+  // Step 1: Safe flat select (immune to PostgREST nested FK embed naming mismatches)
+  const memRes = await supabaseRestSelect<{
     id: string;
     org_id: string;
     user_id: string;
     role_code: string;
     status: string;
-    organization?: V14OrganizationSummary | null;
   }>(
     'v14_organization_memberships',
-    `select=id,org_id,user_id,role_code,status,organization:v14_organizations(id,slug,legal_name,trading_name,tax_id,country_code,org_type,verification_status,default_currency)&user_id=eq.${encodeURIComponent(userId)}&status=eq.active&order=created_at.asc`,
+    `select=id,org_id,user_id,role_code,status&user_id=eq.${encodeURIComponent(userId)}&status=eq.active&order=created_at.asc`,
     accessToken
   );
-  if (!res.ok || !res.data) return [];
-  return res.data.map((m) => ({
-    id: m.id,
-    org_id: m.org_id,
-    user_id: m.user_id,
-    role_code: m.role_code,
-    status: m.status,
-    organization: m.organization ?? null,
-  }));
+  if (!memRes.ok || !memRes.data || memRes.data.length === 0) return [];
+
+  const orgIds = [...new Set(memRes.data.map((m) => m.org_id).filter(Boolean))];
+  const roleCodes = [...new Set(memRes.data.map((m) => m.role_code).filter(Boolean))];
+
+  const [orgRes, roleRes] = await Promise.all([
+    orgIds.length > 0
+      ? supabaseRestSelect<V14OrganizationSummary>(
+          'v14_organizations',
+          `select=id,slug,legal_name,trading_name,tax_id,country_code,org_type,verification_status,default_currency&id=in.(${orgIds.map((id) => encodeURIComponent(id)).join(',')})`,
+          accessToken
+        )
+      : Promise.resolve({ ok: true, data: [] as V14OrganizationSummary[], status: 200 }),
+    roleCodes.length > 0
+      ? supabaseRestSelect<{ code: string; name?: string; scope?: string; permissions?: string[] }>(
+          'v14_roles',
+          `select=code,name,scope,permissions&code=in.(${roleCodes.map((c) => encodeURIComponent(c)).join(',')})`,
+          accessToken
+        )
+      : Promise.resolve({ ok: true, data: [] as { code: string; name?: string; scope?: string; permissions?: string[] }[], status: 200 }),
+  ]);
+
+  const orgMap = new Map<string, V14OrganizationSummary>();
+  if (orgRes.ok && orgRes.data) {
+    for (const o of orgRes.data) orgMap.set(o.id, o);
+  }
+  const roleMap = new Map<string, { code: string; name?: string; scope?: string; permissions?: string[] }>();
+  if (roleRes.ok && roleRes.data) {
+    for (const r of roleRes.data) roleMap.set(r.code, r);
+  }
+
+  return memRes.data.map((m) => {
+    const roleMeta = roleMap.get(m.role_code);
+    return {
+      id: m.id,
+      org_id: m.org_id,
+      user_id: m.user_id,
+      role_code: m.role_code,
+      role_name: roleMeta?.name ?? null,
+      role_scope: roleMeta?.scope ?? null,
+      permissions: Array.isArray(roleMeta?.permissions) ? roleMeta.permissions : [],
+      status: m.status,
+      organization: orgMap.get(m.org_id) ?? null,
+    };
+  });
 }
 
 export function shouldUseDemoFallback(): boolean {

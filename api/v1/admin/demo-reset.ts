@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
   applySecurityHeaders,
-  authorizeAction,
+  authorizeAdminWithMfa,
   getAppMode,
   recordServerAudit,
   resolveRequestSessionAsync,
@@ -60,13 +60,25 @@ export default async function handler(req: IncomingMessage & { body?: Record<str
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
 
   const mode = getAppMode();
+  if (mode === 'PRODUCTION_MODE') {
+    res.statusCode = 403;
+    res.end(
+      JSON.stringify({
+        ok: false,
+        code: 'DEMO_DISABLED_IN_PRODUCTION',
+        error: 'DEMO reset endpoints are disabled in PRODUCTION_MODE.',
+      })
+    );
+    return;
+  }
+
   const session = await resolveRequestSessionAsync(req);
 
   if (mode !== 'DEMO_MODE') {
-    const authz = authorizeAction(session, 'admin:manage');
+    const authz = authorizeAdminWithMfa(session, 'admin:manage', { requireAal2: true });
     if (!authz.allowed) {
       res.statusCode = authz.status;
-      res.end(JSON.stringify({ error: authz.reason }));
+      res.end(JSON.stringify({ ok: false, code: authz.code, error: authz.reason }));
       return;
     }
   }

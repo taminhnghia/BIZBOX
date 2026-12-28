@@ -5,7 +5,7 @@ import {
   checkRateLimit,
   getClientIp,
   getServerAuditLogs,
-  resolveRequestSession,
+  resolveRequestSessionAsync,
 } from '../../_shared/security.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
@@ -21,8 +21,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify({ error: 'Rate limit exceeded.' }));
     return;
   }
-  const session = resolveRequestSession(req);
-  if (!session) {
+  const session = await resolveRequestSessionAsync(req);
+  if (!session || (session.mode !== 'DEMO_MODE' && session.authenticated === false)) {
     res.statusCode = 401;
     res.end(JSON.stringify({ error: 'Authentication required.' }));
     return;

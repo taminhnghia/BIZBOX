@@ -1468,9 +1468,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast(`Đã cập nhật xác thực nhà bán: ${status}`);
   };
 
-  const exportDemoData = () => dbAdapter.exportSnapshot();
+  const exportDemoData = () => {
+    if (!demo) {
+      return JSON.stringify({ ok: false, code: 'DEMO_DISABLED_IN_PRODUCTION' });
+    }
+    return dbAdapter.exportSnapshot();
+  };
 
   const importDemoData = (jsonText: string) => {
+    if (!demo) {
+      const msg: Record<Locale, string> = {
+        vi: 'Nhập dữ liệu snapshot mẫu bị khóa trong môi trường Production.',
+        en: 'Importing sample snapshots is disabled in Production mode.',
+        zh: '生产模式下已禁用导入示例快照。',
+        ja: '本番モードではサンプルスナップショットのインポートは無効です。',
+        ko: '프로덕션 모드에서는 샘플 스냅샷 가져오기가 비활성화됩니다.',
+      };
+      toast(msg[locale] || msg.vi, 'warning');
+      return { ok: false, importedKeys: 0, rejectedKeys: [], failedWrites: [], error: 'DEMO_DISABLED_IN_PRODUCTION' };
+    }
     const res = dbAdapter.importSnapshot(jsonText);
     if (res.ok) {
       toast(`Đã nhập thành công ${res.importedKeys} nhóm dữ liệu v3. Tải lại trang để đồng bộ toàn bộ.`, 'success');

@@ -11,6 +11,7 @@ export interface SupabasePublicConfig {
   url: string | null;
   anonKeyConfigured: boolean;
   googleOAuthEnabled: boolean;
+  googleOAuthConfigStatus: 'configured_via_env' | 'supabase_dashboard_managed' | 'missing_supabase_config';
   realtimeEnabled: boolean;
 }
 
@@ -50,12 +51,19 @@ export function getSupabasePublicConfig(env: NodeJS.ProcessEnv = process.env): S
   const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const anonKey = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
   const googleClientId = (env.GOOGLE_OAUTH_CLIENT_ID || '').trim();
+  const configured = Boolean(url && anonKey);
+  const googleOAuthConfigStatus: SupabasePublicConfig['googleOAuthConfigStatus'] = !configured
+    ? 'missing_supabase_config'
+    : googleClientId
+      ? 'configured_via_env'
+      : 'supabase_dashboard_managed';
   return {
-    configured: Boolean(url && anonKey),
+    configured,
     url: url ? url : null,
     anonKeyConfigured: Boolean(anonKey),
-    googleOAuthEnabled: Boolean(url && anonKey && googleClientId),
-    realtimeEnabled: Boolean(url && anonKey),
+    googleOAuthEnabled: Boolean(configured && googleClientId),
+    googleOAuthConfigStatus,
+    realtimeEnabled: configured,
   };
 }
 

@@ -802,7 +802,7 @@ async function main() {
   });
 
   // 24. Single source of truth version & Git commit SHA parity
-  await test('V22.2: package.json, Version, Health, and Readiness all report exact same 22.2.0 version and commitSha', async () => {
+  await test('V22.2: package.json, Version, Health, and Readiness all report exact same 22.3.0 version and commitSha', async () => {
     clearDbHealthCache();
     setDbHealthFetchForTests(async () =>
       new Response(JSON.stringify({ selectOne: true, checks: { selectOne: true, v14Organizations: true, v22PublicDirectory: true, v22ImportBatches: true, v22_1SearchRpc: true } }), { status: 200 })
@@ -811,9 +811,9 @@ async function main() {
     const v = getVersionPayload(prodEnvBase);
     const h = await getHealthPayloadAsync({ env: prodEnvBase, bypassCache: true });
     const r = await getReadinessPayloadAsync({ env: prodEnvBase, bypassCache: true });
-    assert.equal(v.version, '22.2.0');
-    assert.equal(h.payload.version, '22.2.0');
-    assert.equal(r.payload.version, '22.2.0');
+    assert.equal(v.version, '22.3.0');
+    assert.equal(h.payload.version, '22.3.0');
+    assert.equal(r.payload.version, '22.3.0');
     assert.equal(v.commitSha, 'abcdef1234567890abcdef1234567890abcdef12');
     assert.equal(h.payload.commitSha, v.commitSha);
     assert.equal(r.payload.commitSha, v.commitSha);

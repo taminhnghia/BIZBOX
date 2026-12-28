@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
   applySecurityHeaders,
-  authorizeAction,
+  authorizeAdminWithMfa,
   getAppMode,
   getServerAuditLogs,
   resolveRequestSessionAsync,
@@ -19,10 +19,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const mode = getAppMode();
   const session = await resolveRequestSessionAsync(req);
   if (mode !== 'DEMO_MODE') {
-    const authz = authorizeAction(session, 'audit:read');
+    const authz = authorizeAdminWithMfa(session, 'audit:read', {
+      requireAal2: session?.role === 'platform_admin' || session?.isPlatformAdmin === true,
+    });
     if (!authz.allowed) {
       res.statusCode = authz.status;
-      res.end(JSON.stringify({ error: authz.reason }));
+      res.end(JSON.stringify({ ok: false, code: authz.code, error: authz.reason }));
       return;
     }
   }
