@@ -387,6 +387,13 @@ async function main() {
       assert.ok(!/DISABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(sqlNoComments), 'Must never disable RLS');
     });
 
+    await test('Connected /admin routes to unified live center; empty demo plan cannot crash', () => {
+      const app = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+      const legacy = fs.readFileSync(path.resolve('src/modules/AdminView.tsx'), 'utf8');
+      assert.match(app, /case 'admin':[\s\S]*?isDemoMode\(\) \? <AdminView \/> : <AdminCenter30View \/>/);
+      assert.match(legacy, /if \(!y2031\) \{[\s\S]*?return \([\s\S]*?const takeRate2031 = y2031\.gmv/);
+    });
+
     // 11. Version parity & zero stale V10.1/V11.0/V22.3.1 labels in core UI views
     await test('11. Version parity 22.4.0 / V22.4 / 13 migrations and zero stale banners in core UI modules', () => {
       const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
