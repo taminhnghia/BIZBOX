@@ -456,7 +456,7 @@ export function LegalPageView() {
         <h1 className="text-2xl font-bold text-[#101828] flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-[#155EEF]" /> {showPrivacy && showTerms ? (vi ? 'Điều khoản & Quyền riêng tư' : 'Terms & privacy') : showPrivacy ? privacyTitle : termsTitle}
         </h1>
-        <p className="text-sm text-[#475467]">{vi ? 'Bản dự thảo cho giai đoạn vận hành thử nghiệm — đang chờ chủ đơn vị vận hành xác nhận.' : 'Draft for pilot operation — pending operator review and approval.'}</p>
+        <p className="text-sm text-[#475467]">{vi ? 'Áp dụng cho giai đoạn vận hành thử nghiệm BIZBOX 360 · 28/12/2026.' : 'Applies to BIZBOX 360 pilot operation · 28 December 2026.'}</p>
         <nav className="flex flex-wrap gap-4 text-sm text-[#155EEF]">
           <a href="/">{vi ? 'Trang chủ BIZBOX' : 'BIZBOX home'}</a>
           <a href="/privacy">{privacyTitle}</a>
