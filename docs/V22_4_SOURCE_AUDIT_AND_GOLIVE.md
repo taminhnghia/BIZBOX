@@ -12,7 +12,7 @@
 |---|---|---|
 | Identity, RBAC & MFA (`api/_shared/identityResolver.ts`, `/api/v1/auth/me`, Account Center) | **Production** | Supabase Auth JWT + `v14_user_profiles`, `v14_organizations`, `v14_organization_memberships`, `v14_roles` (`name_vi, name_en, requires_mfa`), fail-closed HTTP `503` on lookup error, MFA `aal2` enforced. |
 | Health, Readiness & Version (`/api/v1/health`, `/api/v1/readiness`, `/api/v1/version`) | **Production** | Live async PostgreSQL/PostgREST probe with caching/timeout; single source of truth `src/lib/releaseInfo.ts` (`22.4.0`, `V22.4`, `13` migrations). |
-| Unified Admin Command Center (`AdminCenter30View.tsx`, `/api/v1/admin/overview`, `/api/v1/admin/master-data`, `/api/v1/admin/audit`) | **Production** | Live KPIs via `v22_4_admin_overview_stats()` RPC (fallback only to live PostgREST `Content-Range` counts, never mock KPIs), 12-domain CRUD/search/filter/Real-vs-Demo filter/pagination/CSV export, persistent `v14_audit_logs`, MFA `aal2` gated. |
+| Unified Admin Command Center (`AdminCenter30View.tsx`, `/api/v1/admin/overview`, `/api/v1/admin/master-data`, `/api/v1/admin/audit`) | **Production** | Live KPIs via server-only `v22_4_admin_overview_stats()` RPC (SECURITY INVOKER; EXECUTE granted only to service_role; server checks platform admin and AAL2) (fallback only to live PostgREST `Content-Range` counts, never mock KPIs), 12-domain CRUD/search/filter/Real-vs-Demo filter/pagination/CSV export, persistent `v14_audit_logs`, MFA `aal2` gated. |
 | Master Data Studio (`AdminDataStudioView.tsx`) | **Hybrid (Production + MD Catalog)** | Real CSV/TSV/XLSX/JSON dry-run (`xlsxCodec.ts` / `importExport.ts`), persistent import batches & rollback via `/api/v1/admin/directory-import` in non-DEMO mode, MD01–MD40 taxonomy library + `V22PilotImportPanel`. |
 | Business Directory & Storefront (`/api/v1/directory/index.ts`, `DirectoryView`) | **Production** | Provenance separation, claim & moderation workflows; `view=admin-private` hardened with MFA `aal2` in V22.4. |
 | Contact Sphere & Power Team (`SpheresPowerTeamsView.tsx`) | **Hybrid** | Fetches live `/api/v1/directory?view=taxonomy` in non-DEMO mode with honest source banner; interactive simulation cards stay local/sandboxed until mutated via `/admin`. |
@@ -36,7 +36,7 @@
 | Check | Status | Notes |
 |---|---|---|
 | TypeScript & Vite build (`compile_applet` + `lint_applet`) | Verified locally | Run before release closeout. |
-| V22.4 regression suite (`npm run test:v22_4`) | Verified locally | Adapter isolation, MFA `aal2` gates, live overview/fallback/503, CSV formula safety, field allowlist, audit DB write, migration #13 least-privilege SQL, version parity. |
+| V22.4 regression suite (`npm run test:v22_4`) | Verified locally | Adapter isolation, MFA `aal2` gates, live overview/fallback/503, CSV formula safety, field allowlist, audit DB write, migration #13 least-privilege SQL (server-only RPC; no SECURITY DEFINER bypass), version parity. |
 | V22.3.1 identity/RBAC/MFA regression (`npm run test:v22_3`) | Verified locally | Preserves V22.3.1 baseline intact (13/13). |
 | V22 directory/pilot suite (`npm run test:v22`) | Verified locally | Preserves V22.0–V22.2 behavior. |
 | Core, V18, 60 Tools suites | Verified locally | `npm test`, `npm run test:v18`, `npm run test:tools`. |

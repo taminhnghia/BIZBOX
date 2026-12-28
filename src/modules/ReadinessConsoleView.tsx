@@ -110,6 +110,7 @@ export function ReadinessConsoleView() {
     void loadData(false);
   }, []);
 
+  const blockers = [...new Set(readiness?.blockers ?? [])];
   const flagEntries = readiness ? Object.entries(readiness.featureFlags) : [];
   const enabledFlagCount = flagEntries.filter(([, v]) => v).length;
   const dbConnected = readiness?.databaseConnected === true;
@@ -270,13 +271,13 @@ export function ReadinessConsoleView() {
             </section>
           )}
 
-          {readiness.blockers && readiness.blockers.length > 0 && (
+          {blockers.length > 0 && (
             <section className="bg-[#FFFAEB] border border-[#FEDF89] rounded-lg p-5 space-y-2">
               <h2 className="text-sm font-bold text-[#B54708]">
-                Các điều kiện chưa đạt để vận hành chính thức ({readiness.blockers.length})
+                Các điều kiện chưa đạt để vận hành chính thức ({blockers.length})
               </h2>
               <div className="flex flex-wrap gap-2">
-                {readiness.blockers.map((b) => (
+                {blockers.map((b) => (
                   <span
                     key={b}
                     className="px-2.5 py-1 rounded bg-white border border-[#FEDF89] font-mono text-[11px] font-semibold text-[#B54708]"

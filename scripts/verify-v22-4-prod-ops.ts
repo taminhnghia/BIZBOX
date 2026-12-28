@@ -8,7 +8,7 @@ import adminOverviewHandler from '../api/v1/admin/overview.ts';
 import adminMasterDataHandler from '../api/v1/admin/master-data.ts';
 import adminAuditHandler from '../api/v1/admin/audit.ts';
 import directoryHandler from '../api/v1/directory/index.ts';
-import { getVersionPayload } from '../api/_shared/platformInfo.ts';
+import { getReadinessPayloadAsync, getVersionPayload } from '../api/_shared/platformInfo.ts';
 import {
   LocalDemoRepositoryAdapter,
   SupabasePostgresAdapter,
@@ -379,9 +379,26 @@ async function main() {
       const sqlNoComments = sql.replace(/--.*$/gm, '');
       assert.ok(sqlNoComments.includes('v22_4_admin_overview_stats'), 'Must define v22_4_admin_overview_stats RPC');
       assert.ok(sqlNoComments.includes('REVOKE ALL'), 'Must revoke broad privileges');
-      assert.ok(sqlNoComments.includes('bizbox_is_platform_admin_aal2'), 'Must guard RPC with AAL2 admin check');
+      assert.match(sqlNoComments, /SECURITY\s+INVOKER/i, 'RPC must use caller privileges');
+      assert.doesNotMatch(sqlNoComments, /SECURITY\s+DEFINER|\bcurrent_user\b/i, 'No definer or owner bypass');
+      assert.match(sqlNoComments, /REVOKE ALL ON FUNCTION public\.v22_4_admin_overview_stats\(\) FROM PUBLIC, anon, authenticated;/i);
+      assert.match(sqlNoComments, /GRANT EXECUTE ON FUNCTION public\.v22_4_admin_overview_stats\(\) TO service_role;/i);
       assert.ok(!/\bGRANT\s+ALL\b/i.test(sqlNoComments), 'Must never use GRANT ALL');
       assert.ok(!/DISABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(sqlNoComments), 'Must never disable RLS');
+    });
+
+    await test('Connected /admin routes to unified live center; empty demo plan cannot crash', () => {
+      const app = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+      const legacy = fs.readFileSync(path.resolve('src/modules/AdminView.tsx'), 'utf8');
+      assert.match(app, /case 'admin':[\s\S]*?isDemoMode\(\) \? <AdminView \/> : <AdminCenter30View \/>/);
+      assert.match(legacy, /if \(!y2031\) \{[\s\S]*?return \([\s\S]*?const takeRate2031 = y2031\.gmv/);
+    });
+
+    await test('Readiness includes each blocker once when database is not configured', async () => {
+      const { payload } = await getReadinessPayloadAsync({ env: { APP_MODE: 'DEMO_MODE' }, bypassCache: true });
+      assert.equal(payload.blockers.filter((code) => code === 'DATABASE_NOT_CONFIGURED').length, 1);
+      assert.equal(new Set(payload.blockers).size, payload.blockers.length);
+      assert.equal(payload.readyForProduction, false);
     });
 
     // 11. Version parity & zero stale V10.1/V11.0/V22.3.1 labels in core UI views

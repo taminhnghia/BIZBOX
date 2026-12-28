@@ -22,6 +22,8 @@ GRANT SELECT ON
 TO service_role;
 
 GRANT INSERT ON public.v14_audit_logs TO service_role;
+-- Preview persists a batch and its staging rows; failure recovery and conflict resolution update them.
+GRANT INSERT, UPDATE ON public.v22_import_batches, public.v22_import_rows TO service_role;
 GRANT INSERT, UPDATE ON
   public.v22_contact_spheres,
   public.v22_power_teams,
@@ -47,29 +49,15 @@ ALTER TABLE public.v22_import_batches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.v22_business_claim_requests ENABLE ROW LEVEL SECURITY;
 
 -- 3. Authoritative aggregate KPI RPC for Unified Admin Command Center & Master Data Studio.
---    Callable ONLY by service_role OR verified platform_admin with MFA AAL2.
+--    Callable ONLY by service_role; the server API enforces platform admin MFA AAL2.
 CREATE OR REPLACE FUNCTION public.v22_4_admin_overview_stats()
 RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public, auth
 AS $$
-DECLARE
-  v_role text := COALESCE(auth.role(), '');
-  v_allowed boolean := false;
 BEGIN
-  IF v_role = 'service_role' OR current_user IN ('postgres', 'service_role') THEN
-    v_allowed := true;
-  ELSIF public.bizbox_is_platform_admin_aal2() THEN
-    v_allowed := true;
-  END IF;
-
-  IF NOT v_allowed THEN
-    RAISE EXCEPTION 'FORBIDDEN: Platform admin with verified MFA AAL2 is required.'
-      USING ERRCODE = '42501';
-  END IF;
-
   RETURN jsonb_build_object(
     'generatedAt', NOW(),
     'organizationsTotal', (SELECT COUNT(*)::int FROM public.v14_organizations),
@@ -96,8 +84,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.v22_4_admin_overview_stats() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.v22_4_admin_overview_stats() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.v22_4_admin_overview_stats() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.v22_4_admin_overview_stats() TO service_role;
 
 COMMENT ON FUNCTION public.v22_4_admin_overview_stats() IS
-  'BIZBOX V22.4: Returns live production counts for Unified Admin Command Center. Requires service_role or platform_admin with MFA AAL2.';
+  'BIZBOX V22.4: Returns live production counts for Unified Admin Command Center. Service-role only; the server admin API requires verified MFA AAL2.';
