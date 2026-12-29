@@ -10,10 +10,13 @@ import {
 import {
   appendSupabaseAuditLog,
   getDemoOnboardingApplication,
+  getSupabaseOnboardingApplicationById,
   insertSupabaseOnboardingApplication,
+  isValidV24Uuid,
   listDemoOnboardingApplications,
   makeV24Uuid,
   patchSupabaseOnboardingStatus,
+  querySupabaseOnboardingDuplicates,
   querySupabaseOnboardingList,
   saveDemoOnboardingApplication,
   type StoredOnboardingApplication,
@@ -201,9 +204,13 @@ export default async function v24OnboardingHandler(req: IncomingMessage, res: Se
       return;
     }
 
-    const existingList = await querySupabaseOnboardingList({ ownerUserId: session.actorId, limit: 100 });
-    const dup = existingList.ok
-      ? detectOnboardingDuplicates(existingList.rows, s)
+    const dupLookup = await querySupabaseOnboardingDuplicates({
+      normalizedTaxId: s.normalizedTaxId,
+      businessSlug: s.businessSlug,
+      applicantEmail: s.applicantEmail,
+    });
+    const dup = dupLookup.ok
+      ? detectOnboardingDuplicates(dupLookup.candidates, s)
       : { hasDuplicate: false, reasons: [], matchedIds: [] };
 
     const record: StoredOnboardingApplication = {
@@ -299,10 +306,27 @@ export default async function v24OnboardingHandler(req: IncomingMessage, res: Se
       return;
     }
 
+    if (!isValidV24Uuid(id)) {
+      sendJson(res, 400, { ok: false, code: 'INVALID_APPLICATION_ID', error: 'Valid application UUID is required.' });
+      return;
+    }
+
+    // Load authoritative state from Supabase — NEVER trust client-supplied currentStatus or ownerUserId!
+    const existingRes = await getSupabaseOnboardingApplicationById(id);
+    if (!existingRes.ok) {
+      sendJson(res, 503, { ok: false, code: existingRes.errorCode, error: 'Database unavailable.' });
+      return;
+    }
+    if (!existingRes.row) {
+      sendJson(res, 404, { ok: false, code: 'NOT_FOUND', error: 'Application not found.' });
+      return;
+    }
+
+    const authoritativeRow = existingRes.row;
     const isAdmin = session.role === 'platform_admin' || session.isPlatformAdmin === true;
     const mfaAal2 = session.aal === 'aal2';
-    const currentStatus = String(body.currentStatus || 'submitted') as OnboardingWorkflowStatus;
-    const ownerUserId = typeof body.ownerUserId === 'string' ? body.ownerUserId : null;
+    const currentStatus = authoritativeRow.workflowStatus;
+    const ownerUserId = authoritativeRow.ownerUserId;
 
     const decision = canTransitionOnboardingStatus({
       from: currentStatus,

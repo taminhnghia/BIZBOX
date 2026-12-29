@@ -94,6 +94,11 @@ export function makeV24Uuid(): string {
   return crypto.randomUUID();
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isValidV24Uuid(value: string): boolean {
+  return UUID_REGEX.test(String(value || '').trim());
+}
+
 function getSupabaseRestConfig(): { url: string; key: string } | null {
   const url = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -208,6 +213,160 @@ export async function insertSupabaseOnboardingApplication(
   }
 }
 
+export async function getSupabaseOnboardingApplicationById(
+  id: string
+): Promise<{ ok: true; row: StoredOnboardingApplication | null } | { ok: false; errorCode: string }> {
+  const cfg = getSupabaseRestConfig();
+  if (!cfg) return { ok: false, errorCode: 'DATABASE_NOT_CONFIGURED' };
+  if (!isValidV24Uuid(id)) return { ok: false, errorCode: 'INVALID_UUID' };
+
+  const qs = new URLSearchParams();
+  qs.set('select', 'id,idempotency_key,owner_user_id,form_id,form_slug,applicant_email,legal_name,brand_name,normalized_tax_id,province_code,business_slug,claim_target_org_id,is_claim_request,workflow_status,verification_provenance,auto_granted_admin,auto_granted_commercial,locale,payload,review_note,reviewed_by,reviewed_at,is_demo,created_at,updated_at');
+  qs.set('id', `eq.${id}`);
+  qs.set('limit', '1');
+
+  try {
+    const resp = await getFetch()(`${cfg.url}/rest/v1/v24_onboarding_applications?${qs.toString()}`, {
+      method: 'GET',
+      headers: {
+        apikey: cfg.key,
+        Authorization: `Bearer ${cfg.key}`,
+        Accept: 'application/json',
+      },
+    });
+    if (!resp.ok) return { ok: false, errorCode: `DB_READ_${resp.status}` };
+    const raw = (await resp.json()) as Array<Record<string, unknown>>;
+    if (!raw.length) return { ok: true, row: null };
+    const r = raw[0];
+    return {
+      ok: true,
+      row: {
+        id: String(r.id),
+        idempotencyKey: String(r.idempotency_key || ''),
+        ownerUserId: r.owner_user_id ? String(r.owner_user_id) : null,
+        formId: String(r.form_id),
+        formSlug: String(r.form_slug),
+        applicantEmail: String(r.applicant_email),
+        legalName: String(r.legal_name || ''),
+        brandName: String(r.brand_name || ''),
+        normalizedTaxId: r.normalized_tax_id ? String(r.normalized_tax_id) : null,
+        provinceCode: String(r.province_code || ''),
+        businessSlug: r.business_slug ? String(r.business_slug) : null,
+        claimTargetOrgId: r.claim_target_org_id ? String(r.claim_target_org_id) : null,
+        isClaimRequest: Boolean(r.is_claim_request),
+        workflowStatus: String(r.workflow_status) as OnboardingWorkflowStatus,
+        verificationProvenance: String(r.verification_provenance || 'self_declared') as VerificationProvenance,
+        autoGrantedAdmin: false,
+        autoGrantedCommercial: false,
+        locale: String(r.locale || 'vi') as Locale,
+        payload: (r.payload && typeof r.payload === 'object' ? r.payload : {}) as Record<string, string | number>,
+        reviewNote: r.review_note ? String(r.review_note) : null,
+        reviewedBy: r.reviewed_by ? String(r.reviewed_by) : null,
+        reviewedAt: r.reviewed_at ? String(r.reviewed_at) : null,
+        isDemo: Boolean(r.is_demo),
+        createdAt: String(r.created_at || ''),
+        updatedAt: String(r.updated_at || ''),
+      },
+    };
+  } catch {
+    return { ok: false, errorCode: 'DATABASE_UNREACHABLE' };
+  }
+}
+
+export async function querySupabaseOnboardingDuplicates(params: {
+  normalizedTaxId?: string | null;
+  businessSlug?: string | null;
+  applicantEmail?: string | null;
+}): Promise<{ ok: true; candidates: Array<{ id: string; normalizedTaxId: string | null; businessSlug: string | null; applicantEmail: string | null }> } | { ok: false; errorCode: string }> {
+  const cfg = getSupabaseRestConfig();
+  if (!cfg) return { ok: false, errorCode: 'DATABASE_NOT_CONFIGURED' };
+
+  const filters: string[] = [];
+  if (params.normalizedTaxId) {
+    filters.push(`normalized_tax_id.eq.${encodeURIComponent(params.normalizedTaxId)}`);
+  }
+  if (params.businessSlug) {
+    filters.push(`business_slug.eq.${encodeURIComponent(params.businessSlug)}`);
+  }
+  if (params.applicantEmail) {
+    filters.push(`applicant_email.eq.${encodeURIComponent(params.applicantEmail.toLowerCase())}`);
+  }
+  if (filters.length === 0) return { ok: true, candidates: [] };
+
+  const qs = new URLSearchParams();
+  // Select only minimal matching keys so other applicants' PII is never leaked.
+  qs.set('select', 'id,normalized_tax_id,business_slug,applicant_email');
+  qs.set('is_demo', 'eq.false');
+  qs.set('or', `(${filters.join(',')})`);
+  qs.set('limit', '10');
+
+  try {
+    const resp = await getFetch()(`${cfg.url}/rest/v1/v24_onboarding_applications?${qs.toString()}`, {
+      method: 'GET',
+      headers: {
+        apikey: cfg.key,
+        Authorization: `Bearer ${cfg.key}`,
+        Accept: 'application/json',
+      },
+    });
+    if (!resp.ok) return { ok: false, errorCode: `DB_READ_${resp.status}` };
+    const raw = (await resp.json()) as Array<Record<string, unknown>>;
+    return {
+      ok: true,
+      candidates: raw.map((r) => ({
+        id: String(r.id),
+        normalizedTaxId: r.normalized_tax_id ? String(r.normalized_tax_id) : null,
+        businessSlug: r.business_slug ? String(r.business_slug) : null,
+        // Mask email unless it belongs to the exact same query email
+        applicantEmail:
+          params.applicantEmail &&
+          String(r.applicant_email || '').toLowerCase() === params.applicantEmail.toLowerCase()
+            ? String(r.applicant_email)
+            : null,
+      })),
+    };
+  } catch {
+    return { ok: false, errorCode: 'DATABASE_UNREACHABLE' };
+  }
+}
+
+export async function insertSupabaseDocumentMeta(
+  doc: StoredDocumentMeta
+): Promise<{ ok: true; row: StoredDocumentMeta } | { ok: false; errorCode: string }> {
+  const cfg = getSupabaseRestConfig();
+  if (!cfg) return { ok: false, errorCode: 'DATABASE_NOT_CONFIGURED' };
+
+  try {
+    const resp = await getFetch()(`${cfg.url}/rest/v1/v24_verification_documents`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.key,
+        Authorization: `Bearer ${cfg.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        id: doc.id,
+        application_id: doc.applicationId,
+        owner_user_id: doc.ownerUserId,
+        storage_bucket: 'private-verification-docs',
+        storage_path: doc.storagePath,
+        document_type: doc.documentType,
+        original_filename: doc.originalFilename,
+        mime_type: doc.mimeType,
+        size_bytes: doc.sizeBytes,
+        sha256_checksum: doc.sha256Checksum,
+        review_status: 'self_declared',
+        is_demo: false,
+      }),
+    });
+    if (!resp.ok) return { ok: false, errorCode: `DB_DOC_WRITE_${resp.status}` };
+    return { ok: true, row: doc };
+  } catch {
+    return { ok: false, errorCode: 'DATABASE_UNREACHABLE' };
+  }
+}
+
 export async function patchSupabaseOnboardingStatus(params: {
   id: string;
   workflowStatus: OnboardingWorkflowStatus;
@@ -217,6 +376,7 @@ export async function patchSupabaseOnboardingStatus(params: {
 }): Promise<{ ok: true } | { ok: false; errorCode: string }> {
   const cfg = getSupabaseRestConfig();
   if (!cfg) return { ok: false, errorCode: 'DATABASE_NOT_CONFIGURED' };
+  if (!isValidV24Uuid(params.id)) return { ok: false, errorCode: 'INVALID_UUID' };
 
   try {
     const resp = await getFetch()(

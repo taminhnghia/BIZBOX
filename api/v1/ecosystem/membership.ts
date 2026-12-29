@@ -34,7 +34,8 @@ export default async function ecosystemMembershipHandler(req: Request, res: Resp
       res.json({
         ok: true,
         mode,
-        simulatedOnly: !inProd,
+        simulatedOnly: true,
+        source: 'memory_simulation_pending_sync_table',
         ...checkMembershipDeduplication([record], { ecosystemOrgId: orgId, sourceAppId, planCode: candidatePlan }),
       });
       return;
@@ -61,7 +62,8 @@ export default async function ecosystemMembershipHandler(req: Request, res: Resp
   res.json({
     ok: true,
     mode,
-    simulatedOnly: !inProd,
+    simulatedOnly: true,
+    source: 'memory_simulation_pending_sync_table',
     featureFlags: COMMERCIAL_FEATURE_FLAGS_V23,
     membership: record,
   });

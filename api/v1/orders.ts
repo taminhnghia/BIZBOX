@@ -10,7 +10,7 @@ import {
   checkRateLimit,
   getClientIp,
   recordServerAudit,
-  resolveRequestSession,
+  resolveRequestSessionAsync,
   sharedIdempotencyStore,
 } from '../_shared/security.js';
 import { getDurablePersistenceBundle } from '../_shared/durableStores.js';
@@ -41,7 +41,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     return;
   }
 
-  const session = resolveRequestSession(req);
+  const session = await resolveRequestSessionAsync(req);
   if (!session) {
     res.statusCode = 401;
     res.end(JSON.stringify({ error: 'Authentication required in CONNECTED_STAGING / PRODUCTION_MODE.' }));
@@ -129,8 +129,11 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     idempotencyStorage: sharedIdempotencyStore.durability,
     idempotencyNote: 'in_memory_demo_only_not_durable_across_serverless_instances',
     createdAt: new Date().toISOString(),
-    demoOnly: true,
-    paymentStatus: 'not_processed_demo_mode',
+    demoOnly: session.mode === 'DEMO_MODE',
+    paymentStatus:
+      session.mode === 'DEMO_MODE'
+        ? 'not_processed_demo_mode'
+        : 'pending_manual_confirmation_payments_locked',
     currency: priced.currency,
     totalGmvVnd: priced.totalGmvVnd,
     totalVatVnd: priced.totalVatVnd,

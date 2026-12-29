@@ -5,9 +5,16 @@ Allow: /zh/
 Allow: /ja/
 Allow: /ko/
 Disallow: /admin
+Disallow: /admin-center
 Disallow: /account
+Disallow: /auth/callback
+Disallow: /business-hub
+Disallow: /buyer
+Disallow: /seller
 Disallow: /governance
 Disallow: /readiness
+Disallow: /integration-control
+Disallow: /super-id
 Disallow: /api/
 
-Sitemap: https://bizbox-nine.vercel.app/sitemap.xml
+Sitemap: https://bizboxvietnam.com/sitemap.xml

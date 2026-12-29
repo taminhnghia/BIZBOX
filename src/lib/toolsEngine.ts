@@ -422,7 +422,7 @@ export function exportToolResultJson(
 ): string {
   return JSON.stringify(
     {
-      version: '24.0.0',
+      version: '25.0.0',
       toolId: tool.id,
       slug: tool.slug,
       locale,

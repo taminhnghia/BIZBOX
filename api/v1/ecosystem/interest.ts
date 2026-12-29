@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { getAppMode, recordServerAudit } from '../../_shared/security.ts';
+import { checkRateLimit, getAppMode, getClientIp, recordServerAudit } from '../../_shared/security.ts';
 import {
   recordDemoInterestLead,
   validateInterestLeadPayload,
@@ -9,6 +9,11 @@ export default async function ecosystemInterestHandler(req: Request, res: Respon
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'Method not allowed.' });
+    return;
+  }
+  const rl = checkRateLimit(`eco-interest:${getClientIp(req)}`, 20);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, code: 'RATE_LIMITED', error: 'Too many requests. Please try again later.' });
     return;
   }
 

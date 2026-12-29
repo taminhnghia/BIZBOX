@@ -101,7 +101,7 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
         <div className="space-y-1.5 max-w-2xl">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">
-              Contact Spheres · Power Teams · V24.0
+              Contact Spheres · Power Teams · V25.0
             </p>
             <ContextualHelpLink screenKey="power_teams" />
           </div>
@@ -137,7 +137,7 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
           <span>
             {liveStatus === 'loading' && 'Đang tải danh mục Contact Sphere & Power Team từ Supabase...'}
             {liveStatus === 'loaded' &&
-              `Nguồn thực tế Supabase: ${liveSpheres?.length ?? 0} Contact Sphere · ${livePowerTeams?.length ?? 0} Power Team. Các thẻ tương tác bên dưới đang hiển thị bản đồ trải nghiệm cục bộ — quản trị bản ghi thật tại Trung tâm Quản trị V24.0.`}
+              `Nguồn thực tế Supabase: ${liveSpheres?.length ?? 0} Contact Sphere · ${livePowerTeams?.length ?? 0} Power Team. Các thẻ tương tác bên dưới đang hiển thị bản đồ trải nghiệm cục bộ — quản trị bản ghi thật tại Trung tâm Quản trị V25.0.`}
             {liveStatus === 'error' &&
               `Không thể tải danh mục từ Supabase (${liveError}). Hệ thống không tự động trộn dữ liệu mẫu thành dữ liệu thật.`}
           </span>
@@ -146,16 +146,16 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
             onClick={() => navigate('/admin')}
             className="font-semibold underline cursor-pointer shrink-0"
           >
-            Mở Quản trị V24.0
+            Mở Quản trị V25.0
           </button>
         </div>
       )}
 
-      {/* V24.0 Pilot Taxonomy (Contact Spheres & Power Teams — additive, non-BNI) */}
+      {/* V25.0 Pilot Taxonomy (Contact Spheres & Power Teams — additive, non-BNI) */}
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#101828]">
-            Danh mục chuẩn hóa V24.0 ({displayPilotSpheres.length} Contact Sphere · {displayPilotPowerTeams.length} Power Team)
+            Danh mục chuẩn hóa V25.0 ({displayPilotSpheres.length} Contact Sphere · {displayPilotPowerTeams.length} Power Team)
           </h2>
           <span className="text-[11px] text-[#667085]">
             {!isDemoMode && liveStatus === 'loaded'

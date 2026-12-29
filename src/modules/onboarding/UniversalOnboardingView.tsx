@@ -134,12 +134,18 @@ export function UniversalOnboardingView({ formSlug }: { formSlug?: string }) {
   }, [auth.user?.email, applicantEmail]);
 
   useEffect(() => {
-    if (demo || !auth.isAuthenticated) return;
+    if (demo || !auth.isAuthenticated || !auth.session?.accessToken) return;
     let cancelled = false;
     (async () => {
       try {
-        const resp = await fetch('/api/v1/onboarding', { cache: 'no-store' });
-        if (!resp.ok) return;
+        const resp = await fetch('/api/v1/onboarding', {
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${auth.session!.accessToken}` },
+        });
+        if (!resp.ok) {
+          if (!cancelled) setFormErrors([`HTTP ${resp.status}: Unable to load onboarding applications.`]);
+          return;
+        }
         const json = (await resp.json()) as {
           applications?: Array<Record<string, unknown>>;
         };
@@ -166,13 +172,13 @@ export function UniversalOnboardingView({ formSlug }: { formSlug?: string }) {
           }))
         );
       } catch {
-        // Keep clean empty state on network failure
+        if (!cancelled) setFormErrors(['Network error loading onboarding applications.']);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [demo, auth.isAuthenticated]);
+  }, [demo, auth.isAuthenticated, auth.session?.accessToken]);
 
   const categoryLabels: Record<OnboardingCategory, string> = {
     account: tx.catAccount,
@@ -287,9 +293,13 @@ export function UniversalOnboardingView({ formSlug }: { formSlug?: string }) {
 
     setBusy(true);
     try {
+      const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (!demo && auth.session?.accessToken) {
+        reqHeaders.Authorization = `Bearer ${auth.session.accessToken}`;
+      }
       const resp = await fetch('/api/v1/onboarding', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: reqHeaders,
         body: JSON.stringify({
           ...check.sanitized,
           taxId: check.sanitized.normalizedTaxId || '',

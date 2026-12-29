@@ -24,7 +24,7 @@ import {
 import type { Locale } from '../data/types';
 
 type AdminCat = 'all' | AdminModuleGroupMeta['category'];
-type WorkspaceTab = 'overview' | 'data' | 'audit' | 'modules';
+type WorkspaceTab = 'overview' | 'onboarding' | 'data' | 'audit' | 'modules';
 type DomainKey =
   | 'organizations'
   | 'users'
@@ -130,7 +130,7 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Trung tâm điều hành hợp nhất · BIZBOX 360 V24.0',
+    eyebrow: 'Trung tâm điều hành hợp nhất · BIZBOX 360 V25.0',
     title: 'Unified Admin Command Center',
     subtitle: 'Điều hành toàn bộ doanh nghiệp, người dùng, tổ chức, phân quyền, dữ liệu chủ MD01–MD40, nhập liệu, kiểm duyệt, kiểm toán và trạng thái GoLive trên cùng một không gian.',
     roleLabel: 'Vai trò tối thiểu',
@@ -168,7 +168,7 @@ const COPY: Record<
     errorPrefix: 'Lỗi máy chủ',
   },
   en: {
-    eyebrow: 'Unified Operations Center · BIZBOX 360 V24.0',
+    eyebrow: 'Unified Operations Center · BIZBOX 360 V25.0',
     title: 'Unified Admin Command Center',
     subtitle: 'Operate companies, users, organizations, RBAC, MD01–MD40 master data, imports, moderation, audit logs, and GoLive readiness inside one workspace.',
     roleLabel: 'Minimum role',
@@ -206,7 +206,7 @@ const COPY: Record<
     errorPrefix: 'Server error',
   },
   zh: {
-    eyebrow: '统一管理中心 · BIZBOX 360 V24.0',
+    eyebrow: '统一管理中心 · BIZBOX 360 V25.0',
     title: 'Unified Admin Command Center',
     subtitle: '在一个工作区统一管理企业、用户、组织、权限、MD01–MD40主数据、导入、审核、审计日志与上线状态。',
     roleLabel: '最低权限',
@@ -244,7 +244,7 @@ const COPY: Record<
     errorPrefix: '服务器错误',
   },
   ja: {
-    eyebrow: '統合管理センター · BIZBOX 360 V24.0',
+    eyebrow: '統合管理センター · BIZBOX 360 V25.0',
     title: 'Unified Admin Command Center',
     subtitle: '企業・ユーザー・組織・権限・MD01–MD40マスタ・インポート・審査・監査ログ・公開準備を単一画面で統合管理します。',
     roleLabel: '必要ロール',
@@ -282,7 +282,7 @@ const COPY: Record<
     errorPrefix: 'サーバーエラー',
   },
   ko: {
-    eyebrow: '통합 관리 센터 · BIZBOX 360 V24.0',
+    eyebrow: '통합 관리 센터 · BIZBOX 360 V25.0',
     title: 'Unified Admin Command Center',
     subtitle: '기업, 사용자, 조직, 권한, MD01–MD40 마스터 데이터, 가져오기, 검수, 감사 로그 및 출시 준비 상태를 하나의 공간에서 관리합니다.',
     roleLabel: '최소 역할',
@@ -363,6 +363,12 @@ export function AdminCenter30View() {
   // Inline create form (contact_spheres / power_teams)
   const [showCreate, setShowCreate] = useState(false);
   const [newCode, setNewCode] = useState('');
+
+  // Onboarding Review Queue state (V24/V25)
+  const [onboardingRows, setOnboardingRows] = useState<Array<Record<string, unknown>>>([]);
+  const [onboardingBusy, setOnboardingBusy] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
+  const [reviewNote, setReviewNote] = useState('');
   const [newSlug, setNewSlug] = useState('');
   const [newNameVi, setNewNameVi] = useState('');
   const [savingNew, setSavingNew] = useState(false);
@@ -496,9 +502,69 @@ export function AdminCenter30View() {
     }
   }, [demo, getAuthHeaders, c.errorPrefix]);
 
+  const loadOnboardingQueue = useCallback(async () => {
+    setOnboardingBusy(true);
+    setOnboardingError(null);
+    try {
+      const qs = demo ? '/api/v1/onboarding' : '/api/v1/onboarding?view=review-queue';
+      const res = await fetch(qs, { headers: getAuthHeaders(), cache: 'no-store' });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        applications?: Array<Record<string, unknown>>;
+        error?: string;
+        code?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setOnboardingRows([]);
+        setOnboardingError(`${data.code || `HTTP_${res.status}`}: ${data.error || c.errorPrefix}`);
+        return;
+      }
+      setOnboardingRows(Array.isArray(data.applications) ? data.applications : []);
+    } catch {
+      setOnboardingRows([]);
+      setOnboardingError('NETWORK_ERROR: Unable to reach /api/v1/onboarding');
+    } finally {
+      setOnboardingBusy(false);
+    }
+  }, [demo, getAuthHeaders, c.errorPrefix]);
+
+  const handleOnboardingTransition = async (id: string, nextStatus: 'under_review' | 'info_required' | 'approved' | 'rejected') => {
+    const note = reviewNote.trim();
+    if (['info_required', 'approved', 'rejected'].includes(nextStatus) && note.length < 5) {
+      toast('Vui lòng nhập ghi chú xét duyệt (>= 5 ký tự) trước khi chuyển trạng thái.', 'warning');
+      return;
+    }
+    try {
+      const res = await fetch('/api/v1/onboarding', {
+        method: 'PATCH',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          workflowStatus: nextStatus,
+          reviewNote: note,
+          ...(demo ? { demoReviewAsAdmin: true } : {}),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        toast(`${data.code || `HTTP_${res.status}`}: ${data.error || c.errorPrefix}`, 'warning');
+        return;
+      }
+      toast(`${c.savedToast} → ${nextStatus}`, 'success');
+      setReviewNote('');
+      void loadOnboardingQueue();
+    } catch {
+      toast('NETWORK_ERROR', 'warning');
+    }
+  };
+
   useEffect(() => {
     if (tab === 'overview') void loadOverview();
   }, [tab, loadOverview]);
+
+  useEffect(() => {
+    if (tab === 'onboarding') void loadOnboardingQueue();
+  }, [tab, loadOnboardingQueue]);
 
   useEffect(() => {
     if (tab === 'data') void loadMasterData();
@@ -715,6 +781,8 @@ export function AdminCenter30View() {
               { label: c.quickReadiness, path: '/readiness' },
               { label: c.quickSpheres, path: '/contact-spheres' },
               { label: c.quickDirectory, path: '/directory' },
+              { label: 'Onboarding (20)', path: '/onboarding' },
+              { label: 'Business Hub', path: '/business-hub' },
               { label: c.quickAccount, path: '/account' },
             ].map((q) => (
               <button
@@ -732,6 +800,20 @@ export function AdminCenter30View() {
         <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E4E7EC]">
           {[
             { id: 'overview' as WorkspaceTab, label: c.tabOverview, icon: Building2 },
+            {
+              id: 'onboarding' as WorkspaceTab,
+              label:
+                locale === 'en'
+                  ? 'Onboarding Review'
+                  : locale === 'zh'
+                  ? '入驻审核'
+                  : locale === 'ja'
+                  ? '登録審査'
+                  : locale === 'ko'
+                  ? '온보딩 심사'
+                  : 'Xét duyệt Onboarding',
+              icon: ShieldCheck,
+            },
             { id: 'data' as WorkspaceTab, label: c.tabData, icon: Database },
             { id: 'audit' as WorkspaceTab, label: c.tabAudit, icon: Activity },
             { id: 'modules' as WorkspaceTab, label: c.tabModules, icon: LayoutGrid },
@@ -819,6 +901,122 @@ export function AdminCenter30View() {
               ))}
             </div>
           )}
+        </section>
+      )}
+
+      {tab === 'onboarding' && (
+        <section className="space-y-4">
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1 flex-1 min-w-[240px]">
+              <p className="text-xs font-semibold text-[#101828]">
+                {locale === 'en' ? 'Review Note (required for approve/reject/info_required)' : 'Ghi chú xét duyệt (bắt buộc khi duyệt/từ chối/yêu cầu bổ sung)'}
+              </p>
+              <input
+                type="text"
+                value={reviewNote}
+                onChange={(e) => setReviewNote(e.target.value)}
+                placeholder={locale === 'en' ? 'Evidence verified / reason...' : 'Nhập căn cứ xác minh hoặc lý do...'}
+                className="w-full h-9 px-3 rounded-md border border-[#D0D5DD] text-xs"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadOnboardingQueue()}
+              disabled={onboardingBusy}
+              className="h-9 px-3.5 border border-[#D0D5DD] bg-white rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${onboardingBusy ? 'animate-spin' : ''}`} />
+              {c.refreshBtn}
+            </button>
+          </div>
+
+          {onboardingError && (
+            <div className="p-4 rounded-lg border border-[#FECDCA] bg-[#FEF3F2] text-xs text-[#B42318] font-mono">
+              {onboardingError}
+            </div>
+          )}
+
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-x-auto">
+            <table className="w-full text-xs text-left min-w-[780px]">
+              <thead className="bg-[#F9FAFB] border-b border-[#E4E7EC] text-[#475467]">
+                <tr>
+                  <th className="px-3 py-2.5 font-semibold">Form</th>
+                  <th className="px-3 py-2.5 font-semibold">{locale === 'en' ? 'Legal / Brand' : 'Pháp nhân / Thương hiệu'}</th>
+                  <th className="px-3 py-2.5 font-semibold">MST / Email</th>
+                  <th className="px-3 py-2.5 font-semibold">{locale === 'en' ? 'Status' : 'Trạng thái'}</th>
+                  <th className="px-3 py-2.5 font-semibold text-right">{locale === 'en' ? 'Actions' : 'Thao tác'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC]">
+                {onboardingRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#667085]">
+                      {onboardingBusy ? c.loading : c.noRows}
+                    </td>
+                  </tr>
+                ) : (
+                  onboardingRows.map((row) => {
+                    const rowId = String(row.id || '');
+                    const status = String(row.workflowStatus || 'draft');
+                    return (
+                      <tr key={rowId}>
+                        <td className="px-3 py-2.5 font-mono text-[#155EEF]">{String(row.formId || '')}</td>
+                        <td className="px-3 py-2.5 font-medium text-[#101828]">
+                          <div>{String(row.legalName || row.brandName || '—')}</div>
+                          {row.isClaimRequest ? (
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 text-[10px] font-semibold bg-[#EFF4FF] text-[#155EEF] rounded">
+                              CLAIM
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-2.5 text-[#475467] font-mono">
+                          <div>{String(row.normalizedTaxId || '—')}</div>
+                          <div className="text-[11px]">{String(row.applicantEmail || '')}</div>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono">{status}</td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+                          {status === 'submitted' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOnboardingTransition(rowId, 'under_review')}
+                              className="h-7 px-2.5 rounded border border-[#155EEF] text-[#155EEF] hover:bg-[#EFF4FF] cursor-pointer"
+                            >
+                              under_review
+                            </button>
+                          )}
+                          {status === 'under_review' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleOnboardingTransition(rowId, 'info_required')}
+                                className="h-7 px-2 rounded border border-[#F79009] text-[#B54708] hover:bg-[#FFFAEB] cursor-pointer"
+                              >
+                                info_required
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleOnboardingTransition(rowId, 'approved')}
+                                className="h-7 px-2 rounded border border-[#12B76A] text-[#067647] hover:bg-[#ECFDF3] cursor-pointer"
+                              >
+                                approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleOnboardingTransition(rowId, 'rejected')}
+                                className="h-7 px-2 rounded border border-[#F04438] text-[#B42318] hover:bg-[#FEF3F2] cursor-pointer"
+                              >
+                                reject
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 

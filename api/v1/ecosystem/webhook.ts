@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { getAppMode, recordServerAudit } from '../../_shared/security.ts';
+import { checkRateLimit, getAppMode, getClientIp, recordServerAudit } from '../../_shared/security.ts';
 import {
   processEcosystemSyncEvent,
   verifyEcosystemWebhookSignature,
@@ -8,7 +8,17 @@ import type { EcosystemSyncEvent } from '../../../src/lib/timEcosystemRegistry.t
 
 export default function ecosystemWebhookHandler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store');
-  const rawBody = JSON.stringify(req.body || {});
+  const rl = checkRateLimit(`eco-webhook:${getClientIp(req)}`, 60);
+  if (!rl.allowed) {
+    res.status(429).json({ ok: false, code: 'RATE_LIMITED', error: 'Rate limit exceeded.' });
+    return;
+  }
+  const rawBodyCandidate = (req as unknown as { rawBody?: string | Buffer }).rawBody;
+  const rawBody = rawBodyCandidate
+    ? Buffer.isBuffer(rawBodyCandidate)
+      ? rawBodyCandidate.toString('utf8')
+      : String(rawBodyCandidate)
+    : JSON.stringify(req.body || {});
   const timestampHeader = req.header('x-tim-timestamp');
   const signatureHeader = req.header('x-tim-signature');
   const secret = process.env.TIM_ECOSYSTEM_WEBHOOK_SECRET;

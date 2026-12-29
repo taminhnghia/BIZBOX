@@ -1,32 +1,95 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- BIZBOX 360 V13.0 — Public Indexable Routes Only (excludes private dashboards & demo admin views) -->
+<!-- BIZBOX 360 V25.0 — Public Indexable Routes Only (excludes private dashboards, auth callbacks & admin views) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://bizbox-nine.vercel.app/vi/</loc>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://bizbox-nine.vercel.app/vi/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://bizbox-nine.vercel.app/en/" />
-    <xhtml:link rel="alternate" hreflang="zh" href="https://bizbox-nine.vercel.app/zh/" />
-    <xhtml:link rel="alternate" hreflang="ja" href="https://bizbox-nine.vercel.app/ja/" />
-    <xhtml:link rel="alternate" hreflang="ko" href="https://bizbox-nine.vercel.app/ko/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizbox-nine.vercel.app/vi/" />
+    <loc>https://bizboxvietnam.com/vi/</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/" />
   </url>
   <url>
-    <loc>https://bizbox-nine.vercel.app/vi/vn-korea</loc>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://bizbox-nine.vercel.app/vi/vn-korea" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://bizbox-nine.vercel.app/en/vn-korea" />
-    <xhtml:link rel="alternate" hreflang="zh" href="https://bizbox-nine.vercel.app/zh/vn-korea" />
-    <xhtml:link rel="alternate" hreflang="ja" href="https://bizbox-nine.vercel.app/ja/vn-korea" />
-    <xhtml:link rel="alternate" hreflang="ko" href="https://bizbox-nine.vercel.app/ko/vn-korea" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizbox-nine.vercel.app/vi/vn-korea" />
+    <loc>https://bizboxvietnam.com/vi/gioi-thieu</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/gioi-thieu" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/about" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/about" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/about" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/about" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/gioi-thieu" />
   </url>
   <url>
-    <loc>https://bizbox-nine.vercel.app/vi/global-directory</loc>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://bizbox-nine.vercel.app/vi/global-directory" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://bizbox-nine.vercel.app/en/global-directory" />
-    <xhtml:link rel="alternate" hreflang="zh" href="https://bizbox-nine.vercel.app/zh/global-directory" />
-    <xhtml:link rel="alternate" hreflang="ja" href="https://bizbox-nine.vercel.app/ja/global-directory" />
-    <xhtml:link rel="alternate" hreflang="ko" href="https://bizbox-nine.vercel.app/ko/global-directory" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizbox-nine.vercel.app/vi/global-directory" />
+    <loc>https://bizboxvietnam.com/vi/onboarding</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/onboarding" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/onboarding" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/onboarding" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/onboarding" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/onboarding" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/onboarding" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/wiki</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/wiki" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/wiki" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/wiki" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/wiki" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/wiki" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/wiki" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/help</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/help" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/help" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/business-360</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/business-360" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/business-360" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/business-360" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/business-360" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/business-360" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/business-360" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/contact-spheres</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/contact-spheres" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/contact-spheres" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/contact-spheres" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/contact-spheres" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/contact-spheres" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/contact-spheres" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/vn-korea</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/vn-korea" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/vn-korea" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/global-directory</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/global-directory" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/global-directory" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/global-directory" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/global-directory" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/global-directory" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/global-directory" />
+  </url>
+  <url>
+    <loc>https://bizboxvietnam.com/vi/rfq</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://bizboxvietnam.com/vi/rfq" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bizboxvietnam.com/en/rfq" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://bizboxvietnam.com/zh/rfq" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bizboxvietnam.com/ja/rfq" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bizboxvietnam.com/ko/rfq" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bizboxvietnam.com/vi/rfq" />
   </url>
 </urlset>

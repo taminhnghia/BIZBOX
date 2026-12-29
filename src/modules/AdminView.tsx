@@ -98,7 +98,7 @@ export function AdminView() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast('Đã xuất tệp sao lưu JSON BIZBOX 360 V24.0.', 'success');
+    toast('Đã xuất tệp sao lưu JSON BIZBOX 360 V25.0.', 'success');
   };
 
   const handleImportBackup = (file: File | null) => {
@@ -144,7 +144,7 @@ export function AdminView() {
       {!isDemoMode && (
         <div className="bg-[#FFF4E5] border border-[#FDB022] rounded-lg px-4 py-3 text-xs text-[#7A2E0E] flex flex-wrap items-center justify-between gap-3">
           <span>
-            <strong>Lưu ý vận hành V24.0:</strong> Trang này là không gian hoạch định tài chính giả định & kiểm thử cục bộ. Mọi dữ liệu vận hành thật trên Supabase nằm tại Trung tâm Quản trị Hợp nhất.
+            <strong>Lưu ý vận hành V25.0:</strong> Trang này là không gian hoạch định tài chính giả định & kiểm thử cục bộ. Mọi dữ liệu vận hành thật trên Supabase nằm tại Trung tâm Quản trị Hợp nhất.
           </span>
           <button
             type="button"
@@ -157,7 +157,7 @@ export function AdminView() {
       )}
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#FF7500]">Hoạch định & Mô phỏng · V24.0</p>
+          <p className="text-xs font-medium text-[#FF7500]">Hoạch định & Mô phỏng · V25.0</p>
           <h1 className="text-2xl font-bold text-[#101828] mt-0.5">Hoạch định tài chính & Biểu phí (Mô phỏng)</h1>
         </div>
         <div className="flex flex-wrap gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
@@ -166,7 +166,7 @@ export function AdminView() {
             { id: 'policies', label: 'Biểu phí REV01–08' },
             { id: 'verify', label: 'Thẩm định nhà cung cấp' },
             { id: 'moderation', label: `Kiểm duyệt (${dynamicCatalog.products.filter((p) => p.status === 'pending_review').length})` },
-            { id: 'v7_governance', label: 'Quản trị V24.0' },
+            { id: 'v7_governance', label: 'Quản trị V25.0' },
             { id: 'ecosystem', label: 'Hệ sinh thái (9)' },
             { id: 'flags', label: `Cờ tính năng (${featureFlags.length})` },
             { id: 'audit', label: 'Nhật ký cục bộ' },
@@ -249,7 +249,7 @@ export function AdminView() {
           <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V24.0)</h2>
+                <h2 className="text-sm font-bold text-[#101828]">Tổng quan BIZBOX 360 (V25.0)</h2>
                 <p className="text-xs text-[#667085]">
                   Trust Appeals, Quỹ F01–F08 (maker-checker), Sự kiện hợp nhất, Chiến dịch Cộng đồng & Interlink V2. 13 cờ thương mại ở trạng thái tắt trên server.
                 </p>

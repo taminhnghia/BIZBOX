@@ -8,6 +8,9 @@ import {
 } from '../../_shared/security.ts';
 import {
   appendSupabaseAuditLog,
+  getSupabaseOnboardingApplicationById,
+  insertSupabaseDocumentMeta,
+  isValidV24Uuid,
   makeV24Uuid,
   saveDemoDocumentMeta,
 } from '../../_shared/v24OnboardingStore.ts';
@@ -95,17 +98,64 @@ export default async function v24OnboardingDocumentsHandler(req: IncomingMessage
     return;
   }
 
+  const applicationId = String(body.applicationId || '').trim();
+  if (!isValidV24Uuid(applicationId)) {
+    sendJson(res, 400, { ok: false, code: 'INVALID_APPLICATION_ID', error: 'Valid application UUID is required.' });
+    return;
+  }
+
+  const appRes = await getSupabaseOnboardingApplicationById(applicationId);
+  if (!appRes.ok) {
+    sendJson(res, 503, { ok: false, code: appRes.errorCode, error: 'Database unavailable.' });
+    return;
+  }
+  if (!appRes.row) {
+    sendJson(res, 404, { ok: false, code: 'NOT_FOUND', error: 'Application not found.' });
+    return;
+  }
+
+  const isOwner = appRes.row.ownerUserId === session.actorId;
+  const isVerifiedAdmin =
+    (session.role === 'platform_admin' || session.isPlatformAdmin === true) && session.aal === 'aal2';
+  if (!isOwner && !isVerifiedAdmin) {
+    sendJson(res, 403, { ok: false, code: 'TENANT_ACCESS_DENIED', error: 'Not authorized to attach documents to this application.' });
+    return;
+  }
+
+  const docRecord = {
+    id: makeV24Uuid(),
+    applicationId,
+    ownerUserId: session.actorId,
+    storageBucket: 'private-verification-docs' as const,
+    storagePath: String(body.storagePath).trim(),
+    documentType: String(body.documentType || 'other_supporting'),
+    originalFilename: String(body.originalFilename).trim(),
+    mimeType: String(body.mimeType).trim().toLowerCase(),
+    sizeBytes: Number(body.sizeBytes),
+    sha256Checksum: typeof body.sha256Checksum === 'string' ? body.sha256Checksum.trim() : null,
+    reviewStatus: 'self_declared' as const,
+    isDemo: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  const inserted = await insertSupabaseDocumentMeta(docRecord);
+  if (!inserted.ok) {
+    sendJson(res, 503, { ok: false, code: inserted.errorCode, error: 'Failed to persist verification document metadata.' });
+    return;
+  }
+
   await appendSupabaseAuditLog({
-    applicationId: String(body.applicationId),
+    applicationId,
     actorUserId: session.actorId,
     actorRole: session.role,
-    action: 'document_meta_validated',
+    action: 'document_meta_registered',
     outcome: 'allowed',
-    safeMetadata: { bucket: 'private-verification-docs', mimeType: String(body.mimeType).toLowerCase() },
+    safeMetadata: { bucket: 'private-verification-docs', mimeType: docRecord.mimeType },
   });
   sendJson(res, 201, {
     ok: true,
     mode,
+    documentId: docRecord.id,
     storageBucket: 'private-verification-docs',
     reviewStatus: 'self_declared',
   });

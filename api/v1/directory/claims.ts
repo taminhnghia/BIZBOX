@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
   applySecurityHeaders,
+  authorizeAdminWithMfa,
   checkRateLimit,
   getAppMode,
   getClientIp,
@@ -71,13 +72,18 @@ export default async function handler(
 
   const actorId = session?.actorId || 'demo-user';
   const actorRole = session?.role || 'viewer';
-  const isAdmin = actorRole === 'platform_admin' || (mode === 'DEMO_MODE' && !session?.authenticated);
+  const isAdminCandidate = actorRole === 'platform_admin' || session?.isPlatformAdmin === true;
+  const adminAal2Verified =
+    mode === 'DEMO_MODE'
+      ? !session?.authenticated
+      : Boolean(session && isAdminCandidate && session.aal === 'aal2');
+  const isAdmin = adminAal2Verified;
 
   try {
     if (req.method === 'GET') {
       const claims = await listClaimRequests(actorId, isAdmin);
       res.statusCode = 200;
-      res.end(JSON.stringify({ ok: true, mode, persistence: getPersistenceKind(), isAdmin, claims }));
+      res.end(JSON.stringify({ ok: true, mode, persistence: getPersistenceKind(), isAdmin, mfaVerifiedForAdmin: adminAal2Verified, claims }));
       return;
     }
 
@@ -94,10 +100,13 @@ export default async function handler(
       const action = String(body.action || 'submit').toLowerCase();
 
       if (action === 'decision') {
-        if (actorRole !== 'platform_admin' && mode !== 'DEMO_MODE') {
-          res.statusCode = 403;
-          res.end(JSON.stringify({ ok: false, error: 'Only platform_admin may approve or reject ownership claims.' }));
-          return;
+        if (mode !== 'DEMO_MODE') {
+          const authz = authorizeAdminWithMfa(session, 'admin:manage', { requireAal2: true });
+          if (!authz.allowed) {
+            res.statusCode = authz.status;
+            res.end(JSON.stringify({ ok: false, code: authz.code, error: authz.reason || 'platform_admin with MFA AAL2 required.' }));
+            return;
+          }
         }
         const decision = String(body.decision || '') as
           | 'APPROVED'
@@ -109,6 +118,16 @@ export default async function handler(
           res.statusCode = 400;
           res.end(JSON.stringify({ ok: false, error: 'Invalid claim decision.' }));
           return;
+        }
+        // Prevent self-approval of ownership claims in non-DEMO environments
+        if (mode !== 'DEMO_MODE' && decision === 'APPROVED') {
+          const allClaims = await listClaimRequests(actorId, true);
+          const targetClaim = allClaims.find((c) => c.id === String(body.claimId || ''));
+          if (targetClaim && targetClaim.requesterUserId && targetClaim.requesterUserId === actorId) {
+            res.statusCode = 403;
+            res.end(JSON.stringify({ ok: false, code: 'SELF_APPROVAL_BLOCKED', error: 'Administrators cannot approve their own ownership claim.' }));
+            return;
+          }
         }
         const result = await reviewClaimRequest({
           claimId: String(body.claimId || ''),

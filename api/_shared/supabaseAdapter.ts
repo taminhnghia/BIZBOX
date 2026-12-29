@@ -35,7 +35,7 @@ export const SUPABASE_STORAGE_BUCKETS: StorageBucketSpec[] = [
     bucket: 'private-verification-docs',
     public: false,
     maxSizeBytes: 10 * 1024 * 1024,
-    allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+    allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
     purpose: 'Business verification certificates and supporting compliance evidence (signed URLs only)',
   },
   {

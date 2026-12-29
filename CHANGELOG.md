@@ -1,5 +1,19 @@
 # Changelog
 
+## V25.0.0 (BIZBOX 360 — Customer Zero & Final Production Hardening)
+- **Server-Side Security & Tenant Hardening:**
+  - `PATCH /api/v1/onboarding` now loads authoritative application state (`workflow_status`, `owner_user_id`) from Supabase by validated UUID — eliminating client spoofing of `currentStatus` / `ownerUserId`.
+  - `POST /api/v1/onboarding` now performs global cross-account duplicate checks on `normalized_tax_id`, `business_slug`, and `applicant_email` while masking other users' emails.
+  - `POST /api/v1/onboarding/documents` now verifies application UUID, ownership (or MFA AAL2 `platform_admin`), and persists metadata into `public.v24_verification_documents`.
+  - `POST /api/v1/orders` switched from sync session lookup to `await resolveRequestSessionAsync(req)` and reports honest `demoOnly` / `paymentStatus` by runtime mode.
+  - `/api/v1/directory/claims` enforces MFA AAL2 for `platform_admin` claim listings and decisions, and blocks self-approval (`SELF_APPROVAL_BLOCKED`).
+  - `api/_shared/supabaseAdapter.ts` aligned `private-verification-docs` MIME policy with `image/webp`.
+  - `/api/v1/ecosystem/webhook` & `interest` gained rate limiting and raw-body HMAC preference; `/api/v1/ecosystem/membership` now explicitly discloses `simulatedOnly: true` / `source: 'memory_simulation_pending_sync_table'`.
+- **Unified Admin & Auth/Onboarding Integration:** Added **Xét duyệt Onboarding** tab (`review-queue` + transition actions requiring review note and MFA AAL2) inside `AdminCenter30View.tsx`, added `Authorization: Bearer` headers & honest error display in `UniversalOnboardingView.tsx`, and preserved safe `returnTo` + clear PKCE `?code=` feedback in `AuthPortalView.tsx`.
+- **Domain `bizboxvietnam.com` & SEO:** Updated `public/robots.txt`, `public/sitemap.xml` (10 public routes × 5 languages), `index.html` (`og:url`, JSON-LD `url`), `src/lib/router.ts` (`VITE_CANONICAL_BASE_URL` + expanded `PRIVATE_NOINDEX_ROUTES`), and `.env.example` (all 16 commercial flags locked `false`). Preserved `public/google95f1c32760f29c98.html`.
+- **Additive SQL Migration #16:** Added `supabase/migrations/20270102_v25_0_customer_zero_hardening.sql` (private storage bucket `image/webp`, unique partial index for approved tax IDs, `chk_v25_no_self_approval` DB constraint, and `service_role`-only `public.bizbox_v25_readiness_check()` RPC).
+- **One-Time Setup & QA:** Added `docs/V25_ONE_TIME_SETUP_AND_DOMAIN_GUIDE.md`, `docs/V25_PRODUCTION_READINESS_REPORT.md`, and `scripts/verify-v25-hardening.ts` (`npm run test:v25`). All **16/16** commercial flags remain strictly **`false`**.
+
 ## V24.0.0 (BIZBOX 360 — Business Ecosystem Activation)
 - **Universal Business Onboarding Center (`/onboarding`, `/onboarding/:formSlug`, `/dang-ky-doanh-nghiep`):** Added unified 20-form onboarding engine (`OB01`–`OB20`) with dynamic role/industry fields, 5-step wizard, draft save/resume, tax ID / email / slug deduplication, business claim option, private verification document metadata validator (`private-verification-docs`, PDF/PNG/JPG/WEBP ≤ 10 MB, blocks traversal/executables), and status tracker. Selecting a form never auto-grants admin or commercial privileges.
 - **Business Command Hub (`/business-hub`):** Protected workspace uniting Buyer, Supplier, and Org Admin hubs, multi-line RFQ landed-cost calculator (`subtotal + tax + shipping - discount`, expiry guard), real-record Growth CRM KPIs (no fabricated numbers), honest TIM Ecosystem Connect readiness (`not_configured` until verified HTTPS probe), and isolated ROAR Coffee Customer Zero acceptance runner.

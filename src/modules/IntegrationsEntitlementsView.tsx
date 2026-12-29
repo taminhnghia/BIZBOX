@@ -106,7 +106,7 @@ export function IntegrationsEntitlementsView({ initialTab = 'entitlements' }: { 
       <div className="bg-white border border-[#E4E7EC] rounded-xl p-6 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-[0.06em]">
-            BIZBOX 360 V24.0 · {locale === 'en' ? 'Membership Center & Ecosystem Connect' : 'Trung tâm Thành viên & Kết nối Hệ sinh thái TIM'}
+            BIZBOX 360 V25.0 · {locale === 'en' ? 'Membership Center & Ecosystem Connect' : 'Trung tâm Thành viên & Kết nối Hệ sinh thái TIM'}
           </p>
           <h1 className="text-2xl font-bold text-[#101828] mt-1">
             {locale === 'en' ? 'Membership, Entitlements & App Readiness' : 'Thành viên, Quyền lợi & Trạng thái kết nối ứng dụng'}

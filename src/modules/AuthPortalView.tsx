@@ -348,6 +348,13 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
       });
       return;
     }
+    const pkceCode = searchParams.get('code');
+    if (pkceCode) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setCallbackStatus('error');
+      setCallbackDetail('OAuth returned an authorization code (?code=), please use implicit flow in Supabase or complete server PKCE exchange.');
+      return;
+    }
     setCallbackStatus('error');
     setCallbackDetail(tx.callbackNote);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -427,7 +434,11 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
   };
 
   const handleGoogleSupabase = () => {
-    const url = buildSupabaseGoogleOAuthUrl(`${window.location.origin}/auth/callback`);
+    const callbackTarget =
+      safeReturnTo && safeReturnTo !== '/account'
+        ? `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(safeReturnTo)}`
+        : `${window.location.origin}/auth/callback`;
+    const url = buildSupabaseGoogleOAuthUrl(callbackTarget);
     if (!url || !auth.supabaseConfigured) {
       toast(tx.notConfigured, 'info');
       return;
