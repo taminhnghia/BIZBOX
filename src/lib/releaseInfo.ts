@@ -3,9 +3,9 @@
  * Shared safely between Frontend (Vite) and Backend (Vercel Serverless / Express).
  */
 
-export const BIZBOX_VERSION_CORE = '23.0.0';
-export const BIZBOX_RELEASE_LABEL = 'V23.0';
-export const BIZBOX_MIGRATIONS_COUNT = 14;
+export const BIZBOX_VERSION_CORE = '24.0.0';
+export const BIZBOX_RELEASE_LABEL = 'V24.0';
+export const BIZBOX_MIGRATIONS_COUNT = 15;
 
 export type BizboxRuntimeMode = 'DEMO_MODE' | 'CONNECTED_STAGING' | 'PRODUCTION_MODE';
 

@@ -171,6 +171,9 @@ export type RouteName =
   | 'wiki'
   | 'wiki_category'
   | 'wiki_article'
+  | 'onboarding'
+  | 'onboarding_form'
+  | 'business_hub'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -317,6 +320,9 @@ export function parseRoute(pathname: string): ParsedRoute {
       'gioi-thieu': 'about',
       about: 'about',
       wiki: 'wiki',
+      onboarding: 'onboarding',
+      'dang-ky-doanh-nghiep': 'onboarding',
+      'business-hub': 'business_hub',
     };
     if (simple[first]) return { name: simple[first], pathname: clean, urlLocale };
     return { name: 'not_found', pathname: clean, urlLocale };
@@ -375,6 +381,9 @@ export function parseRoute(pathname: string): ParsedRoute {
     if (first === 'tools') return { name: 'tool_detail', pathname: clean, param: slug, urlLocale };
     if (first === 'business-360') return { name: 'business_360_detail', pathname: clean, param: slug, urlLocale };
     if (first === 'wiki') return { name: 'wiki_category', pathname: clean, param: slug, urlLocale };
+    if (first === 'onboarding' || first === 'dang-ky-doanh-nghiep') {
+      return { name: 'onboarding_form', pathname: clean, param: slug, urlLocale };
+    }
   }
 
   if (parts.length === 3 && second && parts[2]) {
@@ -408,7 +417,7 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
-  const base = 'BIZBOX 360 V23.0';
+  const base = 'BIZBOX 360 V24.0';
   const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
   const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
   const v14Labels: Record<Locale, {
@@ -554,6 +563,31 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
         { label: route.subParam || '', path: route.pathname },
       ],
     },
+    onboarding: {
+      title: `Đăng ký hệ sinh thái (20 biểu mẫu) | ${base}`,
+      description: 'Trung tâm đăng ký doanh nghiệp và vai trò nghiệp vụ thống nhất BIZBOX 360 V24.0.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Onboarding', path: '/onboarding' },
+      ],
+    },
+    onboarding_form: {
+      title: `${route.param || 'Biểu mẫu đăng ký'} · Onboarding | ${base}`,
+      description: 'Biểu mẫu đăng ký theo vai trò và ngành nghề trên BIZBOX 360 V24.0.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Onboarding', path: '/onboarding' },
+        { label: route.param || '', path: route.pathname },
+      ],
+    },
+    business_hub: {
+      title: `Business Command Hub | ${base}`,
+      description: 'Trung tâm điều hành mua hàng, bán hàng, báo giá, tăng trưởng và kết nối TIM V24.0.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Business Hub', path: '/business-hub' },
+      ],
+    },
     integration_control: {
       title: `${v14m.integrationControl} | ${base}`,
       description: v14m.integrationControlDesc,
@@ -581,12 +615,12 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     tool_detail: {
       title: `${route.param || 'Tool'} | ${base}`,
-      description: 'BIZBOX Tools V23.0 — 60 verified business utilities connected to commerce.',
+      description: 'BIZBOX Tools V24.0 — 60 verified business utilities connected to commerce.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'BIZBOX Tools', path: '/tools' }, { label: route.param || '', path: route.pathname }],
     },
     pillars: {
       title: `18 Business Pillars | ${base}`,
-      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V23.0.',
+      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V24.0.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: '18 Pillars', path: '/pillars' }],
     },
     business_360: {

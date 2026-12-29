@@ -525,23 +525,23 @@ async function run() {
       assert.ok(sqlSrc.includes('r.requires_mfa'), 'SQL RPC must select r.requires_mfa');
     });
 
-    // 13. Version parity 23.0.0 / V23.0 / 14 migrations + zero V21.1 banners in UI shell
-    await test('13. Version parity is 23.0.0 / V23.0 / 14 migrations and zero V21.1 banners remain in Header/Footer', () => {
+    // 13. Version parity 24.0.0 / V24.0 / 15 migrations + zero V21.1 banners in UI shell
+    await test('13. Version parity is 24.0.0 / V24.0 / 15 migrations and zero V21.1 banners remain in Header/Footer', () => {
       const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
-      assert.equal(pkg.version, '23.0.0');
-      assert.equal(BIZBOX_VERSION_CORE, '23.0.0');
-      assert.equal(BIZBOX_RELEASE_LABEL, 'V23.0');
-      assert.equal(BIZBOX_MIGRATIONS_COUNT, 14);
+      assert.equal(pkg.version, '24.0.0');
+      assert.equal(BIZBOX_VERSION_CORE, '24.0.0');
+      assert.equal(BIZBOX_RELEASE_LABEL, 'V24.0');
+      assert.equal(BIZBOX_MIGRATIONS_COUNT, 15);
       const vp = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE' });
-      assert.equal(vp.version, '23.0.0');
-      assert.equal(vp.migrationsCount, 14);
+      assert.equal(vp.version, '24.0.0');
+      assert.equal(vp.migrationsCount, 15);
 
       const navSrc = fs.readFileSync(path.resolve('src/components/NavigationShell.tsx'), 'utf8');
       const footerSrc = fs.readFileSync(path.resolve('src/components/SiteFooter.tsx'), 'utf8');
       assert.ok(!navSrc.includes('V21.1'), 'NavigationShell.tsx must not contain outdated V21.1 banners');
       assert.ok(!footerSrc.includes('V21.1'), 'SiteFooter.tsx must not contain outdated V21.1 banners');
-      assert.ok(navSrc.includes('V23.0'), 'NavigationShell.tsx should carry V23.0');
-      assert.ok(footerSrc.includes('V23.0'), 'SiteFooter.tsx should carry V23.0');
+      assert.ok(navSrc.includes('V24.0'), 'NavigationShell.tsx should carry V24.0');
+      assert.ok(footerSrc.includes('V24.0'), 'SiteFooter.tsx should carry V24.0');
     });
   } finally {
     setIdentityFetchForTests(null);

@@ -273,6 +273,12 @@ const CommercialLandingView = lazy(() =>
 const BusinessWikiView = lazy(() =>
   import('./modules/wiki/BusinessWikiView').then((m) => ({ default: m.BusinessWikiView }))
 );
+const UniversalOnboardingView = lazy(() =>
+  import('./modules/onboarding/UniversalOnboardingView').then((m) => ({ default: m.UniversalOnboardingView }))
+);
+const BusinessCommandHubView = lazy(() =>
+  import('./modules/activation/BusinessCommandHubView').then((m) => ({ default: m.BusinessCommandHubView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -439,6 +445,12 @@ function WorkspaceShell() {
         return <BusinessWikiView categoryId={route.param} articleSlug={route.subParam} />;
       case 'help':
         return <HelpPageView />;
+      case 'onboarding':
+        return <UniversalOnboardingView />;
+      case 'onboarding_form':
+        return <UniversalOnboardingView formSlug={route.param} />;
+      case 'business_hub':
+        return <ProtectedRoute workspace="account"><BusinessCommandHubView /></ProtectedRoute>;
       case 'journal':
         return <JournalPageView />;
       case 'legal':

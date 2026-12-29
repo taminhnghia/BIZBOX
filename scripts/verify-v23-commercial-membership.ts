@@ -57,7 +57,7 @@ async function run() {
     assert.equal(parseRoute('/en/about').name, 'about');
     assert.equal(parseRoute('/en/about').urlLocale, 'en');
     const metaVi = getRouteMeta(parseRoute('/gioi-thieu'), 'vi');
-    assert.ok(metaVi.title.includes('BIZBOX 360 V23.0'));
+    assert.ok(metaVi.title.includes('BIZBOX 360 V24.0'));
   });
 
   await test('AC03/AC04: Single Source of Truth pricing (0 / 99k / 199k / 499k) + Enterprise inquiry quote-only', () => {
@@ -331,7 +331,7 @@ async function run() {
     }
   });
 
-  await test('AC40–AC42: Additive SQL Migration #14 uses least privilege (no GRANT ALL, RLS enabled) & version 23.0.0 parity', () => {
+  await test('AC40–AC42: Additive SQL Migration #14 uses least privilege (no GRANT ALL, RLS enabled) & version 24.0.0 parity', () => {
     const sqlPath = path.resolve('supabase/migrations/20261231_v23_0_commercial_membership.sql');
     assert.ok(fs.existsSync(sqlPath), 'Migration #14 SQL file must exist');
     const sql = fs.readFileSync(sqlPath, 'utf8');
@@ -349,13 +349,13 @@ async function run() {
     assert.ok(sql.includes('v23_ecosystem_events'));
 
     const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
-    assert.equal(pkg.version, '23.0.0');
-    assert.equal(BIZBOX_VERSION_CORE, '23.0.0');
-    assert.equal(BIZBOX_RELEASE_LABEL, 'V23.0');
-    assert.equal(BIZBOX_MIGRATIONS_COUNT, 14);
+    assert.equal(pkg.version, '24.0.0');
+    assert.equal(BIZBOX_VERSION_CORE, '24.0.0');
+    assert.equal(BIZBOX_RELEASE_LABEL, 'V24.0');
+    assert.equal(BIZBOX_MIGRATIONS_COUNT, 15);
     const vp = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE' });
-    assert.equal(vp.version, '23.0.0');
-    assert.equal(vp.migrationsCount, 14);
+    assert.equal(vp.version, '24.0.0');
+    assert.equal(vp.migrationsCount, 15);
   });
 
   console.log(`\nV23.0 Verification Summary: ${passed} passed, ${failed} failed.`);

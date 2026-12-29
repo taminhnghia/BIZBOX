@@ -15,6 +15,7 @@ import {
   COMMERCIAL_FEATURE_FLAGS_V23,
   type CommercialPlanCode,
 } from '../../src/lib/commercialMembership.ts';
+import { BIZBOX_VERSION_CORE } from '../../src/lib/releaseInfo.ts';
 import {
   TIM_ECOSYSTEM_APPS,
   applyMembershipEvent,
@@ -190,7 +191,7 @@ export function processEcosystemSyncEvent(event: EcosystemSyncEvent) {
 
 export function getEcosystemCatalogSummary() {
   return {
-    version: '23.0.0',
+    version: BIZBOX_VERSION_CORE,
     contractVersion: 'v1.0-draft',
     featureFlags: COMMERCIAL_FEATURE_FLAGS_V23,
     officialPricing: COMMERCIAL_MEMBERSHIP_REGISTRY,

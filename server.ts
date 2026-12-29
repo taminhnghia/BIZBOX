@@ -40,6 +40,9 @@ import ecosystemAppsHandler from './api/v1/ecosystem/apps.ts';
 import ecosystemMembershipHandler from './api/v1/ecosystem/membership.ts';
 import ecosystemWebhookHandler from './api/v1/ecosystem/webhook.ts';
 import ecosystemInterestHandler from './api/v1/ecosystem/interest.ts';
+import v24OnboardingHandler from './api/v1/onboarding/index.ts';
+import v24OnboardingDocumentsHandler from './api/v1/onboarding/documents.ts';
+import v24EcosystemConnectHandler from './api/v1/ecosystem/connect.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
@@ -851,6 +854,17 @@ app.all('/api/v1/ecosystem/webhook', (req: Request, res: Response) => {
 });
 app.all('/api/v1/ecosystem/interest', (req: Request, res: Response) => {
   void ecosystemInterestHandler(req, res);
+});
+
+// BIZBOX V24.0 Universal Onboarding, Private Document Metadata & TIM Connect API routes
+app.all('/api/v1/onboarding', (req: Request, res: Response) => {
+  void v24OnboardingHandler(req, res);
+});
+app.all('/api/v1/onboarding/documents', (req: Request, res: Response) => {
+  void v24OnboardingDocumentsHandler(req, res);
+});
+app.all('/api/v1/ecosystem/connect', (req: Request, res: Response) => {
+  v24EcosystemConnectHandler(req, res);
 });
 
 app.post('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {

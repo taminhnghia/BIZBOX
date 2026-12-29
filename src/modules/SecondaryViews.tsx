@@ -464,10 +464,36 @@ export function MessagesPageView() {
 }
 
 export function HelpPageView() {
+  const { navigate } = useApp();
+  const roleLinks = [
+    { label: 'Đăng ký 20 vai trò', route: '/onboarding' },
+    { label: 'Trung tâm điều hành', route: '/business-hub' },
+    { label: 'Business Wiki (100 bài)', route: '/wiki' },
+    { label: 'Người mua & RFQ', route: '/rfq' },
+    { label: 'Nhà cung cấp', route: '/seller' },
+    { label: 'Contact Sphere', route: '/contact-spheres' },
+    { label: 'Power Team', route: '/power-teams' },
+    { label: 'Quản trị hệ thống', route: '/admin-center' },
+  ];
   return (
-    <div className="max-w-[900px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
-      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6">
+    <div className="max-w-[960px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3">
         <h1 className="text-2xl font-bold text-[#101828]">Trung tâm Hỗ trợ & Câu hỏi thường gặp</h1>
+        <p className="text-xs text-[#475467]">
+          Chọn nhanh khu vực hỗ trợ theo vai trò trên BIZBOX 360. Tài liệu hướng dẫn chuyên sâu nằm riêng tại <strong>/wiki</strong>.
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {roleLinks.map((rl) => (
+            <button
+              key={rl.route}
+              type="button"
+              onClick={() => navigate(rl.route)}
+              className="h-8 px-3 bg-[#F5F7FA] hover:bg-[#155EEF] hover:text-white border border-[#E4E7EC] rounded-md text-xs font-medium text-[#101828] cursor-pointer transition-colors"
+            >
+              {rl.label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 divide-y divide-[#E4E7EC]">
         {FAQ_ITEMS.map((item) => (
