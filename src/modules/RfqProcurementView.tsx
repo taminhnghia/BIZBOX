@@ -3,6 +3,7 @@ import { FileText, ShieldCheck, Lock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatVND } from '../lib/tokens';
 import type { RfqRequest } from '../data/types';
+import { ContextualHelpLink } from '../components/ContextualHelpLink';
 
 export function RfqProcurementView() {
   const { rfqs, addRfq, awardRfq, activeOrg, orders, toast } = useApp();
@@ -44,7 +45,9 @@ export function RfqProcurementView() {
             Chế độ báo giá mở, mời thầu kín, khảo sát thực tế; bảo vệ thông tin liên hệ bên mua và so sánh báo giá đa tiêu chí (tổng chi phí sở hữu, số lượng tối thiểu, bảo hành, công nợ).
           </p>
         </div>
-        <div className="flex gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
+        <div className="flex flex-wrap items-center gap-2">
+          <ContextualHelpLink screenKey="rfq" />
+          <div className="flex gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
           {[
             { id: 'marketplace', label: 'Sàn nhu cầu & so sánh' },
             { id: 'create', label: 'Tạo yêu cầu báo giá' },
@@ -61,6 +64,7 @@ export function RfqProcurementView() {
               {t.label}
             </button>
           ))}
+          </div>
         </div>
       </div>
 

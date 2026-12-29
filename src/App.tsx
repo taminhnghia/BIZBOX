@@ -11,8 +11,8 @@ import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { ActivityDrawer } from './components/ActivityDrawer';
 import { SiteFooter } from './components/SiteFooter';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { HomeView } from './modules/HomeView';
 import { isDemoMode } from './lib/runtimeMode';
+import { HomeView } from './modules/HomeView';
 
 // Route-level code splitting for heavy modules
 const CatalogView = lazy(() =>
@@ -267,6 +267,12 @@ const AdminCenter30View = lazy(() =>
 const SmartWorkflowsView = lazy(() =>
   import('./modules/SmartWorkflowsView').then((m) => ({ default: m.SmartWorkflowsView }))
 );
+const CommercialLandingView = lazy(() =>
+  import('./modules/commercial/CommercialLandingView').then((m) => ({ default: m.CommercialLandingView }))
+);
+const BusinessWikiView = lazy(() =>
+  import('./modules/wiki/BusinessWikiView').then((m) => ({ default: m.BusinessWikiView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -423,6 +429,14 @@ function WorkspaceShell() {
         return <ProtectedRoute workspace="messages"><MessagesPageView /></ProtectedRoute>;
       case 'admin':
         return <ProtectedRoute workspace="admin">{isDemoMode() ? <AdminView /> : <AdminCenter30View />}</ProtectedRoute>;
+      case 'about':
+        return <CommercialLandingView />;
+      case 'wiki':
+        return <BusinessWikiView />;
+      case 'wiki_category':
+        return <BusinessWikiView categoryId={route.param} />;
+      case 'wiki_article':
+        return <BusinessWikiView categoryId={route.param} articleSlug={route.subParam} />;
       case 'help':
         return <HelpPageView />;
       case 'journal':

@@ -36,6 +36,10 @@ import adminAuditHandler from './api/v1/admin/audit.ts';
 import adminOverviewHandler from './api/v1/admin/overview.ts';
 import adminMasterDataHandler from './api/v1/admin/master-data.ts';
 import authMeHandler from './api/v1/auth/me.ts';
+import ecosystemAppsHandler from './api/v1/ecosystem/apps.ts';
+import ecosystemMembershipHandler from './api/v1/ecosystem/membership.ts';
+import ecosystemWebhookHandler from './api/v1/ecosystem/webhook.ts';
+import ecosystemInterestHandler from './api/v1/ecosystem/interest.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
@@ -833,6 +837,20 @@ app.all('/api/v1/admin/directory-import', (req: Request, res: Response) => {
 });
 app.all('/api/v1/directory/claims', (req: Request, res: Response) => {
   void v22DirectoryClaimsHandler(req, res);
+});
+
+// BIZBOX V23.0 Commercial Landing Interest & TIM Ecosystem Connect API routes
+app.all('/api/v1/ecosystem/apps', (req: Request, res: Response) => {
+  void ecosystemAppsHandler(req, res);
+});
+app.all('/api/v1/ecosystem/membership', (req: Request, res: Response) => {
+  void ecosystemMembershipHandler(req, res);
+});
+app.all('/api/v1/ecosystem/webhook', (req: Request, res: Response) => {
+  void ecosystemWebhookHandler(req, res);
+});
+app.all('/api/v1/ecosystem/interest', (req: Request, res: Response) => {
+  void ecosystemInterestHandler(req, res);
 });
 
 app.post('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {

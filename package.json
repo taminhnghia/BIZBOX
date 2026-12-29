@@ -1,7 +1,7 @@
 {
   "name": "bizbox-platform",
   "private": true,
-  "version": "22.4.0",
+  "version": "23.0.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -21,6 +21,7 @@
     "test:v22": "tsx scripts/verify-v22-directory-pilot.ts",
     "test:v22_3": "tsx scripts/verify-v22-3-identity-rbac-mfa.ts",
     "test:v22_4": "tsx scripts/verify-v22-4-prod-ops.ts",
+    "test:v23": "tsx scripts/verify-v23-commercial-membership.ts",
     "e2e": "node scripts/e2e-check.mjs",
     "i18n:audit": "node scripts/i18n-audit.mjs",
     "i18n:parity": "tsx scripts/i18n-parity.mjs",

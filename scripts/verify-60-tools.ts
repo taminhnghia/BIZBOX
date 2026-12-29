@@ -135,7 +135,7 @@ for (const tool of ALL_TOOLS) {
     const csv = exportToolResultCsv(tool, viRes, 'vi');
     assert.ok(csv.startsWith('\uFEFF'), `${tool.id} CSV missing UTF-8 BOM`);
     const json = JSON.parse(exportToolResultJson(tool, base, viRes, 'vi'));
-    assert.equal(json.version, '22.4.0');
+    assert.equal(json.version, '23.0.0');
     assert.equal(json.toolId, tool.id);
 
     // Share URL round-trip (default omits sensitive fields)

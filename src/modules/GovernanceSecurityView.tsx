@@ -101,7 +101,7 @@ export function GovernanceSecurityView() {
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF] inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            BIZBOX 360 V22.4 · Governance, Security & GoLive Readiness
+            BIZBOX 360 V23.0 · Governance, Security & GoLive Readiness
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#101828] tracking-tight">
             Quản trị Dữ liệu, Phân quyền MFA & Bảo mật Hệ thống
@@ -183,7 +183,7 @@ export function GovernanceSecurityView() {
         <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
           <h2 className="text-lg font-bold text-[#101828] inline-flex items-center gap-2">
             <Database className="w-5 h-5 text-[#155EEF]" />
-            Trạng thái Bộ điều hợp dữ liệu (V22.4)
+            Trạng thái Bộ điều hợp dữ liệu (V23.0)
           </h2>
           <div className="space-y-3 text-xs">
             <div className="p-4 bg-[#F5F7FA] border border-[#155EEF]/40 rounded-md space-y-1">

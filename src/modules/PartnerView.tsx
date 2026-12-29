@@ -264,7 +264,7 @@ export function PartnerView() {
               { label: 'Đơn hàng mẫu (phiên hiện tại)', value: String(orders.length), note: 'Chế độ trải nghiệm' },
               { label: 'Yêu cầu báo giá đang mở', value: String(rfqs.filter((r) => r.status === 'open').length), note: 'Chờ báo giá' },
               { label: 'Phí hoa hồng mặc định', value: '3.5%', note: 'Kênh gian hàng chính hãng' },
-              { label: 'Gói nhà cung cấp', value: 'Nhà cung cấp chuyên nghiệp', note: '799.000đ/tháng (mô phỏng)' },
+              { label: 'Gói nhà cung cấp', value: 'Starter', note: '99.000đ/tháng (đề xuất, chưa thu phí)' },
             ].map((k) => (
               <div key={k.label} className="bg-white border border-[#E4E7EC] rounded-lg p-5">
                 <p className="text-xs text-[#667085]">{k.label}</p>

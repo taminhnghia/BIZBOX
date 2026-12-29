@@ -3,6 +3,7 @@ import { Briefcase, Building2, CheckCircle2, FileText, Layers, Network, Users } 
 import { useApp } from '../context/AppContext';
 import { useEcosystem } from '../context/EcosystemContext';
 import { getEffectiveRuntimeMode } from '../lib/runtimeMode';
+import { ContextualHelpLink } from '../components/ContextualHelpLink';
 
 import {
   V22_PILOT_CONTACT_SPHERES,
@@ -98,9 +99,12 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">
-            Contact Spheres · Power Teams · V22.4
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">
+              Contact Spheres · Power Teams · V23.0
+            </p>
+            <ContextualHelpLink screenKey="power_teams" />
+          </div>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
             Cấu trúc Hệ sinh thái Bổ trợ & Đội ngũ Giải pháp Toàn quốc
           </h1>
@@ -133,7 +137,7 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
           <span>
             {liveStatus === 'loading' && 'Đang tải danh mục Contact Sphere & Power Team từ Supabase...'}
             {liveStatus === 'loaded' &&
-              `Nguồn thực tế Supabase: ${liveSpheres?.length ?? 0} Contact Sphere · ${livePowerTeams?.length ?? 0} Power Team. Các thẻ tương tác bên dưới đang hiển thị bản đồ trải nghiệm cục bộ — quản trị bản ghi thật tại Trung tâm Quản trị V22.4.`}
+              `Nguồn thực tế Supabase: ${liveSpheres?.length ?? 0} Contact Sphere · ${livePowerTeams?.length ?? 0} Power Team. Các thẻ tương tác bên dưới đang hiển thị bản đồ trải nghiệm cục bộ — quản trị bản ghi thật tại Trung tâm Quản trị V23.0.`}
             {liveStatus === 'error' &&
               `Không thể tải danh mục từ Supabase (${liveError}). Hệ thống không tự động trộn dữ liệu mẫu thành dữ liệu thật.`}
           </span>
@@ -142,16 +146,16 @@ export function SpheresPowerTeamsView({ initialTab = 'contact' }: { initialTab?:
             onClick={() => navigate('/admin')}
             className="font-semibold underline cursor-pointer shrink-0"
           >
-            Mở Quản trị V22.4
+            Mở Quản trị V23.0
           </button>
         </div>
       )}
 
-      {/* V22.4 Pilot Taxonomy (Contact Spheres & Power Teams — additive, non-BNI) */}
+      {/* V23.0 Pilot Taxonomy (Contact Spheres & Power Teams — additive, non-BNI) */}
       <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#101828]">
-            Danh mục chuẩn hóa V22.4 ({displayPilotSpheres.length} Contact Sphere · {displayPilotPowerTeams.length} Power Team)
+            Danh mục chuẩn hóa V23.0 ({displayPilotSpheres.length} Contact Sphere · {displayPilotPowerTeams.length} Power Team)
           </h2>
           <span className="text-[11px] text-[#667085]">
             {!isDemoMode && liveStatus === 'loaded'

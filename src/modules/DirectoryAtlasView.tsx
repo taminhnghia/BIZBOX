@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { ContextualHelpLink } from '../components/ContextualHelpLink';
 import {
   Bookmark,
   BookOpen,
@@ -179,7 +180,8 @@ export function DirectoryAtlasView({ mode = 'directory' }: { mode?: 'directory' 
             Hồ sơ định danh chuẩn Business DNA liên kết trực tiếp với 20 Contact Sphere, 16 Product Sphere, Power Team và gian hàng thương mại. Mọi bản ghi DEMO được gắn nhãn nguồn rõ ràng.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ContextualHelpLink screenKey="directory" />
           <button
             type="button"
             onClick={() => navigate('/company-onboarding')}

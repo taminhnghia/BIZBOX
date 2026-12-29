@@ -3,6 +3,7 @@ import { Lock, LogIn, ShieldAlert, UserPlus } from 'lucide-react';
 import { useAuth, type WorkspaceKey } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { isDemoMode } from '../lib/runtimeMode';
+import { sanitizeReturnToPath } from '../lib/commercialMembership';
 import type { Locale } from '../data/types';
 
 const GUARD_COPY: Record<
@@ -95,6 +96,11 @@ export function ProtectedRoute({
   }
 
   if (!isAuthenticated) {
+    const safeReturnTo =
+      typeof window !== 'undefined'
+        ? sanitizeReturnToPath(`${window.location.pathname}${window.location.search || ''}`)
+        : '/';
+    const returnQuery = safeReturnTo && safeReturnTo !== '/' ? `?returnTo=${encodeURIComponent(safeReturnTo)}` : '';
     return (
       <div className="max-w-lg mx-auto px-4 py-16">
         <div className="bg-white border border-[#E4E7EC] rounded-xl p-8 text-center space-y-4">
@@ -106,7 +112,7 @@ export function ProtectedRoute({
           <div className="flex items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(`/login${returnQuery}`)}
               className="h-10 px-4 text-xs font-semibold border border-[#D0D5DD] rounded-md text-[#101828] hover:bg-[#F5F7FA] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
@@ -114,7 +120,7 @@ export function ProtectedRoute({
             </button>
             <button
               type="button"
-              onClick={() => navigate('/register')}
+              onClick={() => navigate(`/register${returnQuery}`)}
               className="h-10 px-4 text-xs font-semibold bg-[#155EEF] text-white rounded-md hover:bg-[#104BC4] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />

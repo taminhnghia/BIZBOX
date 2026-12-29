@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BIZBOX_RELEASE_LABEL } from '../lib/releaseInfo';
+import { BIZBOX_MIGRATIONS_COUNT, BIZBOX_RELEASE_LABEL } from '../lib/releaseInfo';
 
 interface PricingDriftItem {
   offerId: string;
@@ -223,7 +223,7 @@ export function ReadinessConsoleView() {
                 {schemaReady ? 'Đầy đủ cấu trúc' : 'Chưa đủ / Chưa xác minh'}
               </p>
               <p className="text-[11px] font-mono text-[#475467] truncate">
-                {readiness.durability} · {readiness.migrationsCount ?? 12} bản di trú
+                {readiness.durability} · {readiness.migrationsCount ?? BIZBOX_MIGRATIONS_COUNT} bản di trú
               </p>
             </div>
 

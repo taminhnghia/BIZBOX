@@ -96,7 +96,7 @@ export function AppHeader() {
           noNotifications: 'No notifications yet.',
           roleLocked: 'Role is managed by your verified membership.',
           stagingBar: 'Live Staging · Connected to Supabase (live payments locked)',
-          prodBar: 'BIZBOX 360 V22.4 · Live Pilot · Sample items marked clearly (no real charge on sample data)',
+          prodBar: 'BIZBOX 360 V23.0 · Live Pilot · Sample items marked clearly (no real charge on sample data)',
         }
       : locale === 'zh'
       ? {
@@ -109,7 +109,7 @@ export function AppHeader() {
           noNotifications: '暂无通知。',
           roleLocked: '角色由已验证的企业成员身份决定。',
           stagingBar: '联调环境 · 已连接真实数据库（实盘支付已锁定）',
-          prodBar: 'BIZBOX 360 V22.4 · 试点运行 · 示例数据已明确标注（不产生真实扣款）',
+          prodBar: 'BIZBOX 360 V23.0 · 试点运行 · 示例数据已明确标注（不产生真实扣款）',
         }
       : locale === 'ja'
       ? {
@@ -122,7 +122,7 @@ export function AppHeader() {
           noNotifications: '通知はありません。',
           roleLocked: '役割は認証済み組織メンバーシップで管理されます。',
           stagingBar: '検証環境 · 実データベース接続中（実決済ロック中）',
-          prodBar: 'BIZBOX 360 V22.4 · パイロット運用 · サンプルデータは明記（実課金なし）',
+          prodBar: 'BIZBOX 360 V23.0 · パイロット運用 · サンプルデータは明記（実課金なし）',
         }
       : locale === 'ko'
       ? {
@@ -135,7 +135,7 @@ export function AppHeader() {
           noNotifications: '알림이 없습니다.',
           roleLocked: '역할은 인증된 조직 멤버십으로 관리됩니다.',
           stagingBar: '연동 스테이징 · 실제 DB 연결됨 (실결제 잠금)',
-          prodBar: 'BIZBOX 360 V22.4 · 라이브 파일럿 · 샘플 데이터 명확 표시 (실결제 불가)',
+          prodBar: 'BIZBOX 360 V23.0 · 라이브 파일럿 · 샘플 데이터 명확 표시 (실결제 불가)',
         }
       : {
           signIn: 'Đăng nhập',
@@ -147,7 +147,7 @@ export function AppHeader() {
           noNotifications: 'Chưa có thông báo nào.',
           roleLocked: 'Vai trò được xác thực theo tư cách thành viên doanh nghiệp.',
           stagingBar: 'Môi trường kết nối · Đã kết nối cơ sở dữ liệu thật (đã khóa thanh toán thật)',
-          prodBar: 'BIZBOX 360 V22.4 · Vận hành thử nghiệm thực tế · Dữ liệu mẫu được đánh dấu rõ (không thu phí thật)',
+          prodBar: 'BIZBOX 360 V23.0 · Vận hành thử nghiệm thực tế · Dữ liệu mẫu được đánh dấu rõ (không thu phí thật)',
         };
 
   const userInitials = useMemo(() => {
@@ -280,6 +280,16 @@ export function AppHeader() {
       label: navShort.discover,
       path: '/directory',
       items: [
+        {
+          label:
+            locale === 'en' ? 'About BIZBOX 360' : locale === 'zh' ? '关于 BIZBOX 360' : locale === 'ja' ? 'BIZBOX 360 について' : locale === 'ko' ? 'BIZBOX 360 소개' : 'Giới thiệu BIZBOX 360',
+          path: '/gioi-thieu',
+        },
+        {
+          label:
+            locale === 'en' ? 'Business Wiki & Help' : locale === 'zh' ? '企业百科与帮助' : locale === 'ja' ? 'ビジネスWiki・ヘルプ' : locale === 'ko' ? '비즈니스 위키 · 도움말' : 'Wiki & Hỗ trợ',
+          path: '/wiki',
+        },
         { label: nc.labels.directory, path: '/directory' },
         { label: nc.labels.industries, path: '/industries' },
         { label: nc.labels.universe, path: '/universe' },
@@ -1104,6 +1114,20 @@ export function AppHeader() {
             <div className="hidden xl:flex items-center gap-4 shrink-0 border-l border-[#E4E7EC] pl-4">
               <button
                 type="button"
+                onClick={() => go('/gioi-thieu')}
+                className="text-xs font-semibold text-[#101828] hover:text-[#155EEF] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {locale === 'en' ? 'About' : locale === 'zh' ? '介绍' : locale === 'ja' ? '紹介' : locale === 'ko' ? '소개' : 'Giới thiệu'}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('/wiki')}
+                className="text-xs font-medium text-[#475467] hover:text-[#155EEF] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {locale === 'en' ? 'Wiki / Help' : locale === 'zh' ? '百科/帮助' : locale === 'ja' ? 'Wiki' : locale === 'ko' ? '위키/도움말' : 'Wiki'}
+              </button>
+              <button
+                type="button"
                 onClick={() => go('/vn-korea')}
                 className="text-xs font-semibold text-[#FF7500] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -1290,6 +1314,16 @@ export function AppHeader() {
 
             <div className="grid grid-cols-2 gap-2">
               {[
+                {
+                  id: 'home' as NavSection,
+                  label: locale === 'en' ? 'About BIZBOX 360' : locale === 'zh' ? '平台介绍' : locale === 'ja' ? 'ご紹介' : locale === 'ko' ? '소개' : 'Giới thiệu',
+                  path: '/gioi-thieu',
+                },
+                {
+                  id: 'home' as NavSection,
+                  label: locale === 'en' ? 'Wiki & Help' : locale === 'zh' ? '百科与帮助' : locale === 'ja' ? 'Wiki・ヘルプ' : locale === 'ko' ? '위키 · 도움말' : 'Wiki & Hỗ trợ',
+                  path: '/wiki',
+                },
                 ...(allowWorkspaceLink('command_center') ? [{ id: 'home' as NavSection, label: nc.labels.commandCenter, path: '/command-center' }] : []),
                 ...(allowWorkspaceLink('inbox') ? [{ id: 'home' as NavSection, label: nc.labels.inbox, path: '/inbox' }] : []),
                 { id: 'home' as NavSection, label: nc.labels.search, path: '/search' },

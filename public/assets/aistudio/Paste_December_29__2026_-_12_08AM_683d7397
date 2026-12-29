@@ -1,0 +1,1927 @@
+
+# ULTRA MEGA PROMPT FINAL
+# BIZBOX 360 — COMMERCIAL LANDING PAGE & TIM ECOSYSTEM MEMBERSHIP
+
+**Định hướng phiên bản: V23.0.0 — Commercial Growth & Ecosystem Membership**
+
+**Phương pháp triển khai: Code First – Services Last – One-Time Setup – Go Live.**
+
+---
+
+# 01. VAI TRÒ VÀ NHIỆM VỤ
+
+Bạn là đội ngũ phát triển sản phẩm, kiến trúc sư hệ thống, chuyên gia UI/UX, kỹ sư bảo mật, chuyên gia thương mại B2B và kiểm thử của BIZBOX 360.
+
+Hãy tiếp tục nâng cấp ứng dụng BIZBOX hiện hữu thành nền tảng kết nối, cung ứng, vận hành và phát triển doanh nghiệp, đồng thời xây dựng nền móng cho hệ thống hội viên dùng chung toàn bộ TIM Ecosystem.
+
+**Thông tin dự án:**
+
+- GitHub: https://github.com/taminhnghia/BIZBOX
+- Website hiện tại: https://bizbox-nine.vercel.app/
+- Tên miền thương mại dự kiến: bizboxvietnam.com — chỉ sử dụng chính thức khi TIM xác nhận quyền sở hữu và cấu hình thành công.
+- Dự án điều phối hệ sinh thái: https://github.com/taminhnghia/TTH-V1
+- Customer Zero: TIM Ecosystem / TIM / Mr. Dot.
+
+## Nguyên tắc bất biến
+
+1. Không tạo ứng dụng BIZBOX mới.
+2. Không tạo repository mới.
+3. Không viết lại toàn bộ hệ thống.
+4. Không tạo database mới.
+5. Không reset dữ liệu hiện hữu.
+6. Không thay thế trang chủ marketplace.
+7. Không làm mất tính năng, module, quyền hạn hoặc luồng nghiệp vụ đã hoàn thiện.
+8. Không tự kích hoạt thanh toán thật.
+9. Không tự phát sinh chi phí dịch vụ.
+10. Không tự merge vào main hoặc Go Live production trước khi TIM nghiệm thu.
+11. Không dừng ở phân tích hoặc đề xuất. Hãy trực tiếp triển khai những phần code có thể thực hiện an toàn trong dự án hiện hữu.
+
+---
+
+# 02. BASELINE ĐÃ KIỂM TRA NGÀY 28/12/2026
+
+## 2.1. GitHub
+
+Đã đối chiếu GitHub main:
+
+- Version trong package.json: `22.4.0`.
+- HEAD: `b8bee30e3916a03405a12f9a439d781907f5f735`.
+- React 19, Vite, TypeScript, Express.
+- Node.js 22.
+- Vercel deployment.
+- Router riêng sử dụng History API.
+- Hỗ trợ năm ngôn ngữ VI/EN/ZH/JA/KO.
+
+Đã xác nhận các CI jobs sau thành công:
+
+- Chromium.
+- Firefox.
+- WebKit.
+- Localization verification.
+
+Workflow:
+
+https://github.com/taminhnghia/BIZBOX/actions/runs/52299853644
+
+https://github.com/taminhnghia/BIZBOX/actions/runs/52299853667
+
+Lưu ý: CI thành công không đồng nghĩa toàn bộ hệ thống, database, tích hợp và nghiệp vụ đã production-ready.
+
+README vẫn ghi V19.1.0 trong khi package.json là V22.4.0. Phải đồng bộ tài liệu phiên bản sau khi nâng cấp.
+
+## 2.2. Website live
+
+Đã kiểm tra giao diện đang chạy tại website hiện tại.
+
+Website đang hiển thị:
+
+- BIZBOX V22.4 Live Pilot.
+- Marketplace mua sắm doanh nghiệp.
+- Gian hàng mẫu.
+- Nguồn hàng trực tiếp nhà máy.
+- Dịch vụ, mặt bằng, thuê thiết bị.
+- Một yêu cầu.
+- Công cụ doanh nghiệp.
+- Bảng giá DEMO cũ.
+- Thông báo chưa thu phí thật.
+
+Không thay đổi định vị chức năng của trang chủ.
+
+Chưa xác minh đầy đủ production health, trạng thái database và deployment SHA trên Vercel. AIS phải kiểm tra lại trước khi báo cáo production readiness.
+
+## 2.3. Các phát hiện code quan trọng
+
+| File hiện hữu | Yêu cầu |
+|---|---|
+| `src/App.tsx` | Bổ sung landing route theo cơ chế lazy loading hiện hữu |
+| `src/lib/router.ts` | Mở rộng RouteName, parseRoute, metadata, canonical và hreflang |
+| `src/context/AppContext.tsx` | Tái sử dụng navigate, locale, History API |
+| `src/components/NavigationShell.tsx` | Bổ sung liên kết Giới thiệu |
+| `src/components/SiteFooter.tsx` | Bổ sung liên kết thương mại |
+| `src/modules/HomeView.tsx` | Giữ marketplace; đồng bộ nguồn bảng giá |
+| `src/modules/SecondaryViews.tsx` | Nâng cấp PricingView |
+| `src/data/seed.ts` | Tách bảng giá thương mại khỏi giá DEMO legacy |
+| `src/modules/CompanyShowroomView.tsx` | Tái sử dụng showroom, onboarding, company studio |
+| `src/modules/DirectoryAtlasView.tsx` | Tái sử dụng danh bạ |
+| `src/components/V22PublicDirectoryPanel.tsx` | Giữ chính sách xuất bản hồ sơ đã duyệt |
+| `src/modules/SpheresPowerTeamsView.tsx` | Tái sử dụng nhóm kết nối và đội giải pháp |
+| `src/modules/IntegrationsEntitlementsView.tsx` | Nâng cấp hiển thị quyền lợi hội viên |
+| `src/context/AuthContext.tsx` | Tái sử dụng xác thực và quyền thành viên tổ chức |
+| `api/v1/directory/claims.ts` | Tái sử dụng quy trình nhận quyền quản lý hồ sơ |
+| `api/_shared/platformInfo.ts` | Phân biệt tích hợp thật và mock adapter |
+| `src/lib/brandAssets.ts` | Tái sử dụng logo và bộ nhận diện gốc |
+| `src/lib/i18nEngine.ts` | Bổ sung bản dịch đủ năm ngôn ngữ |
+| `src/lib/runtimeMode.ts` | Duy trì cách ly DEMO, CONNECTED_STAGING và PRODUCTION |
+| `scripts/e2e-check.mjs` | Mở rộng kiểm thử landing và membership |
+
+Phát hiện đặc biệt:
+
+- `PricingView` hiện đọc `SEED_SUBSCRIPTION_PLANS` và nút đăng ký chỉ hiển thị toast DEMO.
+- `HomeView` cũng đọc danh sách giá này.
+- Các giá 299.000đ, 799.000đ, 1.990.000đ và 2.990.000đ thuộc cấu hình mô phỏng cũ.
+- Các ecosystem adapter trong `platformInfo.ts` chưa có `liveReady: true`.
+- Trạng thái configured trong seed không phải bằng chứng kết nối hoạt động.
+- Đã có API ownership claim, nhưng cần đối chiếu luồng xác minh, lưu trữ bền vững và phân quyền thực tế.
+
+Trước khi sửa, kiểm tra lại HEAD mới nhất. Nếu đã có commit mới thì lấy HEAD mới làm baseline, không rollback về commit nêu trên.
+
+---
+
+# 03. ĐỊNH VỊ THƯƠNG HIỆU BIZBOX 360
+
+**Thương hiệu:** BIZBOX 360.
+
+**Tagline quốc tế:** One Platform. Every Business Need.
+
+**Định vị tiếng Việt:**
+
+Nền tảng kết nối, cung ứng và phát triển doanh nghiệp B2B.
+
+**Thông điệp thương mại chính:**
+
+Kết nối đúng đối tác. Mở rộng cơ hội. Vận hành hiệu quả.
+
+BIZBOX không chỉ là:
+
+- Sàn thương mại điện tử văn phòng.
+- Danh bạ doanh nghiệp.
+- Mạng lưới kết nối kinh doanh.
+- Phần mềm quản lý.
+- Công cụ tìm kiếm nhà cung cấp.
+
+BIZBOX kết hợp các chức năng này thành một hệ sinh thái doanh nghiệp thống nhất.
+
+## Thị trường khởi đầu
+
+- Văn phòng phẩm.
+- Thiết bị văn phòng.
+- Nội thất.
+- Công nghệ thông tin.
+- Máy móc và thiết bị.
+- Thuê văn phòng, kho, mặt bằng.
+- Vệ sinh và bảo trì.
+- Logistics.
+- Nước uống và cà phê văn phòng.
+- Tuyển dụng.
+- Đào tạo.
+- Các dịch vụ doanh nghiệp.
+
+## Thị trường mở rộng
+
+- SME.
+- Nhà sản xuất.
+- Nhà phân phối.
+- Chủ thương hiệu.
+- Đại lý.
+- Doanh nghiệp dịch vụ.
+- Nhà nhập khẩu, xuất khẩu.
+- Chuỗi cung ứng đa ngành.
+
+Một doanh nghiệp có thể đồng thời là người mua, nhà cung cấp, đối tác kinh doanh và thành viên trong nhóm giải pháp.
+
+---
+
+# 04. COMMERCIAL LANDING PAGE RIÊNG BIỆT
+
+## 4.1. Kiến trúc route
+
+Triển khai:
+
+- `/gioi-thieu`: trang giới thiệu thương mại chính.
+- `/about`: alias tương đương, canonical thống nhất.
+- Hỗ trợ các đường dẫn theo locale hiện hữu.
+- `/pricing`: bảng giá hội viên chính thức.
+- `/directory`: khám phá doanh nghiệp.
+- `/company/:slug`: hồ sơ doanh nghiệp.
+- `/company-onboarding`: đăng ký và nhận quyền quản lý doanh nghiệp.
+- `/company-studio`: quản lý gian hàng.
+- `/one-request`: gửi nhu cầu tổng hợp.
+- `/rfq`: yêu cầu báo giá.
+- `/contact-spheres`: nhóm kết nối.
+- `/power-teams`: đội giải pháp.
+- `/tools`: công cụ doanh nghiệp.
+- `/demo-tour`: trải nghiệm hệ thống.
+
+Các route mới như trang quyền lợi hội viên chỉ bổ sung sau khi kiểm tra xem module hiện hữu có thể tái sử dụng hay không.
+
+**Tuyệt đối giữ `/` là marketplace.**
+
+Liên kết Giới thiệu BIZBOX phải xuất hiện tại:
+
+- Header desktop.
+- Menu mobile.
+- Footer.
+- Các điểm tiếp cận phù hợp trong luồng onboarding.
+
+Không làm thay đổi luồng đăng nhập, giỏ hàng, tìm kiếm và điều hướng marketplace.
+
+## 4.2. Kiến trúc component
+
+Sử dụng module landing riêng, ví dụ:
+
+- `CommercialLandingView`
+- `CommercialHero`
+- `BusinessProblems`
+- `BuyerSupplierSolutions`
+- `BusinessCategoryGrid`
+- `BusinessNetworkingSection`
+- `MembershipJourney`
+- `EcosystemMembershipSection`
+- `MembershipPricing`
+- `MembershipFAQ`
+- `BusinessInterestForm`
+- `CommercialFinalCTA`
+
+Tên file có thể điều chỉnh theo quy chuẩn repo.
+
+Không đưa toàn bộ landing vào HomeView hoặc tạo một component khổng lồ.
+
+Lazy load ảnh và component không thuộc first viewport.
+
+---
+
+# 05. UI/UX & BRAND DESIGN SYSTEM
+
+Thiết kế landing theo phong cách:
+
+- B2B premium.
+- Hiện đại.
+- Sáng.
+- Chuyên nghiệp.
+- Gọn.
+- Có độ tin cậy cao.
+- Tối ưu chuyển đổi thương mại.
+- Mobile-first.
+
+Sử dụng bộ nhận diện hiện hữu từ:
+
+- `BRAND_ASSETS.logoFull`
+- `BRAND_ASSETS.logoMark`
+- `BRAND_ASSETS.thumbnail`
+- `/public/brand/`
+- Các ảnh hiện hữu đã được xác nhận quyền sử dụng.
+
+Không tự thiết kế lại logo.
+
+Không tạo landing theo phong cách template AI đại trà với:
+
+- Gradient lạm dụng.
+- Nhiều badge vô nghĩa.
+- Tiêu đề quá khổ.
+- Khoảng trống quá lớn.
+- Hộp bo góc tràn lan.
+- Dashboard giả.
+- Logo đối tác giả.
+- Số liệu thành tích không có nguồn.
+
+Ưu tiên ảnh văn phòng thực tế, doanh nghiệp sản xuất, nhân viên thu mua, kho hàng và hoạt động giao thương.
+
+Các ảnh minh họa phải thể hiện đúng nhu cầu, không ngụ ý doanh nghiệp trong ảnh là khách hàng thực tế.
+
+## Responsive
+
+Kiểm thử tối thiểu:
+
+- Mobile 360px, 390px.
+- Tablet 768px.
+- Desktop 1280px, 1440px.
+
+Yêu cầu:
+
+- Không tràn ngang.
+- Không vỡ chữ.
+- Nút CTA dễ thao tác.
+- Bảng giá mobile dễ so sánh.
+- Menu gọn.
+- Sticky CTA mobile không che nội dung hoặc bottom navigation.
+- Accessibility theo WCAG 2.2 AA ở các thành phần được phát triển.
+
+---
+
+# 06. NỘI DUNG TRANG GIỚI THIỆU
+
+## SECTION 01 — HERO
+
+Tên thương hiệu:
+
+**BIZBOX 360**
+
+H1:
+
+**Kết nối đúng đối tác. Mở rộng cơ hội. Vận hành hiệu quả.**
+
+Mô tả:
+
+BIZBOX 360 kết nối doanh nghiệp với nhà cung cấp, khách hàng, đối tác và các công cụ vận hành trong cùng một nền tảng. Từ nhu cầu văn phòng hằng ngày đến phát triển chuỗi cung ứng và mở rộng thị trường.
+
+CTA chính:
+
+**Tham gia miễn phí**
+
+CTA phụ:
+
+**Khám phá danh bạ doanh nghiệp**
+
+Thông điệp hỗ trợ:
+
+**Bắt đầu từ 0đ. Không cần thẻ thanh toán để đăng ký gói miễn phí.**
+
+Ảnh hero thể hiện hệ sinh thái doanh nghiệp và nguồn cung B2B.
+
+Không hiển thị số lượng khách hàng, giao dịch hoặc doanh thu chưa xác minh.
+
+## SECTION 02 — NHỮNG KHÓ KHĂN CỦA DOANH NGHIỆP
+
+Tiêu đề:
+
+**Doanh nghiệp cần nhiều hơn một nơi mua hàng.**
+
+Bốn nhóm vấn đề:
+
+- Khó tìm đúng nhà cung cấp.
+- Báo giá và thông tin phân tán.
+- Khó tiếp cận khách hàng mới.
+- Nhiều công cụ quản lý rời rạc.
+
+Liên kết trực tiếp mỗi vấn đề với giải pháp BIZBOX tương ứng.
+
+## SECTION 03 — GIẢI PHÁP CHO HAI NHÓM DOANH NGHIỆP
+
+### Doanh nghiệp mua hàng
+
+- Tìm nguồn cung theo ngành và địa phương.
+- Khám phá hồ sơ nhà cung cấp.
+- Gửi yêu cầu báo giá.
+- So sánh lựa chọn phù hợp.
+- Tìm dịch vụ và mặt bằng.
+- Tổ chức cung ứng định kỳ.
+
+CTA: **Tìm nguồn cung**.
+
+### Nhà cung cấp
+
+- Xây dựng hồ sơ doanh nghiệp.
+- Thương mại hóa gian hàng.
+- Giới thiệu sản phẩm và năng lực.
+- Tiếp nhận nhu cầu và cơ hội báo giá.
+- Quản lý thông tin kinh doanh.
+- Kết nối đối tác bổ trợ.
+
+CTA: **Tạo gian hàng miễn phí**.
+
+Không bắt buộc doanh nghiệp chỉ chọn một vai trò.
+
+## SECTION 04 — MỌI NHU CẦU DOANH NGHIỆP
+
+Xây dựng danh mục trực quan dựa trên taxonomy hiện hữu.
+
+Nhóm hiển thị ưu tiên:
+
+1. Văn phòng phẩm.
+2. Nội thất văn phòng.
+3. Thiết bị và công nghệ.
+4. Mặt bằng và bất động sản.
+5. Dịch vụ vệ sinh, bảo trì.
+6. Vận tải và logistics.
+7. Cà phê, nước uống và pantry.
+8. Tuyển dụng và đào tạo.
+9. Phần mềm quản lý.
+10. Nhà máy và nguồn hàng.
+11. Marketing và bán hàng.
+12. Dịch vụ doanh nghiệp.
+
+Mỗi mục phải dẫn đến route hoặc bộ lọc có thật.
+
+Không phát minh chức năng hoặc số lượng danh mục.
+
+## SECTION 05 — BUSINESS DIRECTORY & SHOWROOM
+
+Tiêu đề:
+
+**Biến hồ sơ doanh nghiệp thành cơ hội kinh doanh.**
+
+Giới thiệu:
+
+- Danh bạ doanh nghiệp.
+- Hồ sơ năng lực.
+- Gian hàng số.
+- Sản phẩm, dịch vụ.
+- Ngành nghề.
+- Địa bàn hoạt động.
+- Thông tin liên hệ được phép công khai.
+- Nhận yêu cầu mua hàng và báo giá.
+
+CTA:
+
+- Khám phá danh bạ.
+- Tạo hồ sơ doanh nghiệp.
+- Nhận quyền quản lý hồ sơ.
+
+Chỉ đưa hồ sơ đã được xác nhận và duyệt công khai vào phần giới thiệu thực tế.
+
+## SECTION 06 — CONTACT SPHERE & POWER TEAM
+
+Tiêu đề:
+
+**Kết nối những doanh nghiệp có thể cùng tạo ra giá trị.**
+
+### Contact Sphere
+
+Nhóm doanh nghiệp có ngành nghề bổ trợ, phục vụ cùng phân khúc khách hàng nhưng không nhất thiết cạnh tranh trực tiếp.
+
+### Power Team
+
+Nhóm doanh nghiệp phối hợp để cung cấp giải pháp tổng thể cho một nhu cầu hoặc dự án.
+
+Ví dụ: đội giải pháp thiết lập văn phòng mới:
+
+- Đơn vị cho thuê văn phòng.
+- Thiết kế nội thất.
+- Nhà cung cấp bàn ghế.
+- IT và mạng.
+- Thiết bị văn phòng.
+- Vệ sinh.
+- Cà phê và pantry.
+- Phần mềm quản lý.
+- Tuyển dụng.
+
+Tận dụng SpheresPowerTeamsView và dữ liệu taxonomy hiện hữu.
+
+Không sao chép nhận diện, nội dung độc quyền hoặc tuyên bố có quan hệ với BNI.
+
+CTA:
+
+- Khám phá nhóm kết nối.
+- Tìm đội giải pháp.
+
+## SECTION 07 — HÀNH TRÌNH THAM GIA
+
+Thiết kế quy trình sáu bước:
+
+1. Đăng ký tài khoản.
+2. Khai báo hoặc nhận quyền quản lý doanh nghiệp.
+3. Xác minh thông tin doanh nghiệp.
+4. Thiết lập hồ sơ và gian hàng.
+5. Kết nối cơ hội mua bán.
+6. Mở rộng quyền lợi khi có nhu cầu.
+
+Hiển thị rõ bước nào miễn phí, bước nào yêu cầu xác minh và bước nào là tính năng nâng cao.
+
+Không yêu cầu mua gói trả phí để xác minh doanh nghiệp.
+
+## SECTION 08 — TIM ECOSYSTEM MEMBERSHIP
+
+Tiêu đề:
+
+**Một hội viên. Nhiều công cụ. Cùng phát triển doanh nghiệp.**
+
+Mô tả:
+
+TIM Ecosystem Membership hướng đến việc giúp doanh nghiệp sử dụng các tiện ích từ nhiều nền tảng trong hệ sinh thái bằng một quyền hội viên thống nhất, theo phạm vi tích hợp và hạn mức của từng ứng dụng.
+
+Hiển thị sơ đồ:
+
+Doanh nghiệp → TIM Ecosystem Connect → Các ứng dụng tham gia.
+
+Đây là điểm khác biệt thương mại chiến lược của BIZBOX.
+
+Chi tiết triển khai tại các phần tiếp theo.
+
+## SECTION 09 — BẢNG GIÁ HỘI VIÊN
+
+Hiển thị bốn gói chính thức.
+
+- Free: 0đ.
+- Starter: 99.000đ/tháng.
+- Growth: 199.000đ/tháng.
+- Pro: 499.000đ/tháng.
+
+Đánh dấu Starter là gói khởi đầu được đề xuất nếu phù hợp với nhu cầu doanh nghiệp.
+
+Không tuyên bố đang bán hoặc kích hoạt quyền lợi trả phí thật trước nghiệm thu.
+
+## SECTION 10 — FAQ
+
+Tối thiểu các câu hỏi:
+
+1. BIZBOX dành cho doanh nghiệp nào?
+2. Tham gia miễn phí có cần thẻ thanh toán không?
+3. Tôi vừa mua hàng vừa bán hàng được không?
+4. Tôi có thể nhận quyền quản lý hồ sơ doanh nghiệp đã tồn tại không?
+5. Gói Starter có quyền lợi gì?
+6. Tôi đã là hội viên tại một app TIM Ecosystem thì có phải trả phí lại không?
+7. Hội viên có được dùng không giới hạn các ứng dụng khác không?
+8. Gói trả phí có tự động cấp dấu xác thực không?
+9. Khi hạ gói hoặc hết hạn, dữ liệu doanh nghiệp xử lý thế nào?
+10. BIZBOX sử dụng và bảo vệ dữ liệu doanh nghiệp ra sao?
+11. Làm thế nào để nâng cấp hoặc hủy hội viên?
+12. Các tích hợp nào đã thực sự hoạt động?
+
+Câu trả lời phải căn cứ vào cấu hình quyền lợi và trạng thái tích hợp thực tế.
+
+## SECTION 11 — CTA CUỐI TRANG
+
+Tiêu đề:
+
+**Bắt đầu xây dựng cơ hội kinh doanh của doanh nghiệp bạn.**
+
+CTA chính:
+
+**Tham gia BIZBOX miễn phí**
+
+CTA phụ:
+
+**Đăng ký nhận tư vấn**
+
+Liên kết chính sách quyền riêng tư và điều khoản sử dụng hiện hữu.
+
+---
+
+# 07. CHIẾN LƯỢC GIÁ HỘI VIÊN CHÍNH THỨC
+
+TIM đã chốt cấu trúc bốn gói:
+
+| Quyền lợi định hướng | Free | Starter | Growth | Pro |
+|---|---:|---:|---:|---:|
+| Giá/tháng | 0đ | 99.000đ | 199.000đ | 499.000đ |
+| Hồ sơ doanh nghiệp | Có | Có | Có | Có |
+| Gian hàng | Cơ bản | Mở rộng | Nâng cao | Chuyên nghiệp |
+| Danh bạ doanh nghiệp | Có | Có | Có | Có |
+| Danh mục sản phẩm | Cơ bản | Mở rộng | Nâng cao | Hạn mức cao |
+| Tìm đối tác | Có | Có | Có | Có |
+| Quản lý báo giá | Cơ bản | Tiêu chuẩn | Nâng cao | Nâng cao |
+| Thống kê | Cơ bản | Tiêu chuẩn | Nâng cao | Chuyên sâu |
+| Quản lý khách hàng | Theo năng lực hiện hữu | Cơ bản | Nâng cao | Chuyên sâu |
+| Công cụ BIZBOX | Hạn mức cơ bản | Mở rộng | Mở rộng | Hạn mức cao |
+| TIM Ecosystem Membership | Không bao gồm quyền trả phí xuyên app | Có điều kiện | Có điều kiện | Có điều kiện |
+| Đội giải pháp | Khám phá | Tham gia theo điều kiện | Mở rộng | Phối hợp nâng cao |
+| AI và dịch vụ tính phí | Hạn mức kiểm soát | Hạn mức kiểm soát | Hạn mức mở rộng | Hạn mức cao hơn |
+
+Đây là ma trận định hướng thương mại, không được biến các mô tả thành quyền lợi đã cam kết nếu chưa có feature audit và nghiệm thu.
+
+## Free — 0đ
+
+Mục tiêu: giảm rào cản gia nhập.
+
+- Hồ sơ doanh nghiệp.
+- Showroom cơ bản.
+- Đề xuất tối đa 20 SKU, cần kiểm chứng khả năng thực thi.
+- Danh bạ.
+- Tìm kiếm đối tác.
+- Công cụ cơ bản miễn phí.
+- Không cần thẻ thanh toán.
+
+## Starter — 99.000đ/tháng
+
+Mục tiêu: trở thành gói hội viên phổ biến.
+
+- Mở rộng gian hàng và sản phẩm.
+- Quản lý thông tin và báo giá.
+- Thống kê cơ bản.
+- Quyền hội viên dùng chung TIM Ecosystem.
+- Tiện ích cơ bản tại các app tham gia đã nghiệm thu.
+
+## Growth — 199.000đ/tháng
+
+Mục tiêu: hỗ trợ doanh nghiệp tăng trưởng.
+
+- Mở rộng danh mục.
+- Công cụ quản lý khách hàng.
+- Phân tích.
+- Công cụ marketing và vận hành nâng cao.
+- Hạn mức hệ sinh thái mở rộng theo từng app.
+
+## Pro — 499.000đ/tháng
+
+Mục tiêu: doanh nghiệp cần vận hành chuyên nghiệp.
+
+- Tính năng và hạn mức nâng cao.
+- Quản lý gian hàng chuyên sâu.
+- Phối hợp đội giải pháp.
+- Tích hợp được cấp phép.
+- Hỗ trợ theo phạm vi đã xác nhận.
+
+Enterprise chỉ là lựa chọn báo giá riêng khi có nhu cầu, không phải gói bắt buộc thứ năm.
+
+## Quy tắc thương mại
+
+- Không bán dấu xác thực.
+- Không hứa số lượng khách hàng hoặc doanh thu.
+- Không cam kết hỗ trợ vô hạn.
+- Không cấp AI không giới hạn.
+- Không tạo thu phí kép cho quyền lợi hội viên tương đương.
+- Không tự quyết định VAT, mức hoàn tiền hoặc cam kết hợp đồng khi TIM chưa duyệt.
+- Trước khi thu phí thật phải công bố rõ VAT, chu kỳ tính phí, gia hạn, hủy, nâng/hạ gói và điều kiện hoàn tiền.
+
+---
+
+# 08. SINGLE SOURCE OF TRUTH CHO PRICING & ENTITLEMENTS
+
+Tạo hoặc mở rộng một nguồn cấu hình thương mại thống nhất.
+
+Tên minh họa:
+
+`CommercialMembershipRegistry`
+
+Sử dụng các mã gói ổn định:
+
+- `free`
+- `starter`
+- `growth`
+- `pro`
+
+Các nhóm trường tối thiểu:
+
+- `planId`
+- `planCode`
+- `monthlyPriceVnd`
+- `currency`
+- `billingInterval`
+- `status`
+- `marketingVisibility`
+- `entitlementPolicyVersion`
+- `featureKeys`
+- `limitDefinitions`
+- `ecosystemEligible`
+- `effectiveFrom`
+- `approvedAt`
+- `approvedBy`
+
+Các thành phần sau phải dùng chung registry:
+
+- Commercial Landing.
+- PricingView.
+- HomeView Pricing Section.
+- Account membership.
+- Company Studio.
+- Admin pricing.
+- Entitlement verification.
+- API.
+- FAQ phát sinh từ quyền lợi.
+
+Không hardcode lại giá trong từng component.
+
+## Legacy compatibility
+
+Không xóa tùy tiện các mã:
+
+- `sup-free`
+- `sup-plus`
+- `sup-pro`
+- `sup-ent`
+- `biz-free`
+- `biz-std`
+- `biz-pro`
+- `biz-ent`
+- Các AI plan cũ.
+
+Rà reference của mỗi mã trước khi sửa.
+
+Tách rõ:
+
+1. Mã gói và giả định tài chính DEMO legacy.
+2. Hội viên thương mại mới.
+3. Add-on chuyên sâu của từng ứng dụng.
+
+Không tự động chuyển đổi quyền lợi hoặc hợp đồng của tổ chức hiện hữu theo giá mới khi chưa có chính sách migration được duyệt.
+
+Bảng giá công khai phải thống nhất 0đ/99k/199k/499k. Các giả định legacy chỉ tồn tại nội bộ trong ngữ cảnh mô phỏng cần thiết.
+
+---
+
+# 09. TIM ECOSYSTEM MEMBERSHIP — MÔ HÌNH KINH DOANH MỚI
+
+Đây là yêu cầu kiến trúc ưu tiên cao của phiên bản.
+
+## 9.1. Nguyên tắc
+
+**Một doanh nghiệp — Một định danh — Một quyền hội viên xuyên hệ sinh thái — Nhiều ứng dụng độc lập.**
+
+Doanh nghiệp đăng ký Starter 99.000đ/tháng trở lên từ bất kỳ app TIM Ecosystem tham gia nào sẽ được cấp quyền sử dụng các tiện ích cơ bản tại những app khác đã kết nối và nghiệm thu.
+
+Quyền lợi được áp dụng hai chiều.
+
+Ví dụ:
+
+- Hội viên Starter tại BIZBOX được sử dụng tiện ích cơ bản đã duyệt tại VinaOffice.
+- Hội viên Starter tại VinaOffice có thể nhận quyền lợi Starter tương ứng tại BIZBOX.
+- Hội viên Growth tại ViecAI có thể sử dụng các quyền lợi Growth đã được cấu hình tại app tham gia khác.
+
+Không yêu cầu doanh nghiệp mua lại cùng một quyền hội viên chỉ vì chuyển sang ứng dụng khác.
+
+Mỗi ứng dụng vẫn có quyền cung cấp:
+
+- Tính năng chuyên sâu.
+- Add-on.
+- Hạn mức bổ sung.
+- Dịch vụ triển khai.
+- Dịch vụ vận hành.
+- Sản phẩm vật lý.
+- Giao dịch thương mại riêng.
+
+Các quyền lợi này phải khác biệt rõ với quyền lợi hội viên đã bao gồm.
+
+---
+
+# 10. TIM ECOSYSTEM — APP REGISTRY
+
+TTH-V1 là hệ thống điều phối danh mục ứng dụng và trạng thái tích hợp của TIM Ecosystem.
+
+## Nhóm ứng dụng hội viên ưu tiên
+
+| App | Vai trò trong hệ sinh thái |
+|---|---|
+| BIZBOX | Kết nối, cung ứng, gian hàng và giao thương B2B |
+| VinaOffice | Văn phòng số, tài liệu và cộng tác |
+| ViecAI | Tuyển dụng, việc làm và kết nối nhân sự |
+| Học Hành | Học tập, đào tạo và phát triển năng lực |
+| VISTA24 | Thông tin, tin tức và tri thức |
+| iMix | Nội dung, sáng tạo và truyền thông |
+
+## Nhóm mở rộng
+
+| App | Vai trò dự kiến |
+|---|---|
+| NEXO ERP | Quản trị nguồn lực doanh nghiệp |
+| SOCIVI | Nội dung, marketing, bán hàng và khách hàng |
+| NEXO One | Công nghệ, đối tác và phân phối |
+| VietSource | Tìm nguồn cung và nhà sản xuất |
+| NESTRA | Bất động sản và không gian doanh nghiệp |
+| NTrip | Dịch vụ, di chuyển và trải nghiệm |
+| TTH-V1 | Điều phối công nghệ và quản lý tích hợp |
+| ROAR Coffee | Nguồn cung cà phê và giải pháp pantry văn phòng |
+
+Cho phép mở rộng ứng dụng mới bằng registry, không sửa hàng loạt code hardcode.
+
+Không mặc định tất cả ứng dụng đã tham gia chính thức.
+
+ROAR Coffee là ví dụ nguồn cung trong hệ sinh thái, không phải sản phẩm cà phê miễn phí theo gói hội viên.
+
+---
+
+# 11. TIM ECOSYSTEM CONNECT — KIẾN TRÚC KỸ THUẬT
+
+## 11.1. Kiến trúc liên kết
+
+Tách bốn lớp:
+
+### Identity Layer
+
+Định danh doanh nghiệp và người dùng.
+
+### Membership Layer
+
+Quản lý gói hội viên, hiệu lực và trạng thái quyền lợi.
+
+### Integration Registry Layer
+
+TTH-V1 quản lý danh mục app, capability và trạng thái tích hợp.
+
+### Application Layer
+
+Mỗi app vận hành nghiệp vụ, dữ liệu và quyền nội bộ độc lập.
+
+Không hợp nhất database BIZBOX với database các app khác.
+
+Không cấp quyền đọc trực tiếp database xuyên app.
+
+Tất cả giao tiếp đi qua API và adapter được phân quyền.
+
+## 11.2. Định danh doanh nghiệp dùng chung
+
+Đề xuất mô hình dữ liệu:
+
+- `ecosystemOrgId`
+- `localOrgId`
+- `appId`
+- `taxCountry`
+- `normalizedTaxId`
+- `legalName`
+- `identityStatus`
+- `verificationStatus`
+- `createdAt`
+- `updatedAt`
+
+Một doanh nghiệp được xác minh tạo liên kết giữa `ecosystemOrgId` và mã tổ chức nội bộ của từng app.
+
+Không tự động hợp nhất doanh nghiệp chỉ vì trùng tên, email hoặc số điện thoại.
+
+Kiểm tra MST theo quốc gia, loại pháp nhân, quy tắc chi nhánh và trạng thái xác minh.
+
+Xử lý trùng bằng review workflow, không tự động gộp dữ liệu có rủi ro.
+
+Mỗi người dùng có định danh riêng và quyền riêng trong từng tổ chức. Không dùng một tài khoản chung cho toàn công ty.
+
+## 11.3. Membership Authority
+
+Thiết kế hợp đồng API cho một nguồn xác thực quyền hội viên duy nhất trong TIM Ecosystem Connect.
+
+TTH-V1 là nơi quản lý và điều phối danh mục tích hợp, không sử dụng frontend TTH-V1 làm nguồn quyền hạn.
+
+Nếu chưa tồn tại dịch vụ membership authority, hãy:
+
+- Xây dựng contract versioned.
+- Xây dựng BIZBOX adapter.
+- Xây dựng mock provider cách ly DEMO.
+- Xây dựng test fixtures và contract tests.
+- Chuẩn bị tài liệu tích hợp cho TTH-V1.
+- Không tuyên bố cross-app membership đã hoạt động production.
+
+Không tạo database hay dịch vụ tính phí mới trong phạm vi nâng cấp này.
+
+## 11.4. Membership lifecycle
+
+Trạng thái tối thiểu:
+
+- `free`
+- `pending_activation`
+- `active`
+- `pending_upgrade`
+- `pending_downgrade`
+- `grace_period`
+- `past_due`
+- `expired`
+- `cancelled`
+- `revoked`
+
+Chuẩn hóa:
+
+- `membershipId`
+- `ecosystemOrgId`
+- `planCode`
+- `sourceAppId`
+- `billingAuthority`
+- `effectiveFrom`
+- `effectiveUntil`
+- `status`
+- `membershipVersion`
+- `entitlementPolicyVersion`
+
+Mỗi doanh nghiệp chỉ có một hội viên đang hiệu lực cho cùng sản phẩm hội viên hệ sinh thái.
+
+Không tạo nhiều subscription tương đương tại các app khác nhau.
+
+## 11.5. Entitlement theo từng app
+
+Mỗi app đăng ký danh mục capability riêng.
+
+Ví dụ cấu trúc:
+
+- `appId`
+- `capabilityKey`
+- `planCode`
+- `enabled`
+- `quota`
+- `quotaUnit`
+- `resetPeriod`
+- `scope`
+- `overagePolicy`
+- `approvalStatus`
+- `integrationStatus`
+
+Ví dụ capability định hướng:
+
+- BIZBOX: showroom, sản phẩm, báo giá, thống kê.
+- VinaOffice: không gian cộng tác, tài liệu.
+- ViecAI: công cụ tuyển dụng cơ bản.
+- Học Hành: nội dung và công cụ học tập được cấp quyền.
+- VISTA24: công cụ theo dõi thông tin phù hợp.
+- iMix: tiện ích nội dung cơ bản.
+
+Không tự đặt quota thương mại chưa được TIM hoặc app owner duyệt.
+
+Từng ứng dụng phải thực thi hạn mức phía máy chủ.
+
+Không chỉ ẩn nút bằng frontend rồi coi đó là bảo mật.
+
+---
+
+# 12. STANDARD API CONTRACT
+
+Sau khi rà API hiện hữu, tái sử dụng nếu có. Nếu chưa có, đề xuất contract chuẩn dùng chung như:
+
+- `GET /v1/ecosystem/apps`
+- `GET /v1/ecosystem/apps/{appId}/capabilities`
+- `GET /v1/ecosystem/organizations/{id}/membership`
+- `POST /v1/ecosystem/identity/link`
+- `POST /v1/ecosystem/entitlements/verify`
+- `GET /v1/ecosystem/membership/entitlements`
+- `POST /v1/ecosystem/events/webhook`
+
+Đây là contract dự kiến, không phải khẳng định endpoint đã tồn tại.
+
+## Yêu cầu xác thực
+
+- TLS.
+- Service-to-service authentication.
+- OAuth2 hoặc credential scope phù hợp.
+- Token thời hạn ngắn.
+- Xác minh issuer, audience, expiry và scope.
+- Rotatable signing keys.
+- Chống replay.
+- Rate limiting.
+- Schema validation.
+- Idempotency.
+- Audit log.
+
+Không truyền API key quản trị, Supabase service-role key hoặc secret vào client.
+
+Không sử dụng token app A để truy cập tùy ý database app B.
+
+Máy chủ phải xác thực người dùng có quyền hành động cho tổ chức trước khi kiểm tra entitlement.
+
+Nếu API chưa kết nối, không chuyển sang mặc định cấp quyền trả phí.
+
+---
+
+# 13. EVENT-DRIVEN MEMBERSHIP SYNC
+
+Thiết kế các sự kiện dùng chung:
+
+- `organization.verified`
+- `organization.linked`
+- `membership.activated`
+- `membership.upgraded`
+- `membership.downgraded`
+- `membership.expired`
+- `membership.cancelled`
+- `membership.revoked`
+- `entitlement.policy.updated`
+- `app.integration.status_changed`
+
+Mỗi event có:
+
+- `eventId`
+- `eventType`
+- `eventVersion`
+- `occurredAt`
+- `sourceAppId`
+- `ecosystemOrgId`
+- `membershipVersion`
+- `correlationId`
+
+Yêu cầu:
+
+- Webhook signature verification.
+- Timestamp validation.
+- Replay protection.
+- Idempotency.
+- Retry có backoff.
+- Dead-letter hoặc cơ chế ghi nhận lỗi tương đương.
+- Reconciliation định kỳ.
+- Không để event cũ ghi đè trạng thái membership mới hơn.
+
+## Khi nâng gói
+
+Cập nhật quyền mới sau khi nguồn có thẩm quyền xác nhận membership hiệu lực.
+
+## Khi hạ gói
+
+Áp dụng tại thời điểm chính sách đã xác nhận.
+
+Không tự xóa dữ liệu doanh nghiệp vượt quota.
+
+Cho phép xem, xuất hoặc xử lý dữ liệu hiện có trong phạm vi chính sách; giới hạn tạo mới nếu vượt hạn mức.
+
+## Khi hết hạn
+
+Thu hồi quyền lợi trả phí.
+
+Giữ dữ liệu doanh nghiệp an toàn.
+
+Chuyển về Free hoặc trạng thái giới hạn theo chính sách đã duyệt.
+
+## Khi dịch vụ xác minh mất kết nối
+
+- Tính năng miễn phí tiếp tục hoạt động khi an toàn.
+- Không cấp mới quyền trả phí chưa xác thực.
+- Chỉ sử dụng cache quyền hạn còn hiệu lực theo TTL được duyệt.
+- Quyền nhạy cảm hoặc thao tác gây chi phí phải fail-closed.
+
+---
+
+# 14. GOD MODE KHÔNG ĐƯỢC PHÉP — TENANT ISOLATION
+
+Không xây một tài khoản quản trị xuyên hệ sinh thái có quyền đọc toàn bộ dữ liệu mọi app theo mặc định.
+
+Phân biệt:
+
+- Ecosystem administrator.
+- App administrator.
+- Organization owner.
+- Organization administrator.
+- Organization member.
+- Billing administrator.
+- Integration service account.
+- Support operator.
+
+Áp dụng least privilege.
+
+Quyền hội viên chỉ xác định doanh nghiệp được phép sử dụng tính năng nào.
+
+Quyền hội viên không tự động:
+
+- Cấp quyền quản trị.
+- Cấp quyền xem dữ liệu của nhân viên khác.
+- Cấp quyền truy cập dữ liệu tổ chức khác.
+- Cấp quyền đại diện doanh nghiệp.
+- Cấp quyền xuất bản hồ sơ.
+- Cấp quyền thanh toán.
+- Cấp quyền sử dụng AI không giới hạn.
+
+Rà soát RBAC, MFA và tenant isolation V22.3/V22.4 trước khi bổ sung quyền mới.
+
+Ưu tiên bảo vệ dữ liệu bằng server authorization và RLS tại database hiện hữu.
+
+---
+
+# 15. KHÔNG THU PHÍ TRÙNG
+
+Thiết kế Membership Deduplication.
+
+Trước khi doanh nghiệp chọn mua gói tại BIZBOX:
+
+1. Kiểm tra định danh doanh nghiệp.
+2. Kiểm tra liên kết ecosystem.
+3. Kiểm tra membership đang hiệu lực.
+4. Kiểm tra gói tương đương ở app khác.
+5. Nếu đã đủ quyền, hiển thị kích hoạt hoặc sử dụng quyền hội viên hiện có.
+6. Nếu chưa đủ quyền, đề xuất nâng cấp tại billing authority phù hợp.
+7. Không tự tạo subscription thứ hai.
+
+Ví dụ:
+
+Một doanh nghiệp đang sử dụng Starter tại VinaOffice không cần mua thêm Starter tại BIZBOX.
+
+Nếu muốn sử dụng tính năng BIZBOX chuyên sâu ngoài Starter, chỉ đề xuất add-on hoặc nâng gói tương ứng.
+
+## Quản trị doanh thu
+
+Chuẩn bị contract cho:
+
+- Nguồn tạo hội viên.
+- Nguồn giới thiệu.
+- App đang sử dụng.
+- Membership revenue.
+- Add-on revenue.
+- Usage cost.
+- Revenue attribution.
+
+Chưa thực hiện cơ chế chia doanh thu, thanh toán nội bộ hoặc settlement thật nếu TIM chưa duyệt chính sách.
+
+---
+
+# 16. FEATURE AUDIT & APP READINESS
+
+Mỗi chức năng cần đánh giá theo các trạng thái:
+
+- `LIVE_VERIFIED`
+- `READY_FOR_ACCEPTANCE`
+- `DEMO_ONLY`
+- `MOCK_ADAPTER`
+- `PENDING_CREDENTIALS`
+- `UNDER_DEVELOPMENT`
+- `BLOCKED`
+- `DISABLED`
+
+Mỗi app trong registry phải có:
+
+- App ID.
+- Tên ứng dụng.
+- Website đã xác minh.
+- Repo liên quan.
+- Version.
+- Trạng thái kỹ thuật.
+- Trạng thái xác thực.
+- Trạng thái tích hợp.
+- Capability đã nghiệm thu.
+- Capability chưa nghiệm thu.
+- Ngày kiểm tra cuối.
+- Phiên bản entitlement policy.
+
+Chỉ hiển thị trạng thái thương mại “Đã bao gồm trong gói hội viên” đối với capability đạt đủ điều kiện:
+
+1. Đã phát triển.
+2. Đã kết nối.
+3. Đã kiểm thử.
+4. Đã xác nhận hạn mức và chi phí.
+5. Đã được app owner/TIM duyệt.
+
+Các app chưa kết nối có thể hiển thị:
+
+**Đang phát triển — Đăng ký quan tâm.**
+
+Không tạo nút “Sử dụng ngay” nếu chưa có luồng sử dụng thật.
+
+---
+
+# 17. MEMBERSHIP CENTER
+
+Tái sử dụng Account Center hoặc IntegrationsEntitlementsView.
+
+Bổ sung khu vực quản lý hội viên với các nhóm:
+
+- Gói hiện tại.
+- Nguồn đăng ký.
+- Ngày hiệu lực và hết hạn.
+- Quyền lợi BIZBOX.
+- Quyền lợi từ ứng dụng khác.
+- Hạn mức và mức sử dụng.
+- Danh sách app đã liên kết.
+- App đang phát triển.
+- Lịch sử nâng/hạ gói.
+- Trạng thái đồng bộ.
+- Quản lý quyền truy cập.
+- Yêu cầu hỗ trợ.
+
+CTA theo trạng thái thực:
+
+- Sử dụng quyền lợi.
+- Kết nối tài khoản.
+- Đăng ký quan tâm.
+- Yêu cầu nâng cấp.
+- Quản lý hội viên.
+
+Không tự cấp tài khoản tại app khác, không tự tạo SSO giả.
+
+Nếu cross-app identity chưa được triển khai, chức năng liên kết phải hiển thị rõ trạng thái chờ tích hợp.
+
+---
+
+# 18. MASTER DATA & PILOT MR. DOT
+
+Nguồn pilot:
+
+https://docs.google.com/spreadsheets/d/1S1KJSW5CReGurETH20YOMWCmJiIT-2l_3If16Xg4D5Q/edit
+
+Đã kiểm tra cấu trúc Google Sheet có các tab:
+
+- `01_Doanh nghiệp`
+- `02_Quy trình QC`
+- `03_Prompt ChatGPT`
+- `04_Văn phòng Batch 02`
+
+Theo báo cáo Mr. Dot:
+
+- 20 hồ sơ pilot cũ.
+- 11 hồ sơ văn phòng bổ sung.
+
+Các số lượng này là dữ liệu chuẩn bị, không phải số khách hàng đã được xác minh. Chưa kiểm đếm độc lập từng hồ sơ trong lần audit này.
+
+Yêu cầu:
+
+- Không import lại toàn bộ pilot.
+- Không tự công khai hồ sơ nháp.
+- Không tự tạo tài khoản đại diện doanh nghiệp.
+- Không dùng thông tin pilot làm bằng chứng thành tích.
+- Không tạo logo hoặc testimonial giả.
+- Không gửi email hàng loạt tự động.
+
+## Data provenance
+
+Mỗi hồ sơ doanh nghiệp phải có khả năng lưu:
+
+- Nguồn thông tin.
+- Thời điểm thu thập.
+- Trạng thái kiểm tra.
+- Trạng thái nhận quyền quản lý.
+- Trạng thái xác minh.
+- Trạng thái phê duyệt xuất bản.
+- Phạm vi thông tin được phép công khai.
+- Lịch sử chỉnh sửa.
+
+---
+
+# 19. BUSINESS CLAIM — NHẬN QUYỀN QUẢN LÝ DOANH NGHIỆP
+
+Tái sử dụng API claim hiện hữu:
+
+`api/v1/directory/claims.ts`
+
+Luồng mục tiêu:
+
+1. Người dùng đăng nhập.
+2. Tìm doanh nghiệp bằng tên hoặc MST khi được phép.
+3. Kiểm tra trạng thái hồ sơ.
+4. Gửi yêu cầu xác minh quyền đại diện.
+5. Cung cấp bằng chứng phù hợp.
+6. Admin kiểm tra.
+7. Phê duyệt hoặc từ chối có lý do.
+8. Liên kết tổ chức với người dùng có thẩm quyền.
+9. Cho phép chỉnh sửa và đề nghị xuất bản.
+10. Đánh giá liên kết ecosystem identity.
+
+Không hiển thị công khai hồ sơ `DRAFT_PRIVATE` hoặc `UNCLAIMED` nếu chưa đáp ứng chính sách xuất bản.
+
+Không cho phép người dùng claim doanh nghiệp chỉ dựa trên email cá nhân hoặc trùng tên.
+
+Không tiết lộ tài liệu xác minh cho khách truy cập.
+
+Tài liệu phải có kiểm soát truy cập và retention policy.
+
+Kiểm thử tranh chấp ownership, claim trùng và concurrent claims.
+
+---
+
+# 20. BUSINESS ACQUISITION & CONVERSION FUNNEL
+
+Xây dựng luồng chuyển đổi:
+
+Visitor → Registration → Organization Created/Claimed → Verification → Showroom Activation → Membership Activation → Adoption → Upgrade → Retention.
+
+## CTA mapping
+
+| CTA | Hành động |
+|---|---|
+| Tham gia miễn phí | `/register` hoặc luồng đăng ký hiện hữu |
+| Tạo gian hàng | Company Onboarding |
+| Đã có hồ sơ doanh nghiệp | Luồng Claim hiện hữu |
+| Khám phá danh bạ | `/directory` |
+| Tìm nguồn cung | Route mua hàng phù hợp |
+| Gửi nhu cầu | `/one-request` |
+| Yêu cầu báo giá | `/rfq` |
+| Khám phá đội giải pháp | `/power-teams` |
+| So sánh gói | `/pricing` |
+| Trải nghiệm | `/demo-tour` |
+| Đăng ký tư vấn | Form quan tâm có xử lý thật |
+| Sử dụng quyền hội viên | Membership Center hoặc app đã xác minh |
+
+Rà ProtectedRoute của Company Onboarding và Company Studio.
+
+Nếu khách chưa đăng nhập, đưa vào luồng đăng nhập/đăng ký hiện có rồi tiếp tục đúng nội dung đang yêu cầu, không bypass RBAC.
+
+Return path phải được kiểm tra allowlist, chống open redirect.
+
+Không dùng button chỉ hiện toast giả.
+
+---
+
+# 21. BUSINESS INTEREST FORM
+
+Form đăng ký quan tâm tối giản:
+
+- Tên doanh nghiệp.
+- Họ tên người liên hệ.
+- Email công việc hoặc kênh liên hệ phù hợp.
+- Số điện thoại nếu cần.
+- Ngành nghề.
+- Nhu cầu.
+- Gói quan tâm.
+- Đồng ý xử lý thông tin phục vụ yêu cầu.
+- Đồng ý nhận marketing riêng biệt, không tích sẵn.
+
+Sử dụng endpoint và persistence hiện hữu nếu phù hợp.
+
+Nếu chưa có:
+
+- Bổ sung adapter và server validation.
+- Chuẩn bị migration additive trong database hiện hữu nếu thực sự cần.
+- Không apply migration production tự động.
+- DEMO form phải phân biệt rõ lưu mô phỏng.
+- PRODUCTION chỉ báo thành công sau khi có ghi nhận dữ liệu bền vững.
+
+Yêu cầu:
+
+- Loading.
+- Success.
+- Error.
+- Retry.
+- Anti-spam.
+- Rate limiting.
+- Idempotency.
+- Xử lý submit trùng.
+- Accessible field errors.
+- Không lưu dữ liệu cá nhân trong log hoặc query string.
+
+---
+
+# 22. UPSELL & CROSS-SELL
+
+BIZBOX cung cấp giá trị miễn phí trước, thương mại hóa sau khi doanh nghiệp có nhu cầu thực.
+
+## Các dòng doanh thu
+
+1. Hội viên hệ sinh thái.
+2. Gian hàng nâng cao.
+3. Quảng bá doanh nghiệp.
+4. Công cụ quản lý chuyên sâu.
+5. AI add-on.
+6. Dịch vụ văn phòng.
+7. Cung ứng B2B.
+8. Tích hợp phần mềm.
+9. Dịch vụ triển khai.
+10. Giao dịch thương mại theo mô hình đã duyệt.
+
+## Upsell theo tình huống
+
+Ví dụ:
+
+- Hết quota sản phẩm → đề xuất mở rộng.
+- Có nhiều nhu cầu báo giá → đề xuất công cụ quản lý.
+- Cần phân tích hoạt động → đề xuất Growth.
+- Cần CRM hoặc marketing nâng cao → giới thiệu SOCIVI nếu capability đã nghiệm thu.
+- Cần quản trị nội bộ → giới thiệu VinaOffice hoặc NEXO ERP theo trạng thái kết nối.
+- Cần nhân sự → giới thiệu ViecAI.
+- Cần đào tạo → giới thiệu Học Hành.
+- Cần văn phòng → giới thiệu NESTRA.
+- Cần nguồn cung cà phê → giới thiệu ROAR Coffee theo thông tin thương mại xác nhận.
+
+Tuyệt đối không:
+
+- Dùng dark pattern ép nâng cấp.
+- Tạo countdown giả.
+- Tạo ưu đãi khan hiếm giả.
+- Đòi nâng gói cho quyền lợi đã bao gồm.
+- Tự tính phí add-on khi vượt quota.
+- Tự gửi quảng cáo khi chưa có opt-in phù hợp.
+
+---
+
+# 23. ADMIN COMMERCIAL OPERATIONS
+
+Tận dụng admin hiện hữu để bổ sung các chức năng còn thiếu:
+
+- Quản lý membership plan registry.
+- Quản lý giá công khai.
+- Quản lý entitlement.
+- Quản lý app registry.
+- Integration readiness.
+- Giới hạn theo app.
+- Ownership claims.
+- Approval queue.
+- Interest leads.
+- Conversion funnel.
+- Membership lifecycle.
+- Quota utilization.
+- Adoption.
+- Reconciliation.
+- Revenue attribution.
+- Audit logs.
+- Kill switches.
+
+Không tạo một admin system mới nếu admin V22.4 có thể mở rộng.
+
+Thay đổi giá và quyền lợi có ảnh hưởng thương mại cần versioning và audit trail.
+
+Không cho phép admin frontend chỉnh trực tiếp quyền membership mà không có server authorization.
+
+---
+
+# 24. ANALYTICS & KPI
+
+Chỉ đo dữ liệu sự kiện thật hoặc tách rõ DEMO.
+
+Các event tối thiểu:
+
+- `commercial_landing_viewed`
+- `commercial_cta_clicked`
+- `registration_started`
+- `registration_completed`
+- `company_claim_started`
+- `company_claim_approved`
+- `showroom_activated`
+- `membership_interest_submitted`
+- `membership_activated`
+- `ecosystem_app_linked`
+- `entitlement_verified`
+- `membership_upgraded`
+- `membership_cancelled`
+
+Các KPI:
+
+- Lượt tiếp cận landing.
+- Tỷ lệ đăng ký.
+- Tỷ lệ kích hoạt doanh nghiệp.
+- Tỷ lệ claim thành công.
+- Tỷ lệ kích hoạt showroom.
+- Tỷ lệ chuyển đổi Free sang Starter.
+- Mức sử dụng quyền lợi xuyên app.
+- Retention.
+- Churn.
+- Doanh thu membership thực.
+- Doanh thu add-on thực.
+- Chi phí dịch vụ và AI.
+
+Không phát minh dữ liệu KPI.
+
+Không biến mục tiêu kinh doanh hoặc số liệu seed thành doanh thu thực.
+
+Nếu chưa có hệ thống analytics thật, triển khai contract và tracking nội bộ phù hợp; không tự mua dịch vụ analytics.
+
+---
+
+# 25. NĂM NGÔN NGỮ THUẦN
+
+Duy trì:
+
+- Tiếng Việt.
+- English.
+- 简体中文.
+- 日本語.
+- 한국어.
+
+Tất cả nội dung mới phải tương đương về chức năng và ý nghĩa thương mại.
+
+Bao gồm:
+
+- Header.
+- Landing.
+- Các CTA.
+- Bảng giá.
+- Quyền lợi.
+- FAQ.
+- Form.
+- Validation.
+- API error.
+- Membership status.
+- Integration status.
+- Metadata.
+- Accessibility labels.
+- Toast.
+
+Không sử dụng fallback tiếng Anh làm mặc định cho bản tiếng Việt.
+
+Tên thương hiệu, mã kỹ thuật và thuật ngữ quốc tế cần thiết có thể giữ nguyên nhưng không lạm dụng.
+
+Cập nhật registry dịch thuật hiện hữu.
+
+Kiểm tra parity và leakage đầy đủ năm ngôn ngữ.
+
+---
+
+# 26. SEO & PUBLIC DISCOVERY
+
+Metadata tiếng Việt đề xuất:
+
+**SEO Title:** BIZBOX 360 – Nền tảng kết nối và phát triển doanh nghiệp B2B
+
+**Meta Description:** Khám phá BIZBOX 360: danh bạ doanh nghiệp, gian hàng số, tìm nguồn cung, yêu cầu báo giá và hệ sinh thái công cụ doanh nghiệp. Tham gia miễn phí.
+
+Bổ sung:
+
+- Canonical.
+- OpenGraph.
+- Twitter metadata.
+- Hreflang năm ngôn ngữ.
+- X-default.
+- Sitemap.
+- Robots.
+- Structured data phù hợp.
+- OG image từ asset chính thức.
+
+Không index:
+
+- Admin.
+- Workspace riêng.
+- Hồ sơ nháp.
+- Hồ sơ chưa được phép công khai.
+- Claim evidence.
+- Dữ liệu pilot riêng.
+- Demo records không đủ điều kiện.
+- Trang xử lý quyền hội viên chứa thông tin cá nhân.
+
+Rà cơ chế `VITE_PUBLIC_INDEXING_ENABLED`.
+
+Không bật global indexing khiến các trang riêng tư hoặc dữ liệu mẫu được index ngoài ý muốn.
+
+Nếu cần prerender metadata để crawler và social preview đọc được landing, sử dụng giải pháp tương thích Vite/Vercel hiện hữu, không viết lại app thành framework khác.
+
+Chỉ chuyển canonical sang bizboxvietnam.com khi domain đã xác minh.
+
+---
+
+# 27. SECURITY & PRIVACY
+
+Bắt buộc rà soát:
+
+- Authentication.
+- RBAC.
+- MFA cho thao tác nhạy cảm.
+- Multi-tenant isolation.
+- IDOR.
+- Broken access control.
+- XSS.
+- CSRF theo cơ chế xác thực.
+- Open redirect.
+- Injection.
+- Rate limiting.
+- Replay attacks.
+- Webhook forgery.
+- Account duplication.
+- Membership duplication.
+- Unauthorized entitlement.
+- Quota bypass.
+- Concurrent updates.
+- Secret exposure.
+- PII leakage.
+
+## Nguyên tắc dữ liệu
+
+Chỉ chia sẻ giữa các app thông tin tối thiểu cần thiết cho mục đích xác thực quyền.
+
+Không đồng bộ tự động:
+
+- Danh sách khách hàng.
+- Hồ sơ nhân sự.
+- Dữ liệu tài chính.
+- Tài liệu nội bộ.
+- Dữ liệu học tập cá nhân.
+- Dữ liệu marketing.
+- Nội dung chat.
+
+Việc liên kết nghiệp vụ sâu hơn phải có quyền rõ ràng và mục đích hợp lệ.
+
+Phải có cơ chế:
+
+- Thu hồi liên kết.
+- Quản lý consent.
+- Chỉnh sửa thông tin.
+- Yêu cầu xuất dữ liệu.
+- Yêu cầu xóa dữ liệu.
+- Opt-out marketing.
+
+Các chính sách pháp lý và điều khoản hội viên phải được TIM duyệt trước khi công bố chính thức.
+
+---
+
+# 28. BILLING & PAYMENT SAFETY
+
+Duy trì các cờ kiểm soát hiện hữu.
+
+Không bật các tính năng có hậu quả tài chính:
+
+- `REAL_SUBSCRIPTIONS`
+- `LIVE_PAYMENTS`
+- `REAL_SETTLEMENT`
+- `LIVE_INVOICING`
+- Hoặc các flag runtime tương đương.
+
+Không tự động thay đổi trạng thái flag hiện hữu ngoài phạm vi cần thiết và được duyệt.
+
+Trong giai đoạn này:
+
+- Triển khai bảng giá.
+- Triển khai luồng lựa chọn gói.
+- Triển khai membership state machine.
+- Triển khai contract cho billing.
+- Triển khai sandbox/mock tests.
+- Triển khai đăng ký quan tâm nâng cấp.
+- Hiển thị trạng thái chưa thu phí nếu chưa kích hoạt.
+
+Không kết nối thanh toán thật, không tạo giao dịch thật, không phát sinh subscription trả phí.
+
+Sau nghiệm thu, TIM sẽ quyết định cấu hình PayOS hoặc phương thức thanh toán phù hợp.
+
+---
+
+# 29. ONE-TIME SETUP — SERVICES LAST
+
+Tuân thủ quy trình TIM TECH HUB.
+
+Ưu tiên tái sử dụng:
+
+- GitHub repository hiện hữu.
+- Vercel project hiện hữu.
+- Supabase hiện hữu.
+- Auth hiện hữu.
+- API layer hiện hữu.
+- Audit infrastructure hiện hữu.
+- Feature flags hiện hữu.
+- TIM Ecosystem Connect registry.
+
+Nếu thiếu dịch vụ hoặc cấu hình:
+
+1. Chuẩn bị code và adapter.
+2. Kiểm thử bằng môi trường phù hợp.
+3. Tạo danh mục cấu hình còn thiếu.
+4. Tạo `.env.example` hoặc template import biến môi trường không chứa secret.
+5. Không ghi đè env đang hoạt động.
+6. Chỉ yêu cầu TIM cung cấp secret khi thật sự cần.
+7. Không tạo thêm project hoặc dịch vụ tính phí.
+
+TTH-V1 quản lý trạng thái kết nối và thông tin cấu hình cấp điều phối.
+
+Không lưu plaintext secret vào registry.
+
+---
+
+# 30. TRIỂN KHAI THEO GIAI ĐOẠN
+
+## Phase A — Baseline & Feature Audit
+
+- Kiểm tra HEAD.
+- Kiểm tra working tree.
+- Kiểm tra route.
+- Kiểm tra tính năng.
+- Kiểm tra dữ liệu.
+- Kiểm tra Auth.
+- Kiểm tra mode.
+- Kiểm tra trạng thái tích hợp.
+- Lập feature evidence matrix.
+
+## Phase B — Commercial Landing
+
+- Route mới.
+- UI/UX.
+- Copywriting.
+- Header/footer.
+- CTA.
+- Responsive.
+- SEO.
+- Năm ngôn ngữ.
+
+## Phase C — Commercial Pricing
+
+- Bảng giá chính thức.
+- Shared registry.
+- Đồng bộ HomeView và PricingView.
+- Legacy compatibility.
+- Quyền lợi theo gói.
+- Interest flow.
+
+## Phase D — Ecosystem Membership Foundation
+
+- Organization identity contract.
+- Membership authority contract.
+- App registry.
+- Entitlement registry.
+- BIZBOX adapter.
+- Membership Center.
+- Contract tests.
+
+## Phase E — Business Acquisition
+
+- Registration flow.
+- Claim.
+- Company onboarding.
+- Showroom activation.
+- Lead management.
+- Conversion tracking.
+- Upsell.
+
+## Phase F — Security & Acceptance
+
+- Security regression.
+- Tenant isolation.
+- i18n.
+- E2E.
+- Deployment readiness.
+- Release report.
+
+Thực hiện liên tục trong cùng đợt nâng cấp. Không dừng giữa các phase chỉ để đưa ra prompt hoặc kế hoạch tiếp theo.
+
+Chỉ dừng những thao tác thực sự bị chặn bởi quyền truy cập, secret, chi phí hoặc yêu cầu nghiệm thu.
+
+---
+
+# 31. KIỂM THỬ BẮT BUỘC
+
+Chạy toàn bộ các gate hiện hữu.
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run test:tools
+npm run test:v18
+npm run test:v22
+npm run test:v22_3
+npm run test:v22_4
+npm run build
+npm run smoke
+npm run i18n:audit
+npm run i18n:parity
+npm run i18n:leakage
+npm run i18n:e2e
+```
+
+Chạy E2E trên đủ:
+
+```bash
+BROWSER=chromium npm run e2e
+BROWSER=firefox npm run e2e
+BROWSER=webkit npm run e2e
+```
+
+Sử dụng `BASE_URL` đúng với môi trường kiểm thử, khởi động server khi cần.
+
+Không giảm assertion.
+
+Không xóa test khó.
+
+Không bỏ browser.
+
+Không chuyển E2E thành HTTP check rồi báo PASS.
+
+Không thay đổi production readiness gate để làm CI xanh giả.
+
+## Test mới cho Landing
+
+- Direct navigation.
+- Refresh.
+- Alias.
+- Back/forward.
+- Locale switching.
+- Header/footer.
+- CTA.
+- Mobile navigation.
+- SEO metadata.
+- Form validation.
+- Price consistency.
+- No fake success.
+
+## Test mới cho Membership
+
+- Doanh nghiệp Free.
+- Doanh nghiệp Starter.
+- Doanh nghiệp Growth.
+- Doanh nghiệp Pro.
+- Hội viên từ app khác.
+- Trùng đăng ký.
+- Trùng tổ chức.
+- Membership hết hạn.
+- Nâng gói.
+- Hạ gói.
+- Thu hồi.
+- Webhook trùng.
+- Webhook sai chữ ký.
+- Event sai thứ tự.
+- API không kết nối.
+- Cache hết hiệu lực.
+- Vượt quota.
+- Tenant khác cố truy cập.
+- Người dùng không có quyền đại diện.
+- App chưa nghiệm thu.
+- Chế độ DEMO không được tạo quyền production.
+
+## Test hồi quy
+
+- Trang chủ.
+- Marketplace.
+- Product catalog.
+- Cart.
+- RFQ.
+- Buyer.
+- Seller.
+- Directory.
+- Business Claim.
+- Company Studio.
+- Auth.
+- Admin.
+- Import.
+- Contact Sphere.
+- Power Team.
+- Tools.
+- Các route và luồng dữ liệu hiện hữu.
+
+---
+
+# 32. PERFORMANCE ACCEPTANCE
+
+Mục tiêu:
+
+- Landing tải nhanh.
+- Không đưa toàn bộ ecosystem module vào initial bundle.
+- Ảnh hero được tối ưu.
+- Lazy loading section phía dưới.
+- Không CLS đáng kể do ảnh.
+- Không animation gây cản trở.
+- Không phát sinh request lặp không cần thiết.
+- Không chạy integration probe tốn chi phí khi khách chỉ xem landing.
+- Không tải dữ liệu doanh nghiệp riêng tư vào bundle public.
+
+Đề xuất mục tiêu kiểm tra Lighthouse trong môi trường kiểm thử phù hợp:
+
+- Performance: từ 90.
+- Accessibility: từ 95.
+- Best Practices: từ 95.
+- SEO: từ 95.
+
+Nếu chưa đạt, báo kết quả thực, nguyên nhân và biện pháp tối ưu. Không ghi điểm giả.
+
+---
+
+# 33. TIÊU CHÍ NGHIỆM THU CUỐI CÙNG
+
+| Mã | Tiêu chí |
+|---|---|
+| AC01 | Trang `/gioi-thieu` hoạt động độc lập |
+| AC02 | Trang `/` tiếp tục là marketplace |
+| AC03 | Header/footer có liên kết giới thiệu |
+| AC04 | Năm ngôn ngữ đầy đủ |
+| AC05 | UI desktop/mobile không lỗi |
+| AC06 | CTA dẫn đến chức năng thực |
+| AC07 | Bảng giá thống nhất 0đ/99k/199k/499k |
+| AC08 | Không còn công khai giá DEMO legacy như bảng giá chính thức |
+| AC09 | Không thu phí thật |
+| AC10 | Không bắt buộc thẻ cho Free |
+| AC11 | Registry quyền lợi dùng chung được triển khai |
+| AC12 | BIZBOX membership adapter có contract tests |
+| AC13 | Không cấp quyền cross-app giả |
+| AC14 | Thiết kế chống thu phí trùng |
+| AC15 | Kiểm soát quota theo từng app |
+| AC16 | Có cơ chế thu hồi quyền hội viên |
+| AC17 | Đồng bộ upgrade/downgrade được kiểm thử |
+| AC18 | Tenant isolation không suy yếu |
+| AC19 | Không công khai pilot riêng tư |
+| AC20 | Claim giữ đúng xác minh và phê duyệt |
+| AC21 | SEO, canonical và hreflang đúng |
+| AC22 | Không phát sinh service/database mới |
+| AC23 | Build và toàn bộ test gate hiện hữu được thực thi |
+| AC24 | E2E đủ ba browser |
+| AC25 | Có release report dựa trên bằng chứng |
+
+Các tiêu chí liên quan đến tích hợp live chỉ được PASS khi có kết nối thật và kiểm tra thành công.
+
+Nếu mới có contract, adapter DEMO và test fixtures, báo `READY_FOR_ACCEPTANCE`, `DEMO_ONLY` hoặc `BLOCKED` cho phần live tương ứng.
+
+---
+
+# 34. RELEASE REPORT BẮT BUỘC
+
+Sau khi triển khai, tạo báo cáo trong repository:
+
+`BIZBOX_V23_COMMERCIAL_MEMBERSHIP_RELEASE_REPORT.md`
+
+Bao gồm:
+
+1. Baseline commit.
+2. Version mới theo quy chuẩn release.
+3. Danh sách file đã thay đổi.
+4. Route mới.
+5. Module được tái sử dụng.
+6. Bảng giá.
+7. Quyền lợi từng gói.
+8. App registry.
+9. Trạng thái từng integration.
+10. Tính năng thật và DEMO.
+11. Schema hoặc migration đề xuất.
+12. Các env cần bổ sung.
+13. Kết quả test.
+14. Kết quả E2E.
+15. Kết quả security audit.
+16. Screenshot desktop/mobile.
+17. Các vấn đề còn tồn tại.
+18. Hướng dẫn rollback.
+19. Những thao tác TIM cần duyệt trước Go Live.
+
+Sử dụng trạng thái:
+
+- PASS
+- FAIL
+- BLOCKED
+- NOT_RUN
+
+Mỗi trạng thái phải có bằng chứng.
+
+Không báo “100% hoàn thành” nếu còn dependency chưa kết nối hoặc chưa nghiệm thu.
+
+Cập nhật README và release metadata để không còn sai lệch giữa version tài liệu và version code.
+
+---
+
+# 35. KẾT QUẢ KINH DOANH MỤC TIÊU
+
+BIZBOX 360 sẽ trở thành cửa ngõ để doanh nghiệp tham gia TIM Ecosystem.
+
+Chiến lược:
+
+**Free để xây dựng mạng lưới. Starter để tạo doanh thu hội viên. Growth và Pro để mở rộng giá trị. Add-on và giao thương để tăng doanh thu dài hạn.**
+
+Doanh nghiệp không cần mua hàng loạt phần mềm rời rạc chỉ để sử dụng các tiện ích cơ bản đã được bao gồm trong quyền hội viên.
+
+Các ứng dụng tham gia có thể giới thiệu người dùng cho nhau theo cơ chế hai chiều, tăng giá trị hệ sinh thái mà không tạo phí hội viên trùng lặp.
+
+BIZBOX tiếp tục phát triển theo định hướng:
+
+- Business Directory.
+- Business Network.
+- Business Storefront.
+- B2B Marketplace.
+- Business Utilities.
+- Procurement Platform.
+- Enterprise Ecosystem.
+- Unified Membership.
+
+# 36. FINAL EXECUTION DIRECTIVE
+
+Bắt đầu triển khai ngay trên dự án BIZBOX hiện hữu.
+
+Ưu tiên tái sử dụng toàn bộ kiến trúc V22.4 và những cập nhật mới hơn đã có trên GitHub.
+
+Không viết lại BIZBOX.
+
+Không thay đổi trang chủ thành landing page.
+
+Không tạo dữ liệu thành tích giả.
+
+Không kích hoạt tính năng thu phí trước nghiệm thu.
+
+Xây dựng nền móng TIM Ecosystem Membership đủ chuẩn để các ứng dụng VinaOffice, ViecAI, Học Hành, VISTA24, iMix và các ứng dụng mở rộng có thể tham gia bằng TIM Ecosystem Connect, với database độc lập, định danh doanh nghiệp đồng nhất và quyền lợi được xác minh an toàn.
+
+**BIZBOX 360**
+
+**One Platform. Every Business Need.**
+
+**TIM Ecosystem Membership — Một hội viên. Một hệ sinh thái. Cùng phát triển.**

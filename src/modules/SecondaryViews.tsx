@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { Download, RotateCcw, Upload, Repeat, Users, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { FAQ_ITEMS, SEED_SUBSCRIPTION_PLANS, USER_ROLES } from '../data/seed';
+import { FAQ_ITEMS, USER_ROLES } from '../data/seed';
+import {
+  COMMERCIAL_MEMBERSHIP_REGISTRY,
+  ENTERPRISE_INQUIRY_NOTE,
+  recordCommercialEvent,
+} from '../lib/commercialMembership';
 import { JOURNAL_ARTICLES } from '../lib/search';
 import { getConnectionDiagnostics } from '../lib/db/adapter';
 import { isDemoMode } from '../lib/runtimeMode';
 import { formatDateVN, formatVND } from '../lib/tokens';
 import { ProductionAccountCenterView } from './ProductionAccountCenterView';
+import { COMMERCIAL_LANDING_COPY } from './commercial/landingCopy';
 
 export function SupplyView() {
   const { groupBuys, joinGroupBuy, recurring, toggleRecurringStatus, adjustRecurringQty, catalog, addToCart } = useApp();
@@ -108,33 +114,120 @@ export function SupplyView() {
 }
 
 export function PricingView() {
-  const { toast } = useApp();
-  const [audience, setAudience] = useState<'business' | 'supplier' | 'ai'>('business');
-  const plans = SEED_SUBSCRIPTION_PLANS.filter((p) => p.audience === audience);
+  const { locale, navigate } = useApp();
+  const demo = isDemoMode();
+  const copy = (COMMERCIAL_LANDING_COPY[locale] ?? COMMERCIAL_LANDING_COPY.vi).pricing;
+  const enterprise = ENTERPRISE_INQUIRY_NOTE[locale] ?? ENTERPRISE_INQUIRY_NOTE.vi;
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
-      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#101828]">Bảng giá & Chính sách Phí (DEMO)</h1>
-          <p className="text-sm text-[#475467] mt-1">Gói thuê bao trả phí không tự động cấp huy hiệu xác thực chính hãng trên gian hàng chính hãng.</p>
+      <div className="bg-white border border-[#E4E7EC] rounded-xl p-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#155EEF]">{copy.eyebrow}</p>
+          <h1 className="text-2xl font-bold text-[#101828] mt-1 text-balance">{copy.title}</h1>
+          <p className="text-sm text-[#475467] mt-1.5">{copy.subtitle}</p>
         </div>
-        <div className="flex gap-1 p-1 bg-[#F5F7FA] border border-[#E4E7EC] rounded-md">
-          {[{ id: 'business', label: 'Doanh nghiệp' }, { id: 'supplier', label: 'Nhà cung cấp' }, { id: 'ai', label: 'Gói AI' }].map((t) => (
-            <button key={t.id} type="button" onClick={() => setAudience(t.id as typeof audience)} className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer ${audience === t.id ? 'bg-white text-[#101828] shadow-xs' : 'text-[#667085]'}`}>{t.label}</button>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/gioi-thieu')}
+            className="h-10 px-4 border border-[#D0D5DD] text-xs font-semibold text-[#101828] rounded-md hover:border-[#155EEF] cursor-pointer whitespace-nowrap"
+          >
+            {locale === 'en' ? 'Commercial overview' : locale === 'zh' ? '产品介绍' : locale === 'ja' ? '製品紹介' : locale === 'ko' ? '서비스 소개' : 'Xem trang giới thiệu'}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/entitlements')}
+            className="h-10 px-4 border border-[#155EEF] text-xs font-semibold text-[#155EEF] rounded-md hover:bg-[#EFF4FF] cursor-pointer whitespace-nowrap"
+          >
+            {locale === 'en' ? 'Membership Center' : locale === 'zh' ? '会员中心' : locale === 'ja' ? 'メンバーシップ管理' : locale === 'ko' ? '멤버십 센터' : 'Trung tâm Thành viên'}
+          </button>
         </div>
       </div>
-      <div className={`grid sm:grid-cols-2 ${plans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
-        {plans.map((p) => (
-          <div key={p.id} className={`bg-white border rounded-lg p-5 flex flex-col ${p.recommended ? 'border-[#155EEF]' : 'border-[#E4E7EC]'}`}>
-            <h2 className="text-sm font-bold text-[#101828]">{p.name}</h2>
-            <p className="text-xl font-bold font-mono tabular-nums mt-3">{p.fromPrice ? 'Từ ' : ''}{formatVND(p.monthlyPriceVnd)}<span className="text-xs font-sans font-normal text-[#667085]">/tháng</span></p>
-            <ul className="mt-4 space-y-2 text-xs text-[#475467] flex-1">{p.limits.map((l) => <li key={l}>· {l}</li>)}</ul>
-            <button type="button" onClick={() => toast(`Đã chọn gói ${p.name} ở chế độ DEMO (không thu phí).`, 'info')} className="mt-5 h-9 bg-[#155EEF] text-white text-xs font-semibold rounded cursor-pointer">Đăng ký mô phỏng</button>
-          </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {COMMERCIAL_MEMBERSHIP_REGISTRY.map((p) => (
+          <article
+            key={p.planId}
+            className={`bg-white border rounded-xl p-5 flex flex-col ${
+              p.recommended ? 'border-[#155EEF] bg-[#F8FAFF]' : 'border-[#E4E7EC]'
+            }`}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold text-[#101828]">{p.name[locale]}</h2>
+              {p.recommended && <span className="text-[11px] font-semibold text-[#155EEF]">{copy.recommended}</span>}
+            </div>
+            <p className="text-xs text-[#475467] mt-1.5 min-h-[34px]">{p.tagline[locale]}</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#101828] mt-3">
+              {formatVND(p.monthlyPriceVnd)}
+              <span className="text-xs font-sans font-normal text-[#667085]">{copy.perMonth}</span>
+            </p>
+            <p className="text-[11px] text-[#667085] mt-1">{p.priceNote[locale]}</p>
+            <ul className="mt-4 space-y-2 text-xs text-[#344054] flex-1">
+              {p.bullets[locale].map((line) => (
+                <li key={line}>· {line}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => {
+                recordCommercialEvent('pricing_plan_selected', { planCode: p.planCode, source: 'pricing_view' }, demo);
+                navigate(p.planCode === 'free' ? '/register' : '/gioi-thieu');
+              }}
+              className={`mt-5 h-10 rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                p.recommended
+                  ? 'bg-[#155EEF] text-white hover:bg-[#104BC4]'
+                  : 'border border-[#D0D5DD] text-[#101828] hover:border-[#155EEF]'
+              }`}
+            >
+              {p.ctaLabel[locale]}
+            </button>
+          </article>
         ))}
       </div>
+
+      <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="text-sm font-bold text-[#101828]">{enterprise.title}</h2>
+          <p className="text-xs text-[#475467] mt-1">{enterprise.desc}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/gioi-thieu')}
+          className="h-10 px-4 border border-[#101828] text-xs font-semibold text-[#101828] rounded-md hover:bg-[#101828] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {enterprise.cta}
+        </button>
+      </div>
+
+      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-x-auto">
+        <table className="w-full text-xs text-left min-w-[640px]">
+          <thead className="bg-[#F5F7FA] text-[#475467] border-b border-[#E4E7EC]">
+            <tr>
+              <th className="py-3 px-4 font-semibold">{copy.compareCols.feature}</th>
+              <th className="py-3 px-4 font-semibold">{copy.compareCols.free}</th>
+              <th className="py-3 px-4 font-semibold text-[#155EEF]">{copy.compareCols.starter}</th>
+              <th className="py-3 px-4 font-semibold">{copy.compareCols.growth}</th>
+              <th className="py-3 px-4 font-semibold">{copy.compareCols.pro}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E4E7EC]">
+            {copy.compareRows.map((row) => (
+              <tr key={row.feature}>
+                <td className="py-3 px-4 font-medium text-[#101828]">{row.feature}</td>
+                <td className="py-3 px-4 text-[#475467] tabular-nums">{row.free}</td>
+                <td className="py-3 px-4 text-[#101828] font-medium tabular-nums">{row.starter}</td>
+                <td className="py-3 px-4 text-[#475467] tabular-nums">{row.growth}</td>
+                <td className="py-3 px-4 text-[#475467] tabular-nums">{row.pro}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="text-xs text-[#667085]">
+        {copy.policyNote} · {copy.billingNotice}
+      </p>
     </div>
   );
 }

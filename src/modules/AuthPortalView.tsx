@@ -7,6 +7,7 @@ import {
   buildSupabaseGoogleOAuthUrl,
   getLocalClientSupabaseConfig,
 } from '../lib/supabaseClient';
+import { sanitizeReturnToPath } from '../lib/commercialMembership';
 
 export type AuthPortalMode = 'login' | 'register' | 'forgot' | 'callback';
 
@@ -309,6 +310,13 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
   const [callbackDetail, setCallbackDetail] = useState<string>('');
   const localCfg = getLocalClientSupabaseConfig();
   const config = auth.authConfig;
+  const safeReturnTo = (() => {
+    if (typeof window === 'undefined') return '/account';
+    const raw = new URLSearchParams(window.location.search).get('returnTo');
+    if (!raw) return '/account';
+    const clean = sanitizeReturnToPath(raw);
+    return clean === '/' ? '/account' : clean;
+  })();
 
   useEffect(() => {
     if (initialMode !== 'callback') return;
@@ -359,7 +367,7 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
           toast(res.message || tx.notConfigured, 'warning');
         } else {
           toast(tx.signedIn, 'success');
-          navigate('/account');
+          navigate(safeReturnTo);
         }
       } else if (initialMode === 'register') {
         const res = await auth.signUp({
@@ -532,7 +540,7 @@ export function AuthPortalView({ initialMode = 'login' }: { initialMode?: AuthPo
             ) : (
               <button
                 type="button"
-                onClick={() => navigate(callbackStatus === 'ok' ? '/account' : '/')}
+                onClick={() => navigate(callbackStatus === 'ok' ? safeReturnTo : '/')}
                 className="h-10 px-5 bg-[#155EEF] text-white font-semibold rounded-md cursor-pointer"
               >
                 {tx.backHome}

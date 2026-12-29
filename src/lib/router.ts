@@ -167,12 +167,17 @@ export type RouteName =
   | 'business_360_detail'
   | 'admin_center'
   | 'workflows'
+  | 'about'
+  | 'wiki'
+  | 'wiki_category'
+  | 'wiki_article'
   | 'not_found';
 
 export interface ParsedRoute {
   name: RouteName;
   pathname: string;
   param?: string;
+  subParam?: string;
   urlLocale?: Locale;
 }
 
@@ -309,6 +314,9 @@ export function parseRoute(pathname: string): ParsedRoute {
       'business-360': 'business_360',
       'admin-center': 'admin_center',
       workflows: 'workflows',
+      'gioi-thieu': 'about',
+      about: 'about',
+      wiki: 'wiki',
     };
     if (simple[first]) return { name: simple[first], pathname: clean, urlLocale };
     return { name: 'not_found', pathname: clean, urlLocale };
@@ -366,6 +374,7 @@ export function parseRoute(pathname: string): ParsedRoute {
     if (first === 'auth' && slug === 'callback') return { name: 'auth_callback', pathname: clean, urlLocale };
     if (first === 'tools') return { name: 'tool_detail', pathname: clean, param: slug, urlLocale };
     if (first === 'business-360') return { name: 'business_360_detail', pathname: clean, param: slug, urlLocale };
+    if (first === 'wiki') return { name: 'wiki_category', pathname: clean, param: slug, urlLocale };
   }
 
   if (parts.length === 3 && second && parts[2]) {
@@ -384,6 +393,9 @@ export function parseRoute(pathname: string): ParsedRoute {
       if (third === 'sources') return { name: 'admin_data_sources', pathname: clean };
       if (third === 'review') return { name: 'admin_data_review', pathname: clean };
     }
+    if (first === 'wiki') {
+      return { name: 'wiki_article', pathname: clean, param: slug, subParam: third, urlLocale };
+    }
   }
 
   return { name: 'not_found', pathname: clean };
@@ -396,7 +408,7 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
-  const base = 'BIZBOX 360 V22.4';
+  const base = 'BIZBOX 360 V23.0';
   const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
   const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
   const v14Labels: Record<Locale, {
@@ -479,6 +491,69 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
       description: seo.siteDescription,
       breadcrumbs: [{ label: nav.home, path: '/' }],
     },
+    about: {
+      title:
+        locale === 'en'
+          ? `Commercial Overview & TIM Ecosystem Membership | ${base}`
+          : locale === 'zh'
+          ? `平台介绍与 TIM 生态会员体系 | ${base}`
+          : locale === 'ja'
+          ? `BIZBOX 360 ご紹介 & TIM エコシステム会員 | ${base}`
+          : locale === 'ko'
+          ? `BIZBOX 360 소개 및 TIM 생태계 멤버십 | ${base}`
+          : `Giới thiệu BIZBOX 360 & Thành viên hệ sinh thái TIM | ${base}`,
+      description:
+        locale === 'en'
+          ? 'Digital business directory, B2B storefront, Contact Sphere, Power Team and proposed membership plans (0 / 99k / 199k / 499k VND).'
+          : 'Danh bạ doanh nghiệp số, gian hàng B2B, nhóm ngành bổ trợ, Power Team và cơ cấu gói thành viên đề xuất (0đ / 99.000đ / 199.000đ / 499.000đ).',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        {
+          label:
+            locale === 'en' ? 'About' : locale === 'zh' ? '平台介绍' : locale === 'ja' ? 'ご紹介' : locale === 'ko' ? '소개' : 'Giới thiệu',
+          path: '/gioi-thieu',
+        },
+      ],
+    },
+    wiki: {
+      title:
+        locale === 'en'
+          ? `Business Wiki & Help Center | ${base}`
+          : locale === 'zh'
+          ? `企业百科与帮助中心 | ${base}`
+          : locale === 'ja'
+          ? `ビジネスWiki・ヘルプセンター | ${base}`
+          : locale === 'ko'
+          ? `비즈니스 위키 & 도움말 센터 | ${base}`
+          : `Wiki Hướng dẫn & Trung tâm Hỗ trợ | ${base}`,
+      description:
+        locale === 'en'
+          ? 'Self-service onboarding, guides, operations playbooks and role-based documentation for BIZBOX 360.'
+          : 'Trung tâm tự học, hướng dẫn đăng ký doanh nghiệp, vận hành gian hàng và hỏi đáp theo chuẩn TIM Ecosystem Wiki Standard V1.0.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Wiki', path: '/wiki' },
+      ],
+    },
+    wiki_category: {
+      title: `Wiki · ${route.param || ''} | ${base}`,
+      description: 'Nhóm tài liệu hướng dẫn tự vận hành trên BIZBOX 360.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Wiki', path: '/wiki' },
+        { label: route.param || '', path: route.pathname },
+      ],
+    },
+    wiki_article: {
+      title: `${route.subParam || route.param || 'Guide'} · Wiki | ${base}`,
+      description: 'Bài hướng dẫn chi tiết chuẩn 16 mục cho doanh nghiệp trên BIZBOX 360.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Wiki', path: '/wiki' },
+        { label: route.param || '', path: `/wiki/${route.param || ''}` },
+        { label: route.subParam || '', path: route.pathname },
+      ],
+    },
     integration_control: {
       title: `${v14m.integrationControl} | ${base}`,
       description: v14m.integrationControlDesc,
@@ -506,12 +581,12 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     tool_detail: {
       title: `${route.param || 'Tool'} | ${base}`,
-      description: 'BIZBOX Tools V22.4 — 60 verified business utilities connected to commerce.',
+      description: 'BIZBOX Tools V23.0 — 60 verified business utilities connected to commerce.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'BIZBOX Tools', path: '/tools' }, { label: route.param || '', path: route.pathname }],
     },
     pillars: {
       title: `18 Business Pillars | ${base}`,
-      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V22.4.',
+      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V23.0.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: '18 Pillars', path: '/pillars' }],
     },
     business_360: {
@@ -1150,8 +1225,12 @@ export function applyDocumentMetadata(route: ParsedRoute, locale: Locale = DEFAU
   setMeta('meta[name="twitter:title"]', 'content', meta.title);
   setMeta('meta[name="twitter:description"]', 'content', meta.description);
 
+  const isAdminWikiDoc =
+    (route.name === 'wiki_category' || route.name === 'wiki_article') && route.param === 'platform-admin';
   const allowIndexing =
-    import.meta.env.VITE_PUBLIC_INDEXING_ENABLED === 'true' && !PRIVATE_NOINDEX_ROUTES.has(route.name);
+    import.meta.env.VITE_PUBLIC_INDEXING_ENABLED === 'true' &&
+    !PRIVATE_NOINDEX_ROUTES.has(route.name) &&
+    !isAdminWikiDoc;
   let robots = document.querySelector('meta[name="robots"]');
   if (!robots) {
     robots = document.createElement('meta');

@@ -23,8 +23,9 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { FAQ_ITEMS, SEED_SUBSCRIPTION_PLANS } from '../data/seed';
-import { LOCAL_ASSET_PATHS } from '../data/mediaRegistry';
+import { FAQ_ITEMS } from '../data/seed';
+import { COMMERCIAL_MEMBERSHIP_REGISTRY } from '../lib/commercialMembership';
+import { LOCAL_ASSET_PATHS, V23_HERO_ASSETS } from '../data/mediaRegistry';
 import { PRODUCT_CATEGORIES_V4, ROAR_COFFEE_PREPARED_SLOT } from '../data/catalogV4';
 import { JOURNAL_ARTICLES } from '../lib/search';
 import { formatVND } from '../lib/tokens';
@@ -40,8 +41,7 @@ interface HeroSlide {
   eyebrow: string;
   title: string;
   subtitle: string;
-  image: string;
-  imageAlt: string;
+  assetKey: 'marketplaceOffice' | 'marketplaceWorkspace' | 'marketplaceFactory';
   primaryLabel: string;
   primaryPath: string;
   secondaryLabel: string;
@@ -55,8 +55,7 @@ const HERO_SLIDES: HeroSlide[] = [
     title: 'Một nền tảng cho mọi nhu cầu vận hành & mua sắm doanh nghiệp',
     subtitle:
       'Kết nối thương hiệu chính hãng, nhà máy sản xuất trực tiếp, dịch vụ văn phòng, mặt bằng và thuê thiết bị trên một giao diện gọn rõ.',
-    image: LOCAL_ASSET_PATHS.heroOffice,
-    imageAlt: 'Không gian văn phòng doanh nghiệp hiện đại nhiều ánh sáng (ảnh minh họa)',
+    assetKey: 'marketplaceOffice',
     primaryLabel: 'Khám phá mua sắm',
     primaryPath: '/shopping',
     secondaryLabel: 'Thử Một yêu cầu',
@@ -68,8 +67,7 @@ const HERO_SLIDES: HeroSlide[] = [
     title: 'Tìm văn phòng, phòng họp & nhà cung cấp quanh khu vực làm việc',
     subtitle:
       'So sánh tổng chi phí thuê thực tế, tách riêng tiền đặt cọc hoàn lại và lọc địa điểm theo bán kính trên bản đồ đường phố.',
-    image: LOCAL_ASSET_PATHS.coworkingSpace,
-    imageAlt: 'Không gian văn phòng dịch vụ và phòng họp kính (ảnh minh họa)',
+    assetKey: 'marketplaceWorkspace',
     primaryLabel: 'Mở bản đồ quanh bạn',
     primaryPath: '/near-me',
     secondaryLabel: 'Xem mặt bằng',
@@ -81,8 +79,7 @@ const HERO_SLIDES: HeroSlide[] = [
     title: 'Mua sỉ trực tiếp từ nhà máy, minh bạch giá bậc & yêu cầu báo giá',
     subtitle:
       'Đặt mẫu thử, so sánh nhiều nhà bán trên cùng sản phẩm chuẩn, tối ưu chi phí thực tế và gom hóa đơn doanh nghiệp rõ ràng.',
-    image: LOCAL_ASSET_PATHS.officeDesks,
-    imageAlt: 'Hệ bàn làm việc lắp ghép sản xuất từ nhà máy (ảnh minh họa)',
+    assetKey: 'marketplaceFactory',
     primaryLabel: 'Vào Trực tiếp nhà máy',
     primaryPath: '/factory',
     secondaryLabel: 'Gửi yêu cầu báo giá',
@@ -112,6 +109,7 @@ export function HomeView() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
   const [pausedByHover, setPausedByHover] = useState(false);
+  const [failedHeroKeys, setFailedHeroKeys] = useState<Record<string, boolean>>({});
 
   // Consolidated tabbed states — dramatically reduces vertical sprawl
   const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>('mall');
@@ -174,7 +172,7 @@ export function HomeView() {
   const factoryProducts = catalog.products.filter((p) => p.offers.some((o) => o.channel === 'factory'));
   const frequentProducts = catalog.products.filter((p) => p.isFrequentlyBought);
   const clearanceProducts = catalog.products.filter((p) => p.offers.some((o) => o.channel === 'clearance'));
-  const plans = SEED_SUBSCRIPTION_PLANS.filter((p) => p.audience === pricingAudience);
+  const officialPlans = COMMERCIAL_MEMBERSHIP_REGISTRY;
 
   const filteredCategories =
     catGroup === 'all'
@@ -328,8 +326,17 @@ export function HomeView() {
       {/* 1. Compact Photographic Hero Carousel + Single Unified 6-Action Dock */}
       <section
         className="border-b border-[#E4E7EC] bg-white"
+        aria-roledescription="carousel"
+        aria-label="BIZBOX Marketplace highlights"
         onMouseEnter={() => setPausedByHover(true)}
         onMouseLeave={() => setPausedByHover(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') {
+            setSlideIdx((p) => (p + 1) % HERO_SLIDES.length);
+          } else if (e.key === 'ArrowLeft') {
+            setSlideIdx((p) => (p - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+          }
+        }}
       >
         <div className="max-w-[1360px] mx-auto px-4 lg:px-6 pt-5 pb-6 lg:py-7 grid lg:grid-cols-12 gap-6 items-stretch">
           {/* Left copy + search */}
@@ -399,16 +406,33 @@ export function HomeView() {
             </div>
           </div>
 
-          {/* Right photographic frame */}
+          {/* Right photographic frame — fixed 16:9 ratio prevents CLS */}
           <div className="lg:col-span-6 flex flex-col gap-2">
-            <div className="relative rounded-lg overflow-hidden border border-[#E4E7EC] bg-[#F5F7FA] aspect-[16/9] lg:aspect-auto lg:flex-1 min-h-[220px]">
-              <SafeImage
-                src={activeSlide.image}
-                alt={activeSlide.imageAlt}
-                fallbackLabel={activeSlide.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-[#101828]/80 text-white px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <div className="relative rounded-lg overflow-hidden border border-[#E4E7EC] bg-[#EEF2F6] aspect-[16/9] w-full">
+              {HERO_SLIDES.map((s, idx) => {
+                const asset = V23_HERO_ASSETS[s.assetKey];
+                const isActive = idx === slideIdx;
+                const src = failedHeroKeys[s.assetKey] ? asset.rollbackPath : asset.path;
+                return (
+                  <img
+                    key={s.id}
+                    src={src}
+                    alt={asset.alt[locale] ?? asset.alt.vi}
+                    width={asset.width}
+                    height={asset.height}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
+                    decoding="async"
+                    onError={() =>
+                      setFailedHeroKeys((prev) => ({ ...prev, [s.assetKey]: true }))
+                    }
+                    className={`absolute inset-0 w-full h-full object-cover object-[center_25%] transition-opacity duration-500 motion-reduce:transition-none ${
+                      isActive ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none -z-10'
+                    }`}
+                  />
+                );
+              })}
+              <div className="absolute inset-x-0 bottom-0 z-10 bg-[#101828]/80 text-white px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
                 <span className="truncate font-medium">{v122.demoNotice}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -1138,63 +1162,72 @@ export function HomeView() {
             <div>
               <h2 className="text-lg font-bold text-[#101828]">{t.home.pricingTitle}</h2>
               <p className="text-xs text-[#667085] mt-0.5">
-                Biểu phí mẫu (DEMO). Gói trả phí không tự động cấp tích xác thực Mall.
+                {locale === 'en'
+                  ? 'Official public tiers: 0 / 99k / 199k / 499k VND/month. Automated billing is locked; paid plans never auto-grant verification.'
+                  : locale === 'zh'
+                  ? '官方公开档位：0 / 99k / 199k / 499k 越盾/月。自动扣费保持锁定，付费套餐不自动授予认证。'
+                  : locale === 'ja'
+                  ? '公式公開プラン：0 / 99k / 199k / 499k VND/月。自動課金はロック中。有料プランで認証は自動付与されません。'
+                  : locale === 'ko'
+                  ? '공식 공개 요금제: 0 / 99k / 199k / 499k 동/월. 자동 결제는 잠겨 있으며 유료 플랜은 인증을 자동 부여하지 않습니다.'
+                  : 'Cơ cấu giá chính thức: 0đ / 99k / 199k / 499k mỗi tháng. Chưa bật thu phí tự động; gói trả phí không tự động cấp huy hiệu xác thực.'}
               </p>
             </div>
-            <div className="flex items-center gap-1 p-1 bg-white border border-[#E4E7EC] rounded-md text-xs">
-              {[
-                { id: 'business', label: 'Doanh nghiệp' },
-                { id: 'supplier', label: 'Nhà cung cấp' },
-                { id: 'ai', label: 'Gói AI' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setPricingAudience(tab.id as typeof pricingAudience)}
-                  className={`px-3 py-1 rounded font-medium cursor-pointer transition-colors ${
-                    pricingAudience === tab.id ? 'bg-[#101828] text-white' : 'text-[#667085] hover:text-[#101828]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/gioi-thieu')}
+                className="h-8 px-3 bg-white border border-[#D0D5DD] rounded-md text-xs font-semibold text-[#101828] hover:border-[#155EEF] cursor-pointer whitespace-nowrap"
+              >
+                {locale === 'en' ? 'About BIZBOX' : locale === 'zh' ? '产品介绍' : locale === 'ja' ? 'BIZBOX紹介' : locale === 'ko' ? 'BIZBOX 소개' : 'Giới thiệu BIZBOX'}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/pricing')}
+                className="h-8 px-3 bg-[#101828] text-white rounded-md text-xs font-semibold hover:bg-[#1D2939] cursor-pointer whitespace-nowrap"
+              >
+                {locale === 'en' ? 'Full pricing' : locale === 'zh' ? '查看定价' : locale === 'ja' ? '料金詳細' : locale === 'ko' ? '전체 요금표' : 'Xem bảng giá'}
+              </button>
             </div>
           </div>
 
-          <div className={`grid sm:grid-cols-2 ${plans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
-            {plans.map((plan) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {officialPlans.map((plan) => (
               <div
-                key={plan.id}
+                key={plan.planId}
                 className={`p-4 rounded-lg border flex flex-col bg-white ${
                   plan.recommended ? 'border-[#155EEF]' : 'border-[#E4E7EC]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#101828]">{plan.name}</h3>
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#101828]">{plan.name[locale]}</h3>
                   {plan.recommended && (
-                    <span className="text-[11px] font-semibold text-[#155EEF]">Đề xuất</span>
+                    <span className="text-[11px] font-semibold text-[#155EEF]">
+                      {locale === 'en' ? 'Recommended' : locale === 'zh' ? '推荐' : locale === 'ja' ? '推奨' : locale === 'ko' ? '권장' : 'Khuyến nghị'}
+                    </span>
                   )}
                 </div>
                 <p className="text-lg font-bold font-mono tabular-nums text-[#101828] mt-2">
-                  {plan.fromPrice ? 'Từ ' : ''}
                   {formatVND(plan.monthlyPriceVnd)}
-                  <span className="text-xs font-sans font-normal text-[#667085]">/tháng</span>
+                  <span className="text-xs font-sans font-normal text-[#667085]">
+                    {locale === 'en' ? '/mo' : locale === 'zh' ? '/月' : locale === 'ja' ? '/月' : locale === 'ko' ? '/월' : '/tháng'}
+                  </span>
                 </p>
                 <ul className="mt-3 space-y-1.5 text-xs text-[#475467] flex-1">
-                  {plan.limits.slice(0, 3).map((lim) => (
+                  {plan.bullets[locale].slice(0, 3).map((lim) => (
                     <li key={lim} className="leading-snug">· {lim}</li>
                   ))}
                 </ul>
                 <button
                   type="button"
-                  onClick={() => toast(`Đã ghi nhận quan tâm gói ${plan.name} (DEMO — không thu phí)`, 'info')}
-                  className={`mt-4 h-8 rounded text-xs font-semibold cursor-pointer ${
+                  onClick={() => navigate(plan.planCode === 'free' ? '/register' : '/gioi-thieu')}
+                  className={`mt-4 h-9 rounded text-xs font-semibold cursor-pointer ${
                     plan.recommended
                       ? 'bg-[#155EEF] text-white hover:bg-[#104BC4]'
                       : 'border border-[#D0D5DD] text-[#101828] hover:border-[#155EEF]'
                   }`}
                 >
-                  Chọn gói mô phỏng
+                  {plan.ctaLabel[locale]}
                 </button>
               </div>
             ))}

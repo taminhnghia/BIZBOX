@@ -21,7 +21,103 @@ export const LOCAL_ASSET_PATHS = {
   coworkingSpace: '/src/assets/images/space_hcmc_coworking_1797952823146.jpg',
   rentalPrinter: '/src/assets/images/rental_it_printer_1797952818824.jpg',
   officeCleaning: '/src/assets/images/service_office_cleaning_1797952820209.jpg',
+  heroOfficeV23: '/images/heroes/bizbox-hero-01-office-b2b.webp',
+  heroWorkspaceV23: '/images/heroes/bizbox-hero-02-workspace-network.webp',
+  heroFactoryV23: '/images/heroes/bizbox-hero-03-manufacturer-sourcing.webp',
+  heroCommercialDesktopV23: '/images/heroes/bizbox-commercial-hero-desktop.webp',
+  heroCommercialMobileV23: '/images/heroes/bizbox-commercial-hero-mobile.webp',
 } as const;
+
+export interface V23HeroAssetMeta {
+  id: string;
+  path: string;
+  rollbackPath: string;
+  width: number;
+  height: number;
+  focalPoint: string;
+  alt: Record<'vi' | 'en' | 'zh' | 'ja' | 'ko', string>;
+}
+
+export const V23_HERO_ASSETS: Record<
+  'marketplaceOffice' | 'marketplaceWorkspace' | 'marketplaceFactory' | 'commercialDesktop' | 'commercialMobile',
+  V23HeroAssetMeta
+> = {
+  marketplaceOffice: {
+    id: 'v23-hero-01-office-b2b',
+    path: LOCAL_ASSET_PATHS.heroOfficeV23,
+    rollbackPath: LOCAL_ASSET_PATHS.heroOffice,
+    width: 1600,
+    height: 900,
+    focalPoint: 'center 25%',
+    alt: {
+      vi: 'Hai đại diện doanh nghiệp trao đổi kế hoạch mua sắm trong văn phòng kính hiện đại sáng sủa (ảnh minh họa)',
+      en: 'Two business representatives reviewing procurement plans inside a sunlit modern glass office (illustrative photo)',
+      zh: '两位企业代表在明亮的现代玻璃办公室内讨论采购计划（示意图片）',
+      ja: '明るいモダンなガラス張りオフィスで調達計画を打ち合わせるビジネス担当者2名（イメージ）',
+      ko: '밝고 현대적인 유리 오피스에서 조달 계획을 논의하는 두 비즈니스 담당자(예시 이미지)',
+    },
+  },
+  marketplaceWorkspace: {
+    id: 'v23-hero-02-workspace-network',
+    path: LOCAL_ASSET_PATHS.heroWorkspaceV23,
+    rollbackPath: LOCAL_ASSET_PATHS.coworkingSpace,
+    width: 1600,
+    height: 900,
+    focalPoint: 'center 25%',
+    alt: {
+      vi: 'Không gian làm việc chung và phòng họp kết nối đối tác doanh nghiệp hiện đại (ảnh minh họa)',
+      en: 'Modern coworking and glass meeting space supporting business networking (illustrative photo)',
+      zh: '支持企业协同合作的现代共享办公与玻璃会议空间（示意图片）',
+      ja: '企業ネットワーキングを支えるモダンなコワーキング＆ガラス会議室（イメージ）',
+      ko: '비즈니스 네트워킹을 지원하는 현대적 공유 오피스 및 유리 회의 공간(예시 이미지)',
+    },
+  },
+  marketplaceFactory: {
+    id: 'v23-hero-03-manufacturer-sourcing',
+    path: LOCAL_ASSET_PATHS.heroFactoryV23,
+    rollbackPath: LOCAL_ASSET_PATHS.officeDesks,
+    width: 1600,
+    height: 900,
+    focalPoint: 'center 25%',
+    alt: {
+      vi: 'Kỹ sư và nhà mua hàng doanh nghiệp kiểm tra mẫu nội thất trực tiếp tại xưởng sản xuất (ảnh minh họa)',
+      en: 'Business buyer and factory engineer inspecting modular office furniture samples at a clean workshop (illustrative photo)',
+      zh: '企业采购方与工厂工程师在整洁车间检验办公家具样品（示意图片）',
+      ja: '清潔な工場でオフィス家具サンプルを確認する企業バイヤーと技術者（イメージ）',
+      ko: '깨끗한 생산 현장에서 사무용 가구 샘플을 검수하는 기업 바이어와 엔지니어(예시 이미지)',
+    },
+  },
+  commercialDesktop: {
+    id: 'v23-commercial-hero-desktop',
+    path: LOCAL_ASSET_PATHS.heroCommercialDesktopV23,
+    rollbackPath: LOCAL_ASSET_PATHS.heroOffice,
+    width: 1920,
+    height: 720,
+    focalPoint: '75% 25%',
+    alt: {
+      vi: 'Đội ngũ lãnh đạo doanh nghiệp Việt Nam hợp tác trong không gian văn phòng mở hiện đại (ảnh minh họa)',
+      en: 'Vietnamese business leaders collaborating in a bright modern open office (illustrative photo)',
+      zh: '越南企业团队在明亮现代的开放式办公空间协同合作（示意图片）',
+      ja: '明るいモダンなオフィスで連携するベトナム企業チーム（イメージ）',
+      ko: '밝고 현대적인 오픈 오피스에서 협업하는 베트남 비즈니스 팀(예시 이미지)',
+    },
+  },
+  commercialMobile: {
+    id: 'v23-commercial-hero-mobile',
+    path: LOCAL_ASSET_PATHS.heroCommercialMobileV23,
+    rollbackPath: LOCAL_ASSET_PATHS.heroOffice,
+    width: 1080,
+    height: 1350,
+    focalPoint: 'center 70%',
+    alt: {
+      vi: 'Cuộc họp đối tác doanh nghiệp trong văn phòng sáng hiện đại trên bố cục di động (ảnh minh họa)',
+      en: 'Business partners collaborating in a bright modern office framed for mobile (illustrative photo)',
+      zh: '适配移动端的现代办公室商务协作场景（示意图片）',
+      ja: 'モバイル向けに最適化されたモダンオフィスでの協業シーン（イメージ）',
+      ko: '모바일에 최적화된 현대적 오피스 비즈니스 협업 장면(예시 이미지)',
+    },
+  },
+};
 
 export const MEDIA_ASSET_REGISTRY: MediaAssetRecord[] = [
   {
