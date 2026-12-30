@@ -131,7 +131,7 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Trung tâm điều hành hợp nhất · BIZBOX 360 V26.1',
+    eyebrow: 'Trung tâm điều hành hợp nhất · BIZBOX 360 V26.2',
     title: 'Unified Admin Command Center',
     subtitle: 'Điều hành toàn bộ doanh nghiệp, người dùng, tổ chức, phân quyền, dữ liệu chủ MD01–MD40, nhập liệu, kiểm duyệt, kiểm toán và trạng thái GoLive trên cùng một không gian.',
     roleLabel: 'Vai trò tối thiểu',
@@ -169,7 +169,7 @@ const COPY: Record<
     errorPrefix: 'Lỗi máy chủ',
   },
   en: {
-    eyebrow: 'Unified Operations Center · BIZBOX 360 V26.1',
+    eyebrow: 'Unified Operations Center · BIZBOX 360 V26.2',
     title: 'Unified Admin Command Center',
     subtitle: 'Operate companies, users, organizations, RBAC, MD01–MD40 master data, imports, moderation, audit logs, and GoLive readiness inside one workspace.',
     roleLabel: 'Minimum role',
@@ -207,7 +207,7 @@ const COPY: Record<
     errorPrefix: 'Server error',
   },
   zh: {
-    eyebrow: '统一管理中心 · BIZBOX 360 V26.1',
+    eyebrow: '统一管理中心 · BIZBOX 360 V26.2',
     title: 'Unified Admin Command Center',
     subtitle: '在一个工作区统一管理企业、用户、组织、权限、MD01–MD40主数据、导入、审核、审计日志与上线状态。',
     roleLabel: '最低权限',
@@ -245,7 +245,7 @@ const COPY: Record<
     errorPrefix: '服务器错误',
   },
   ja: {
-    eyebrow: '統合管理センター · BIZBOX 360 V26.1',
+    eyebrow: '統合管理センター · BIZBOX 360 V26.2',
     title: 'Unified Admin Command Center',
     subtitle: '企業・ユーザー・組織・権限・MD01–MD40マスタ・インポート・審査・監査ログ・公開準備を単一画面で統合管理します。',
     roleLabel: '必要ロール',
@@ -283,7 +283,7 @@ const COPY: Record<
     errorPrefix: 'サーバーエラー',
   },
   ko: {
-    eyebrow: '통합 관리 센터 · BIZBOX 360 V26.1',
+    eyebrow: '통합 관리 센터 · BIZBOX 360 V26.2',
     title: 'Unified Admin Command Center',
     subtitle: '기업, 사용자, 조직, 권한, MD01–MD40 마스터 데이터, 가져오기, 검수, 감사 로그 및 출시 준비 상태를 하나의 공간에서 관리합니다.',
     roleLabel: '최소 역할',
@@ -1097,7 +1097,7 @@ export function AdminCenter30View() {
         <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#101828]">Website Factory & NEXO Ecosystem (V26.1)</h2>
+              <h2 className="text-base font-bold text-[#101828]">Website Factory & NEXO Ecosystem (V26.2)</h2>
               <p className="text-xs text-[#475467]">
                 {locale === 'en'
                   ? 'Free basic websites (12 templates), custom domain verification, quotas, moderation, and honest NEXO status.'

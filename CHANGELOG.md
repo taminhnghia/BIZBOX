@@ -1,5 +1,19 @@
 # Changelog
 
+## V26.2.0 (BIZBOX 360 — Final Security Closure)
+- **Additive SQL Migration #18 (`supabase/migrations/20270104_v26_2_final_security_closure.sql`):**
+  - Preserves historical migrations `#1–#17` untouched (verified SHA-256 parity).
+  - Closes all **17** `service_role` ACL failures by executing `REVOKE ALL` from `PUBLIC, anon, authenticated, service_role` across all 17 V23/V24/V26 tables (clearing Supabase default `DELETE, TRUNCATE, REFERENCES, TRIGGER`, and PG17+ `MAINTAIN` grants), restoring strictly `SELECT, INSERT, UPDATE` on 12 RW tables and `SELECT, INSERT` on 5 append-only tables, and re-asserting RLS.
+  - Revokes default `EXECUTE` on `public.v26_block_audit_mutation()` from `PUBLIC, anon, authenticated, service_role`.
+  - Replaces hardcoded `true` constants inside `public.bizbox_v26_readiness_check()` with authoritative live PostgreSQL catalog queries (`pg_class`, `pg_policies`, `pg_constraint`, dynamic PG17+ `MAINTAIN` check).
+  - Adds composite tenant-consistency FKs (`uq_v26_websites_id_org`, `fk_v26_revisions_website_org`, `fk_v26_domains_website_org`, `fk_v26_leads_website_org`) and `chk_v26_2_independent_reviewer` on `public.v24_onboarding_applications`.
+  - Re-asserts `private-verification-docs` bucket isolation (`public = false`, `10485760` B, PDF/JPEG/PNG/WEBP) alongside verified V19.1 `storage.objects` policies (zero `anon`/`public` access).
+- **Server-Side Independent Reviewer Hardening:**
+  - `src/lib/v24OnboardingEngine.ts` (`REVIEWER_REQUIRED` for blank `actorUserId` on `approved`) and `api/v1/onboarding/index.ts` (HTTP `403 INVALID_REVIEWER_ID` for non-UUID `actorId` in non-DEMO `PATCH` approvals).
+- **Standalone Dry-Run, Post-Rollback Check & Report:**
+  - Added `BIZBOX_V26_2_DRY_RUN_14_18.sql` (`BEGIN;` → exact Migrations `#14–#18` → assertions → unconditional `ROLLBACK;`, zero `COMMIT;`), read-only `BIZBOX_V26_2_POST_ROLLBACK_CHECK.sql`, and `docs/V26_2_SECURITY_CLOSURE_REPORT.md`.
+- **Version, CI & Regression Parity:** Synced version to **`26.2.0`** / **`V26.2`** / **`18` migrations**, added `scripts/verify-v26-2-security-closure.ts` (`npm run test:v26_2`: `10/10` PASS) to both CI workflows while preserving ImageMagick installation. All **19/19** commercial flags remain strictly **`false`**, `isDemoMode()`, `HelpPageView`, `BusinessWikiView`, and `CommercialLandingView` remain intact.
+
 ## V26.1.0 (BIZBOX 360 — Website Factory Production Hardening)
 - **CI & Smoke Test Metadata Unification:**
   - Fixed workflow run `52699691158` smoke failure (`migrationsCount` hardcoded to `16` while repository & `releaseInfo.ts` had `17` migrations). `scripts/smoke-test.mjs` now reads `BIZBOX_VERSION_CORE`, `BIZBOX_RELEASE_LABEL`, and `BIZBOX_MIGRATIONS_COUNT` directly from `src/lib/releaseInfo.ts` and cross-checks against actual `supabase/migrations/*.sql` file count (`17`).

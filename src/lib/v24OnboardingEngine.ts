@@ -736,6 +736,9 @@ export function canTransitionOnboardingStatus(params: {
     if (!params.actorMfaAal2) {
       return { allowed: false, reasonCode: 'MFA_AAL2_REQUIRED' };
     }
+    if (params.to === 'approved' && !String(params.actorUserId || '').trim()) {
+      return { allowed: false, reasonCode: 'REVIEWER_REQUIRED' };
+    }
     if (params.actorUserId && params.ownerUserId && params.actorUserId === params.ownerUserId && params.to === 'approved') {
       return { allowed: false, reasonCode: 'SELF_APPROVAL_BLOCKED' };
     }

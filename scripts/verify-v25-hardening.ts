@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.1 — Customer Zero & Final Production Hardening Verification Suite
+ * BIZBOX 360 V26.2 — Customer Zero & Final Production Hardening Verification Suite
  *
  * Clearly labeled: UNIT / CONTRACT / MOCK-FETCH tests executed inside sandbox.
  * Does NOT connect to or mutate Production Supabase dknrnzxwgqkfdtscrqkv.
@@ -101,22 +101,22 @@ function makeFakeJwt(payload: Record<string, unknown>): string {
 }
 
 async function run() {
-  console.log('\n=== BIZBOX 360 V26.1 Customer Zero & Production Hardening Suite (MOCK/UNIT/CONTRACT) ===\n');
+  console.log('\n=== BIZBOX 360 V26.2 Customer Zero & Production Hardening Suite (MOCK/UNIT/CONTRACT) ===\n');
 
-  await test('1. Version parity 26.1.0 / V26.1 / 17 migrations & all 16 commercial flags remain false', () => {
+  await test('1. Version parity 26.2.0 / V26.2 / 18 migrations & all 16 commercial flags remain false', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
-    assert.equal(pkg.version, '26.1.0');
-    assert.equal(BIZBOX_VERSION_CORE, '26.1.0');
-    assert.equal(BIZBOX_RELEASE_LABEL, 'V26.1');
-    assert.equal(BIZBOX_MIGRATIONS_COUNT, 17);
+    assert.equal(pkg.version, '26.2.0');
+    assert.equal(BIZBOX_VERSION_CORE, '26.2.0');
+    assert.equal(BIZBOX_RELEASE_LABEL, 'V26.2');
+    assert.equal(BIZBOX_MIGRATIONS_COUNT, 18);
     const vp = getVersionPayload();
-    assert.equal(vp.coreVersion, '26.1.0');
-    assert.equal(vp.migrationsCount, 17);
+    assert.equal(vp.coreVersion, '26.2.0');
+    assert.equal(vp.migrationsCount, 18);
     const flags = getAllV24CommercialFlags();
     const entries = Object.entries(flags);
     assert.equal(entries.length, 16);
     for (const [k, v] of entries) {
-      assert.equal(v, false, `Commercial flag ${k} must remain false in V26.1`);
+      assert.equal(v, false, `Commercial flag ${k} must remain false in V26.2`);
     }
   });
 
@@ -464,7 +464,7 @@ async function run() {
     assert.ok(appSrc.includes('HelpPageView'));
   });
 
-  console.log(`\nV26.1 Verification Summary: ${passed} passed, ${failed} failed.`);
+  console.log(`\nV26.2 Verification Summary: ${passed} passed, ${failed} failed.`);
   if (failed > 0) process.exit(1);
 }
 

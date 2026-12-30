@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.1 — Business Website Factory & NEXO Ecosystem Verification Suite
+ * BIZBOX 360 V26.2 — Business Website Factory & NEXO Ecosystem Verification Suite
  *
  * Tests domain logic, security guards, API handlers (DEMO sandbox & non-DEMO fail-closed),
  * SQL Migration #17 static audit, 5-language key parity, and commercial flag locks.
@@ -437,12 +437,12 @@ async function main() {
       assert.deepEqual(hits, [], `Found stale blocker stub in: ${hits.join(', ')}`);
     });
 
-    await check('14. Smoke test & CI workflows dynamically track releaseInfo.ts (17 migrations) and include test:v26', () => {
+    await check('14. Smoke test & CI workflows dynamically track releaseInfo.ts (18 migrations) and include test:v26', () => {
       const smokeSrc = fs.readFileSync(path.resolve(process.cwd(), 'scripts/smoke-test.mjs'), 'utf8');
       assert.ok(smokeSrc.includes('releaseInfo.ts'), 'smoke-test.mjs must read releaseInfo.ts dynamically');
       assert.ok(!smokeSrc.includes('migrationsCount === 16'), 'smoke-test.mjs must not hardcode 16 migrations');
       const sqlFiles = fs.readdirSync(path.resolve(process.cwd(), 'supabase/migrations')).filter((f) => f.endsWith('.sql'));
-      assert.equal(sqlFiles.length, 17);
+      assert.equal(sqlFiles.length, 18);
       const e2eWf = fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/e2e-playwright.yml'), 'utf8');
       assert.ok(e2eWf.includes('chromium') && e2eWf.includes('firefox') && e2eWf.includes('webkit'));
       assert.ok(e2eWf.includes('npm run test:v26'));
@@ -450,7 +450,7 @@ async function main() {
       assert.ok(i18nWf.includes('npm run test:v26'));
     });
 
-    // Build an in-memory mock PostgREST backend for V26.1 PRODUCTION_MODE tests
+    // Build an in-memory mock PostgREST backend for V26.2 PRODUCTION_MODE tests
     const prevSupaUrl = process.env.SUPABASE_URL;
     const prevSupaKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const prevSessionSecret = process.env.SESSION_SIGNING_SECRET;
@@ -852,7 +852,7 @@ async function main() {
       else process.env.SESSION_SIGNING_SECRET = prevSessionSecret;
     }
 
-    console.log(`\n✅ V26.1 Website Factory & NEXO suite PASSED: ${passed}/18`);
+    console.log(`\n✅ V26.2 Website Factory & NEXO suite PASSED: ${passed}/18`);
   } finally {
     if (prevMode === undefined) {
       delete process.env.APP_MODE;
@@ -863,6 +863,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('❌ V26.1 verification failed:', err);
+  console.error('❌ V26.2 verification failed:', err);
   process.exit(1);
 });

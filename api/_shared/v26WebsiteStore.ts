@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.1 — Shared Business Website Factory & NEXO Server Store
+ * BIZBOX 360 V26.2 — Shared Business Website Factory & NEXO Server Store
  *
  * - Strictly isolates DEMO_MODE in-memory sandbox from Production Supabase.
  * - Pre-seeds isolated Customer Zero test fixtures (AG Investment & ROAR Coffee)

@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.1 — Business Website Factory & NEXO Ecosystem Dictionary (5 Locales)
+ * BIZBOX 360 V26.2 — Business Website Factory & NEXO Ecosystem Dictionary (5 Locales)
  * Strict key parity across: vi, en, zh, ja, ko.
  */
 import type { Locale } from '../data/types';
@@ -174,7 +174,7 @@ export interface V26TranslationSet {
 }
 
 const VI: V26TranslationSet = {
-  badge: 'V26.1 • NHÀ MÁY WEBSITE & HỆ SINH THÁI NEXO',
+  badge: 'V26.2 • NHÀ MÁY WEBSITE & HỆ SINH THÁI NEXO',
   pageTitle: 'Business Website Factory',
   pageSubtitle: 'Một Doanh Nghiệp – Một Website – Một Gian Hàng – Một Hệ Sinh Thái.',
   freePlanTitle: 'Gói Website Cơ Bản Miễn Phí',
@@ -343,7 +343,7 @@ const VI: V26TranslationSet = {
 };
 
 const EN: V26TranslationSet = {
-  badge: 'V26.1 • WEBSITE FACTORY & NEXO ECOSYSTEM',
+  badge: 'V26.2 • WEBSITE FACTORY & NEXO ECOSYSTEM',
   pageTitle: 'Business Website Factory',
   pageSubtitle: 'One Business – One Website – One Storefront – One Ecosystem.',
   freePlanTitle: 'Free Basic Website Plan',
@@ -512,7 +512,7 @@ const EN: V26TranslationSet = {
 };
 
 const ZH: V26TranslationSet = {
-  badge: 'V26.1 • 企业建站工厂与 NEXO 生态',
+  badge: 'V26.2 • 企业建站工厂与 NEXO 生态',
   pageTitle: 'Business Website Factory',
   pageSubtitle: '一企一站 – 一企一店 – 一体生态。',
   freePlanTitle: '基础免费网站计划',
@@ -681,7 +681,7 @@ const ZH: V26TranslationSet = {
 };
 
 const JA: V26TranslationSet = {
-  badge: 'V26.1 • ウェブサイトファクトリー & NEXO エコシステム',
+  badge: 'V26.2 • ウェブサイトファクトリー & NEXO エコシステム',
   pageTitle: 'Business Website Factory',
   pageSubtitle: '1企業・1サイト・1ストア・1エコシステム。',
   freePlanTitle: '無料ベーシックサイトプラン',
@@ -850,7 +850,7 @@ const JA: V26TranslationSet = {
 };
 
 const KO: V26TranslationSet = {
-  badge: 'V26.1 • 웹사이트 팩토리 & NEXO 생태계',
+  badge: 'V26.2 • 웹사이트 팩토리 & NEXO 생태계',
   pageTitle: 'Business Website Factory',
   pageSubtitle: '하나의 기업 – 하나의 웹사이트 – 하나의 스토어 – 하나의 생태계.',
   freePlanTitle: '무료 기본 웹사이트 플랜',

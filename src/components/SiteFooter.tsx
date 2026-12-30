@@ -42,11 +42,11 @@ const FOOTER_COPY: Record<
 > = {
   vi: {
     tagline: 'Một nền tảng. Mọi nhu cầu doanh nghiệp.',
-    buildNote: 'Phiên bản trình diễn V26.1 (Chế độ trải nghiệm)',
+    buildNote: 'Phiên bản trình diễn V26.2 (Chế độ trải nghiệm)',
     colCommerce: 'Sàn thương mại & Cung ứng',
     colWorkspaces: 'Không gian vận hành',
     colGlobal: 'Quốc tế, Quản trị & Pháp lý',
-    copyright: '© 2026–2027 BIZBOX 360 V26.1 (Bản trình diễn dữ liệu mẫu).',
+    copyright: '© 2026–2027 BIZBOX 360 V26.2 (Bản trình diễn dữ liệu mẫu).',
     safetyNote: 'Không kích hoạt thanh toán thật, ký quỹ hoặc chi trả trong chế độ trải nghiệm.',
     links: {
       mall: 'Cửa hàng chính hãng',
@@ -75,11 +75,11 @@ const FOOTER_COPY: Record<
   },
   en: {
     tagline: 'One Platform. Every Business Need.',
-    buildNote: 'V26.1 Demonstration Build (Demo Mode)',
+    buildNote: 'V26.2 Demonstration Build (Demo Mode)',
     colCommerce: 'Marketplace & Supply',
     colWorkspaces: 'Operating Workspaces',
     colGlobal: 'Global, Governance & Legal',
-    copyright: '© 2026–2027 BIZBOX 360 V26.1 (Synthetic Demonstration Build).',
+    copyright: '© 2026–2027 BIZBOX 360 V26.2 (Synthetic Demonstration Build).',
     safetyNote: 'No real payments, escrow, or payouts are enabled in Demo Mode.',
     links: {
       mall: 'Official Mall',
@@ -108,11 +108,11 @@ const FOOTER_COPY: Record<
   },
   zh: {
     tagline: '一个平台，满足企业全部需求。',
-    buildNote: 'V26.1 演示版本（演示模式）',
+    buildNote: 'V26.2 演示版本（演示模式）',
     colCommerce: '交易市场与供应链',
     colWorkspaces: '业务工作空间',
     colGlobal: '国际合作、治理与合规',
-    copyright: '© 2026–2027 BIZBOX 360 V26.1（演示数据构建版本）。',
+    copyright: '© 2026–2027 BIZBOX 360 V26.2（演示数据构建版本）。',
     safetyNote: '演示模式下未启用真实支付、托管或结算。',
     links: {
       mall: '官方商城',
@@ -141,11 +141,11 @@ const FOOTER_COPY: Record<
   },
   ja: {
     tagline: 'ひとつのプラットフォームで、あらゆるビジネスニーズを。',
-    buildNote: 'V26.1 デモンストレーション版（デモモード）',
+    buildNote: 'V26.2 デモンストレーション版（デモモード）',
     colCommerce: 'マーケット＆サプライ',
     colWorkspaces: '運用ワークスペース',
     colGlobal: '国際連携・ガバナンス・法務',
-    copyright: '© 2026–2027 BIZBOX 360 V26.1（デモデータ構築版）。',
+    copyright: '© 2026–2027 BIZBOX 360 V26.2（デモデータ構築版）。',
     safetyNote: 'デモモードでは実決済・エスクロー・出金は無効です。',
     links: {
       mall: '公式モール',
@@ -174,11 +174,11 @@ const FOOTER_COPY: Record<
   },
   ko: {
     tagline: '하나의 플랫폼, 모든 비즈니스 요구.',
-    buildNote: 'V26.1 시연 버전 (체험 모드)',
+    buildNote: 'V26.2 시연 버전 (체험 모드)',
     colCommerce: '마켓플레이스 및 공급망',
     colWorkspaces: '운영 워크스페이스',
     colGlobal: '글로벌 연결·거버넌스·법무',
-    copyright: '© 2026–2027 BIZBOX 360 V26.1 (샘플 데이터 시연 빌드).',
+    copyright: '© 2026–2027 BIZBOX 360 V26.2 (샘플 데이터 시연 빌드).',
     safetyNote: '체험 모드에서는 실제 결제, 에스크로, 정산이 비활성화되어 있습니다.',
     links: {
       mall: '공식 몰',
@@ -215,30 +215,30 @@ export function SiteFooter() {
   const pilotCatalog = isPilotSampleCatalogEnabled();
   const runtimeLabel: Record<Locale, string> = {
     vi: demo
-      ? 'Phiên bản trình diễn V26.1'
+      ? 'Phiên bản trình diễn V26.2'
       : pilotCatalog
-      ? 'V26.1 Vận hành thử nghiệm thực tế · Danh mục mẫu được đánh dấu rõ'
-      : 'V26.1 Vận hành chính thức',
+      ? 'V26.2 Vận hành thử nghiệm thực tế · Danh mục mẫu được đánh dấu rõ'
+      : 'V26.2 Vận hành chính thức',
     en: demo
-      ? 'V26.1 Demonstration Build'
+      ? 'V26.2 Demonstration Build'
       : pilotCatalog
-      ? 'V26.1 Live Pilot Production · Sample catalog clearly tagged'
-      : 'V26.1 Live Production',
+      ? 'V26.2 Live Pilot Production · Sample catalog clearly tagged'
+      : 'V26.2 Live Production',
     zh: demo
-      ? 'V26.1 演示版本'
+      ? 'V26.2 演示版本'
       : pilotCatalog
-      ? 'V26.1 试点运行版 · 示例目录明确标注'
-      : 'V26.1 正式运行版',
+      ? 'V26.2 试点运行版 · 示例目录明确标注'
+      : 'V26.2 正式运行版',
     ja: demo
-      ? 'V26.1 デモンストレーション版'
+      ? 'V26.2 デモンストレーション版'
       : pilotCatalog
-      ? 'V26.1 パイロット運用版 · サンプル項目明記'
-      : 'V26.1 本番運用版',
+      ? 'V26.2 パイロット運用版 · サンプル項目明記'
+      : 'V26.2 本番運用版',
     ko: demo
-      ? 'V26.1 시연 버전'
+      ? 'V26.2 시연 버전'
       : pilotCatalog
-      ? 'V26.1 라이브 파일럿 · 샘플 항목 명확 표시'
-      : 'V26.1 정식 운영 버전',
+      ? 'V26.2 라이브 파일럿 · 샘플 항목 명확 표시'
+      : 'V26.2 정식 운영 버전',
   };
 
   const go = (path: string) => {

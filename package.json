@@ -1,7 +1,7 @@
 {
   "name": "bizbox-platform",
   "private": true,
-  "version": "26.1.0",
+  "version": "26.2.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -25,6 +25,7 @@
     "test:v24": "tsx scripts/verify-v24-activation.ts",
     "test:v25": "tsx scripts/verify-v25-hardening.ts",
     "test:v26": "tsx scripts/verify-v26-website-factory.ts",
+    "test:v26_2": "tsx scripts/verify-v26-2-security-closure.ts",
     "e2e": "node scripts/e2e-check.mjs",
     "i18n:audit": "node scripts/i18n-audit.mjs",
     "i18n:parity": "tsx scripts/i18n-parity.mjs",

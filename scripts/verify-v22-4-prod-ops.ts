@@ -402,15 +402,15 @@ async function main() {
     });
 
     // 11. Version parity & zero stale V10.1/V11.0/V22.3.1 labels in core UI views
-    await test('11. Version parity 26.1.0 / V26.1 / 17 migrations and zero stale banners in core UI modules', () => {
+    await test('11. Version parity 26.2.0 / V26.2 / 18 migrations and zero stale banners in core UI modules', () => {
       const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
-      assert.equal(pkg.version, '26.1.0');
-      assert.equal(BIZBOX_VERSION_CORE, '26.1.0');
-      assert.equal(BIZBOX_RELEASE_LABEL, 'V26.1');
-      assert.equal(BIZBOX_MIGRATIONS_COUNT, 17);
+      assert.equal(pkg.version, '26.2.0');
+      assert.equal(BIZBOX_VERSION_CORE, '26.2.0');
+      assert.equal(BIZBOX_RELEASE_LABEL, 'V26.2');
+      assert.equal(BIZBOX_MIGRATIONS_COUNT, 18);
       const vp = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE' });
-      assert.equal(vp.version, '26.1.0');
-      assert.equal(vp.migrationsCount, 17);
+      assert.equal(vp.version, '26.2.0');
+      assert.equal(vp.migrationsCount, 18);
 
       const uiFiles = [
         'src/components/NavigationShell.tsx',
@@ -425,7 +425,7 @@ async function main() {
         for (const stale of ['V22.3.1', 'V21.1', 'V10.1', 'V11.0', 'V22.0']) {
           assert.ok(!content.includes(stale), `${rel} must not contain stale version banner "${stale}"`);
         }
-        assert.ok(content.includes('V26.1'), `${rel} must carry V26.1`);
+        assert.ok(content.includes('V26.2'), `${rel} must carry V26.2`);
       }
     });
   } finally {

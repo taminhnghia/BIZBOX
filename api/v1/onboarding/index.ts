@@ -365,6 +365,21 @@ export default async function v24OnboardingHandler(req: IncomingMessage, res: Se
       return;
     }
 
+    if (targetStatus === 'approved' && !isValidV24Uuid(session.actorId)) {
+      await appendSupabaseAuditLog({
+        applicationId: id,
+        actorUserId: session.actorId,
+        actorRole: session.role,
+        action: 'onboarding_status_transition',
+        previousStatus: currentStatus,
+        nextStatus: targetStatus,
+        outcome: 'denied',
+        safeMetadata: { reasonCode: 'INVALID_REVIEWER_ID' },
+      });
+      sendJson(res, 403, { ok: false, code: 'INVALID_REVIEWER_ID', error: 'Independent reviewer UUID is required.' });
+      return;
+    }
+
     const nextProvenance: VerificationProvenance = targetStatus === 'approved' ? 'verified' : 'checked';
     const patched = await patchSupabaseOnboardingStatus({
       id,

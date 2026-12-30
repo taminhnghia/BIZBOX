@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.1 — Business Website Factory & NEXO Ecosystem Engine
+ * BIZBOX 360 V26.2 — Business Website Factory & NEXO Ecosystem Engine
  *
  * Pure, framework-agnostic domain helpers:
  * - 19 locked commercial feature flags (13 V23 + 3 V24 + 3 V26 = all false)
