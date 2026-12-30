@@ -1494,7 +1494,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label={nc.aria.mobileNav}
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-white border-t border-[#E4E7EC] grid grid-cols-5"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 pb-safe bg-white border-t border-[#E4E7EC] grid grid-cols-5"
     >
       {items.map((item) => {
         const Icon = item.icon;

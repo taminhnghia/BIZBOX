@@ -27,6 +27,34 @@
   --biz-success: #067647;
   --biz-warning: #B54708;
   --biz-danger: #B42318;
+  /* V26.3 Compact Workspace design tokens */
+  --biz-header-h: 52px;
+  --biz-nav-h: 40px;
+  --biz-chrome-h: 92px;
+  --biz-sidebar-w: 244px;
+  --biz-sidebar-collapsed-w: 60px;
+  --biz-row-h: 38px;
+  --biz-surface-subtle: #F8FAFC;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.compact-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+.compact-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.compact-scroll::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: 9999px;
+}
+.compact-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 html,

@@ -95,7 +95,7 @@ export function BusinessCenterView() {
             </div>
           </div>
           <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
-            <h2 className="text-base font-bold text-[#101828]">Phòng ban & Cost Centers</h2>
+            <h2 className="text-base font-bold text-[#101828]">Phòng ban & Trung tâm Chi phí</h2>
             <ul className="divide-y divide-[#E4E7EC] text-xs">
               {activeOrg.departments.map((dept, i) => (
                 <li key={dept} className="py-2.5 flex justify-between">

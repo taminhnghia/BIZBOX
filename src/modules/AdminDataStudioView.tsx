@@ -208,7 +208,7 @@ export function AdminDataStudioView({ initialTab = 'overview' }: { initialTab?: 
     <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
       <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V26.2 · Master Data Studio</p>
+          <p className="text-xs font-semibold text-[#155EEF] uppercase tracking-wide">BIZBOX 360 V26.2 · Xưởng Dữ liệu Chuẩn</p>
           <h1 className="text-2xl font-bold text-[#101828] mt-1">Quản trị Dữ liệu Chủ (MD01–MD40), Nhập hàng loạt & Nguồn gốc</h1>
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs">
@@ -277,7 +277,7 @@ export function AdminDataStudioView({ initialTab = 'overview' }: { initialTab?: 
                 onClick={() => navigate('/admin')}
                 className="h-9 px-4 bg-[#101828] text-white rounded-md text-xs font-semibold cursor-pointer"
               >
-                Mở Unified Admin Command Center (CRUD thực) →
+                Mở Trung tâm Điều hành Quản trị (CRUD thực) →
               </button>
             </div>
           )}

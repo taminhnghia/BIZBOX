@@ -939,12 +939,27 @@ export function buildDefaultCmsContent(tenant: {
   provinceName: string;
 }): WebsiteCmsContent {
   const tpl = WEBSITE_TEMPLATES_12.find((t) => t.id === tenant.templateId) ?? WEBSITE_TEMPLATES_12[0];
+  const isAg = tenant.slug === 'ag-investment-test';
+  const isRoar = tenant.slug === 'roar-coffee-test';
+
   return {
-    siteTitle: tenant.displayName,
-    tagline: tpl.description.vi,
+    siteTitle: isRoar ? 'ROAR Coffee' : isAg ? 'CÔNG TY CỔ PHẦN ĐẦU TƯ AG' : tenant.displayName,
+    tagline: isRoar
+      ? 'Khơi bản lĩnh. Đậm chất riêng.'
+      : isAg
+      ? 'Hạ tầng kết nối, đầu tư và vận hành doanh nghiệp B2B'
+      : tpl.description.vi,
     heroHeadline: tenant.displayName,
-    heroSubheadline: `Hồ sơ doanh nghiệp & kết nối B2B trên BIZBOX 360 (${tenant.provinceName}).`,
-    aboutSummary: 'Nội dung giới thiệu đang ở trạng thái bản nháp kiểm thử. Chủ doanh nghiệp có thể cập nhật trực tiếp thông tin đã xác minh trước khi xuất bản.',
+    heroSubheadline: isRoar
+      ? 'Igniting Courage. Defining Character. · Bản nháp BIZBOX (giữ nguyên tên miền chính thức roarcoffee.vn).'
+      : isAg
+      ? `Đơn vị vận hành BIZBOX 360 · Kết nối thương mại B2B (${tenant.provinceName}).`
+      : `Hồ sơ doanh nghiệp & kết nối B2B trên BIZBOX 360 (${tenant.provinceName}).`,
+    aboutSummary: isRoar
+      ? 'Bản nháp giới thiệu thương hiệu ROAR Coffee trên BIZBOX 360. Danh mục sản phẩm, bảng giá và hình ảnh chính thức đang chờ xuất từ nguồn ROAR Coffee V3 đã phê duyệt. Website chính thức tại https://roarcoffee.vn/ được giữ nguyên.'
+      : isAg
+      ? 'Bản nháp hồ sơ doanh nghiệp CÔNG TY CỔ PHẦN ĐẦU TƯ AG — pháp nhân vận hành BIZBOX 360. Mã số thuế, địa chỉ trụ sở chi tiết, logo chính thức và danh mục dịch vụ đang chờ chủ sở hữu xác nhận trước khi xuất bản.'
+      : 'Nội dung giới thiệu đang ở trạng thái bản nháp kiểm thử. Chủ doanh nghiệp có thể cập nhật trực tiếp thông tin đã xác minh trước khi xuất bản.',
     products: [],
     catalogueItems: [],
     galleryItems: [],
@@ -955,19 +970,21 @@ export function buildDefaultCmsContent(tenant: {
       phone: '',
       zalo: '',
       facebookUrl: '',
-      email: '',
+      email: isRoar ? 'hello@roarcoffee.vn' : isAg ? 'taminhnghia.com@gmail.com' : '',
       address: tenant.provinceName,
     },
     branding: {
       logoUrl: '',
       bannerUrl: '',
-      primaryColor: tpl.primaryColor,
-      accentColor: tpl.accentColor,
+      primaryColor: isRoar ? '#00552B' : tpl.primaryColor,
+      accentColor: isRoar ? '#B45309' : tpl.accentColor,
       fontFamily: tpl.defaultFont,
     },
     seo: {
-      metaTitle: tenant.displayName.slice(0, 70),
-      metaDescription: `Trang giới thiệu doanh nghiệp ${tenant.displayName} trên hệ sinh thái BIZBOX 360.`.slice(0, 180),
+      metaTitle: (isRoar ? 'ROAR Coffee (Draft)' : tenant.displayName).slice(0, 70),
+      metaDescription: isRoar
+        ? 'Bản nháp ROAR Coffee trên BIZBOX 360 — Khơi bản lĩnh. Đậm chất riêng. Website chính thức: https://roarcoffee.vn/.'
+        : `Trang giới thiệu doanh nghiệp ${tenant.displayName} trên hệ sinh thái BIZBOX 360.`.slice(0, 180),
       canonicalPath: `/site/${tenant.slug}`,
     },
     enabledSections: [...tpl.defaultSections],

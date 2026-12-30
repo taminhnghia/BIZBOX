@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "roar-brand-profile-v1.0",
+  "brandName": "ROAR Coffee",
+  "taglineVi": "Khơi bản lĩnh. Đậm chất riêng.",
+  "taglineEn": "Igniting Courage. Defining Character.",
+  "officialWebsite": "https://roarcoffee.vn/",
+  "preserveExternalDomain": true,
+  "sourceRepo": "https://github.com/taminhnghia/ROAR-Coffee-V3",
+  "gs1CompanyPrefix": "893531280",
+  "legalEntityMapping": {
+    "legalEntityName": null,
+    "taxId": null,
+    "legalAddress": null,
+    "ownerVerification": "PENDING_OWNER_INPUT",
+    "note": "Do NOT fabricate legal name, MST/tax ID, or street address. Must be confirmed by TIM."
+  },
+  "officialContactVerifiedPublic": {
+    "generalEmail": "hello@roarcoffee.vn",
+    "b2bEmail": "taminhnghia.com@gmail.com",
+    "hotline": null
+  },
+  "officialMascots8": [
+    {
+      "code": "TIGER",
+      "nameEn": "Tiger",
+      "nameVi": "Hổ",
+      "personaSlug": "tiger"
+    },
+    {
+      "code": "LION",
+      "nameEn": "Lion",
+      "nameVi": "Sư tử",
+      "personaSlug": "lion"
+    },
+    {
+      "code": "FOX",
+      "nameEn": "Fox",
+      "nameVi": "Cáo",
+      "personaSlug": "fox"
+    },
+    {
+      "code": "EAGLE",
+      "nameEn": "Eagle",
+      "nameVi": "Đại bàng",
+      "personaSlug": "eagle"
+    },
+    {
+      "code": "OWL",
+      "nameEn": "Owl",
+      "nameVi": "Cú mèo",
+      "personaSlug": "owl"
+    },
+    {
+      "code": "WOLF",
+      "nameEn": "Wolf",
+      "nameVi": "Sói",
+      "personaSlug": "wolf"
+    },
+    {
+      "code": "BLACK_PANTHER",
+      "nameEn": "Black Panther",
+      "nameVi": "Báo đen",
+      "personaSlug": "black-panther"
+    },
+    {
+      "code": "DRAGON",
+      "nameEn": "Dragon",
+      "nameVi": "Rồng",
+      "personaSlug": "dragon"
+    }
+  ],
+  "flagshipMappings": [
+    {
+      "familyKey": "dam",
+      "labelVi": "Đậm",
+      "labelEn": "Bold (Đậm)",
+      "mascotCode": "TIGER",
+      "packagingDirectionVi": "Định hướng bao bì trắng",
+      "approvedBrandHex": null,
+      "hexStatus": "needs_confirmation"
+    },
+    {
+      "familyKey": "phin",
+      "labelVi": "Phin",
+      "labelEn": "Phin (Heritage)",
+      "mascotCode": "LION",
+      "packagingDirectionVi": "Xanh lá",
+      "approvedBrandHex": "#00552B",
+      "hexStatus": "verified_ui_token"
+    },
+    {
+      "familyKey": "espresso",
+      "labelVi": "Espresso",
+      "labelEn": "Espresso",
+      "mascotCode": "FOX",
+      "packagingDirectionVi": "Nâu đỏ",
+      "approvedBrandHex": null,
+      "hexStatus": "needs_confirmation"
+    },
+    {
+      "familyKey": "espresso_gold",
+      "labelVi": "Espresso Gold",
+      "labelEn": "Espresso Gold",
+      "mascotCode": "EAGLE",
+      "packagingDirectionVi": "Xanh navy",
+      "approvedBrandHex": null,
+      "hexStatus": "needs_confirmation"
+    }
+  ],
+  "sourceFile": "src/lib/roarBrandMaster.ts",
+  "exportedAt": "2026-12-30T12:54:52.428379+00:00"
+}

@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "bizbox-nexo-product-import-dry-run-v1.0",
+  "dryRunOnly": true,
+  "productionWrites": 0,
+  "targetPlatforms": [
+    "BIZBOX_CATALOG",
+    "NEXO_ERP",
+    "NEXO_ECOMMERCE"
+  ],
+  "enterpriseKey": "roar-coffee",
+  "targetOrgId": null,
+  "targetOrgMappingStatus": "PENDING_OWNER_VERIFIED_ORG_UUID",
+  "quarantinedLegacyDemoSeeds": [
+    {
+      "id": "prod-coffee-roar",
+      "brandId": "br-roar",
+      "source": "src/data/seed.ts",
+      "action": "QUARANTINE_DO_NOT_IMPORT",
+      "reason": "Legacy synthetic DEMO seed record — replaced by verified GS1 workbook export."
+    }
+  ],
+  "sourceSummary": {
+    "totalParentProducts": 96,
+    "totalVariantSkus": 279,
+    "ean13ValidCheckDigits": 279,
+    "ean13InvalidCount": 0,
+    "duplicateSkus": 0,
+    "duplicateBarcodes": 0,
+    "activeSkus": 204,
+    "configurableOnRequestSkus": 75,
+    "categoriesCount": 8
+  },
+  "sourceFileSha256": "db6a54896c8103df89ad04ba5adc82faba238abbeee04894bfffd3c2b1e2ddd6",
+  "validationChecks": {
+    "allParentProductsParsed": true,
+    "allVariantSkusParsed": true,
+    "allEan13CheckDigitsValid": true,
+    "zeroDuplicateSkus": true,
+    "zeroDuplicateBarcodes": true,
+    "zeroFabricatedImages": true,
+    "zeroFabricatedLegalData": true
+  },
+  "sampleMappedRecords": [
+    {
+      "externalParentSku": "RC-RST-RHB",
+      "externalBarcodeEan13": "8935312800012",
+      "titleVi": "ROAR COFFEE ROBUSTA HOUSE BLEND",
+      "titleEn": "ROAR COFFEE ROBUSTA HOUSE BLEND",
+      "categoryKey": "roasted",
+      "variantCount": 4,
+      "priceRangeVndSnapshot": [
+        185000,
+        660000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RST-ARS",
+      "externalBarcodeEan13": "8935312800050",
+      "titleVi": "ROAR COFFEE ARABICA SELECTION",
+      "titleEn": "ROAR COFFEE ARABICA SELECTION",
+      "categoryKey": "roasted",
+      "variantCount": 4,
+      "priceRangeVndSnapshot": [
+        265000,
+        980000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RST-SGR",
+      "externalBarcodeEan13": "8935312800098",
+      "titleVi": "ROAR COFFEE SIGNATURE RESERVE",
+      "titleEn": "ROAR COFFEE SIGNATURE RESERVE",
+      "categoryKey": "roasted",
+      "variantCount": 3,
+      "priceRangeVndSnapshot": [
+        490000,
+        1150000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RST-DAM",
+      "externalBarcodeEan13": "8935312800128",
+      "titleVi": "ROAR COFFEE ĐẬM",
+      "titleEn": "ROAR COFFEE ĐẬM (BOLD EDITION)",
+      "categoryKey": "roasted",
+      "variantCount": 3,
+      "priceRangeVndSnapshot": [
+        195000,
+        370000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RST-PHN",
+      "externalBarcodeEan13": "8935312800159",
+      "titleVi": "ROAR COFFEE PHIN",
+      "titleEn": "ROAR COFFEE PHIN",
+      "categoryKey": "roasted",
+      "variantCount": 2,
+      "priceRangeVndSnapshot": [
+        210000,
+        395000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RST-ESP",
+      "externalBarcodeEan13": "8935312800173",
+      "titleVi": "ROAR COFFEE ESPRESSO",
+      "titleEn": "ROAR COFFEE ESPRESSO",
+      "categoryKey": "roasted",
+      "variantCount": 4,
+      "priceRangeVndSnapshot": [
+        195000,
+        720000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RST-ESG",
+      "externalBarcodeEan13": "8935312800210",
+      "titleVi": "ROAR COFFEE ESPRESSO GOLD",
+      "titleEn": "ROAR COFFEE ESPRESSO GOLD",
+      "categoryKey": "roasted",
+      "variantCount": 3,
+      "priceRangeVndSnapshot": [
+        235000,
+        840000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RX-DAM-500G",
+      "externalBarcodeEan13": "8935312800241",
+      "titleVi": "Cà Phê Rang Xay Đậm gói 500 G",
+      "titleEn": "ROAR Bold Ground Coffee 500g Pack",
+      "categoryKey": "roasted",
+      "variantCount": 1,
+      "priceRangeVndSnapshot": [
+        139000,
+        139000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RX-HH-500G",
+      "externalBarcodeEan13": "8935312800258",
+      "titleVi": "Cà Phê Rang Xay Hài Hoà gói 500 G",
+      "titleEn": "ROAR Balanced Ground Coffee 500g Pack",
+      "categoryKey": "roasted",
+      "variantCount": 1,
+      "priceRangeVndSnapshot": [
+        149000,
+        149000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    },
+    {
+      "externalParentSku": "RC-RX-THM-500G",
+      "externalBarcodeEan13": "8935312800265",
+      "titleVi": "Cà Phê Rang Xay Thơm gói 500 G",
+      "titleEn": "ROAR Aromatic Ground Coffee 500g Pack",
+      "categoryKey": "roasted",
+      "variantCount": 1,
+      "priceRangeVndSnapshot": [
+        159000,
+        159000
+      ],
+      "status": "ready_for_draft_import_pending_media_and_org_uuid",
+      "imageUrl": null
+    }
+  ],
+  "generatedAt": "2026-12-30T12:54:52.428379+00:00"
+}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
@@ -15,10 +15,12 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { useEcosystem } from '../context/EcosystemContext';
 import { SafeImage } from '../components/SafeImage';
 import { QrCodeSvg } from '../components/QrCodeSvg';
 import { computeCompanyCompleteness } from '../lib/ecosystemEngine';
+import { isDemoMode } from '../lib/runtimeMode';
 import type { CompanyTemplateType } from '../data/ecosystemTypes';
 
 const BizboxMap = lazy(() =>
@@ -684,30 +686,106 @@ export function CompanyOnboardingView() {
 
 export function CompanyStudioView() {
   const { navigate, toast } = useApp();
+  const { isPlatformAdmin, mfaVerifiedAal2, getAccessToken } = useAuth();
   const { companies, opportunities, referrals, updateCompanyProfile } = useEcosystem();
+  const demo = isDemoMode();
+  const [liveOrgs, setLiveOrgs] = useState<Array<{
+    id: string;
+    slug: string;
+    tradingName: string;
+    tagline: string;
+    description: string;
+    verificationStatus: string;
+    moderationStatus: string;
+    isDemo: boolean;
+  }>>([]);
+  const [liveError, setLiveError] = useState<string>('');
   const [selectedId, setSelectedId] = useState(companies[0]?.id || '');
-  const company = companies.find((c) => c.id === selectedId) || companies[0];
 
-  if (!company) return null;
+  useEffect(() => {
+    if (demo || !isPlatformAdmin || !mfaVerifiedAal2) return;
+    let cancelled = false;
+    const token = getAccessToken();
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    fetch('/api/v1/admin/master-data?domain=organizations&pageSize=100', { headers })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP_${res.status}`);
+        return (await res.json()) as { rows?: Array<Record<string, unknown>> };
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const mapped = (data.rows || []).map((r) => ({
+          id: String(r.id || ''),
+          slug: String(r.slug || ''),
+          tradingName: String(r.display_name || r.legal_name || r.slug || ''),
+          tagline: String(r.tagline || ''),
+          description: String(r.description || ''),
+          verificationStatus: String(r.verification_status || 'pending'),
+          moderationStatus: String(r.status || 'active'),
+          isDemo: Boolean(r.is_demo),
+        })).filter((r) => r.id);
+        setLiveOrgs(mapped);
+        setLiveError('');
+        if (mapped[0]) setSelectedId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0].id));
+      })
+      .catch((err) => {
+        if (!cancelled) setLiveError(err instanceof Error ? err.message : 'LOAD_FAILED');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [demo, isPlatformAdmin, mfaVerifiedAal2, getAccessToken]);
 
+  const effectiveList = !demo && liveOrgs.length > 0 ? liveOrgs : companies;
+  const company = effectiveList.find((c) => c.id === selectedId) || effectiveList[0];
+
+  if (!company) {
+    return (
+      <div className="max-w-[1360px] mx-auto px-4 py-6">
+        <div className="bg-white border border-[#E4E7EC] rounded-xl p-6 space-y-2 text-xs text-[#475467]">
+          <p className="text-sm font-bold text-[#101828]">Không gian doanh nghiệp</p>
+          <p>
+            {liveError
+              ? `Không thể tải danh sách doanh nghiệp thật (${liveError}).`
+              : demo
+                ? 'Chưa có doanh nghiệp mẫu nào trong bộ nhớ.'
+                : 'Vui lòng đăng nhập tài khoản doanh nghiệp hoặc xác thực MFA AAL2 để xem danh sách doanh nghiệp thật từ máy chủ.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/website-factory')}
+            className="h-8 px-3 rounded-md bg-[#155EEF] text-white font-semibold cursor-pointer"
+          >
+            Mở Nhà máy website
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isLocalCompany = companies.some((c) => c.id === company.id);
   const myOpps = opportunities.filter((o) => o.companyId === company.id);
   const myRefs = referrals.filter((r) => r.toCompanyId === company.id);
+  const websiteFactoryUrl = `/website-factory?slug=${encodeURIComponent(company.slug)}&orgId=${encodeURIComponent(company.id)}`;
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 lg:px-6 py-8 space-y-6 pb-20">
-      <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="max-w-[1360px] mx-auto px-4 py-4 space-y-4 pb-20">
+      <div className="bg-white border border-[#E4E7EC] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-[#155EEF]">Company Studio · Quản trị Showroom & Cơ hội</p>
-          <h1 className="text-2xl font-bold text-[#101828] mt-0.5">{company.tradingName}</h1>
+          <p className="text-[11px] font-semibold text-[#155EEF]">
+            Không gian doanh nghiệp · Quản trị gian hàng & cơ hội
+            {demo ? ` (${effectiveList.length} mẫu DEMO)` : liveOrgs.length > 0 ? ` (${liveOrgs.length} DN từ DB)` : ''}
+          </p>
+          <h1 className="text-lg font-bold text-[#101828] mt-0.5">{company.tradingName}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <select
             aria-label="Chọn doanh nghiệp quản trị"
-            value={selectedId}
+            value={company.id}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="h-9 px-3 text-xs border border-[#D0D5DD] rounded-md bg-white"
+            className="h-8 px-2.5 text-xs border border-[#D0D5DD] rounded-md bg-white max-w-[260px]"
           >
-            {companies.map((c) => (
+            {effectiveList.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.tradingName}
               </option>
@@ -716,36 +794,37 @@ export function CompanyStudioView() {
           <button
             type="button"
             onClick={() => navigate(`/company/${company.slug}`)}
-            className="h-9 px-4 bg-[#101828] text-white text-xs font-semibold rounded-md cursor-pointer"
+            className="h-8 px-3 bg-[#101828] text-white text-xs font-semibold rounded-md cursor-pointer"
           >
             Xem trang công khai
           </button>
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: 'Trạng thái xác minh', value: company.verificationStatus },
           { label: 'Kiểm duyệt danh bạ', value: company.moderationStatus },
           { label: 'Cơ hội đang đăng', value: String(myOpps.length) },
           { label: 'Giới thiệu nhận được', value: String(myRefs.length) },
         ].map((kpi) => (
-          <div key={kpi.label} className="bg-white border border-[#E4E7EC] rounded-lg p-5">
-            <p className="text-xs text-[#667085]">{kpi.label}</p>
-            <p className="text-lg font-bold font-mono text-[#101828] mt-1">{kpi.value}</p>
+          <div key={kpi.label} className="bg-white border border-[#E4E7EC] rounded-lg px-3.5 py-2.5">
+            <p className="text-[11px] text-[#667085]">{kpi.label}</p>
+            <p className="text-sm font-bold font-mono text-[#101828] mt-0.5">{kpi.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-4">
-          <h2 className="text-base font-bold text-[#101828]">Cập nhật nhanh Showroom</h2>
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 space-y-3">
+          <h2 className="text-sm font-bold text-[#101828]">Cập nhật nhanh gian hàng</h2>
           <label className="block space-y-1 text-xs">
-            <span className="font-semibold text-[#101828]">Tagline</span>
+            <span className="font-semibold text-[#101828]">Khẩu hiệu ngắn</span>
             <input
               value={company.tagline}
+              disabled={!isLocalCompany}
               onChange={(e) => updateCompanyProfile(company.id, { tagline: e.target.value })}
-              className="w-full h-10 px-3 border border-[#D0D5DD] rounded-md"
+              className="w-full h-9 px-2.5 border border-[#D0D5DD] rounded-md disabled:bg-slate-50"
             />
           </label>
           <label className="block space-y-1 text-xs">
@@ -753,30 +832,35 @@ export function CompanyStudioView() {
             <textarea
               rows={3}
               value={company.description}
+              disabled={!isLocalCompany}
               onChange={(e) => updateCompanyProfile(company.id, { description: e.target.value })}
-              className="w-full p-3 border border-[#D0D5DD] rounded-md"
+              className="w-full p-2.5 border border-[#D0D5DD] rounded-md disabled:bg-slate-50"
             />
           </label>
           <button
             type="button"
-            onClick={() => toast(`Đã lưu cập nhật phòng trưng bày ${company.tradingName} trong bộ nhớ cục bộ trải nghiệm.`, 'success')}
-            className="h-9 px-4 bg-[#155EEF] text-white text-xs font-semibold rounded-md cursor-pointer"
+            disabled={!isLocalCompany}
+            onClick={() => toast(`Đã lưu cập nhật gian hàng ${company.tradingName} trong bộ nhớ cục bộ trải nghiệm.`, 'success')}
+            className="h-8 px-3.5 bg-[#155EEF] text-white text-xs font-semibold rounded-md cursor-pointer disabled:opacity-45"
           >
             Lưu thay đổi
           </button>
         </div>
-        <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 space-y-3 text-xs">
-          <h2 className="text-base font-bold text-[#101828]">Phân quyền & liên kết nhanh</h2>
-          <p className="text-[#475467]">Hỗ trợ tách biệt quyền: chủ sở hữu doanh nghiệp, quản trị nội dung, kinh doanh báo giá và thành viên nhận giới thiệu (chỉ mô phỏng trải nghiệm giao diện).</p>
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <button type="button" onClick={() => navigate('/trade')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Đăng cơ hội giao thương</button>
-            <button type="button" onClick={() => navigate('/referrals')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản lý giới thiệu</button>
-            <button type="button" onClick={() => navigate('/company-onboarding')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Đăng ký hồ sơ 8 bước</button>
-            <button type="button" onClick={() => navigate('/crm')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản trị khách hàng riêng</button>
-            <button type="button" onClick={() => navigate('/website-factory')} className="col-span-2 h-10 border border-[#155EEF]/40 bg-[#EFF8FF] text-[#155EEF] rounded font-semibold hover:bg-[#D1E9FF] cursor-pointer">Website Factory miễn phí & Hệ sinh thái NEXO</button>
+        <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 space-y-2.5 text-xs">
+          <h2 className="text-sm font-bold text-[#101828]">Phân quyền & liên kết nhanh</h2>
+          <p className="text-[#475467]">Hỗ trợ tách biệt quyền: chủ sở hữu doanh nghiệp, quản trị nội dung, kinh doanh báo giá và thành viên nhận giới thiệu.</p>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onClick={() => navigate('/trade')} className="h-9 border border-[#E4E7EC] rounded-md font-medium hover:border-[#155EEF] cursor-pointer">Đăng cơ hội giao thương</button>
+            <button type="button" onClick={() => navigate('/referrals')} className="h-9 border border-[#E4E7EC] rounded-md font-medium hover:border-[#155EEF] cursor-pointer">Quản lý giới thiệu</button>
+            <button type="button" onClick={() => navigate('/company-onboarding')} className="h-9 border border-[#E4E7EC] rounded-md font-medium hover:border-[#155EEF] cursor-pointer">Đăng ký hồ sơ 8 bước</button>
+            <button type="button" onClick={() => navigate('/crm')} className="h-9 border border-[#E4E7EC] rounded-md font-medium hover:border-[#155EEF] cursor-pointer">Quản trị khách hàng riêng</button>
+            <button type="button" onClick={() => navigate(websiteFactoryUrl)} className="col-span-2 h-9 border border-[#155EEF]/40 bg-[#EFF8FF] text-[#155EEF] rounded-md font-semibold hover:bg-[#D1E9FF] cursor-pointer">
+              Nhà máy website miễn phí & Hệ sinh thái NEXO ({company.tradingName})
+            </button>
           </div>
         </div>
       </div>
     </div>
   );
 }
+

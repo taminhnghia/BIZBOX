@@ -1,0 +1,886 @@
+{
+  "schemaVersion": "roar-product-images-v1.0",
+  "brand": "ROAR Coffee",
+  "source": {
+    "sourceRepo": "https://github.com/taminhnghia/ROAR-Coffee-V3",
+    "sourceBranch": "main",
+    "sourceFile": "public/exports/ROAR-COFFEE-SKU-Barcode-893531280.xlsx",
+    "sourceFileSha256": "db6a54896c8103df89ad04ba5adc82faba238abbeee04894bfffd3c2b1e2ddd6",
+    "gs1CompanyPrefix": "893531280",
+    "officialWebsite": "https://roarcoffee.vn",
+    "exportedAt": "2026-12-30T12:54:52.428379+00:00",
+    "readOnlySource": true,
+    "productionWrites": 0
+  },
+  "policy": "NO fabricated or unverified image URLs. Public image mapping requires owner-approved export from ROAR-Coffee-V3 asset storage or public CDN manifest.",
+  "imageStatus": "PENDING_APPROVED_MEDIA_MANIFEST",
+  "totalProducts": 96,
+  "productsWithVerifiedPublicImageUrl": 0,
+  "productsPendingImageApproval": 96,
+  "entries": [
+    {
+      "parentSku": "RC-RST-RHB",
+      "slug": "robusta-house-blend",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800012",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/robusta-house-blend"
+    },
+    {
+      "parentSku": "RC-RST-ARS",
+      "slug": "arabica-selection",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800050",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/arabica-selection"
+    },
+    {
+      "parentSku": "RC-RST-SGR",
+      "slug": "signature-reserve",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800098",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/signature-reserve"
+    },
+    {
+      "parentSku": "RC-RST-DAM",
+      "slug": "roar-dam-bold",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800128",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-dam-bold"
+    },
+    {
+      "parentSku": "RC-RST-PHN",
+      "slug": "roar-phin-heritage",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800159",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-phin-heritage"
+    },
+    {
+      "parentSku": "RC-RST-ESP",
+      "slug": "roar-espresso",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800173",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-espresso"
+    },
+    {
+      "parentSku": "RC-RST-ESG",
+      "slug": "roar-espresso-gold",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800210",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-espresso-gold"
+    },
+    {
+      "parentSku": "RC-RX-DAM-500G",
+      "slug": "ca-phe-rang-xay-dam-500g",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800241",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-rang-xay-dam-500g"
+    },
+    {
+      "parentSku": "RC-RX-HH-500G",
+      "slug": "ca-phe-rang-xay-hai-hoa-500g",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800258",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-rang-xay-hai-hoa-500g"
+    },
+    {
+      "parentSku": "RC-RX-THM-500G",
+      "slug": "ca-phe-rang-xay-thom-500g",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800265",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-rang-xay-thom-500g"
+    },
+    {
+      "parentSku": "RC-RX-ESP-500G",
+      "slug": "ca-phe-rang-xay-espresso-500g",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800272",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-rang-xay-espresso-500g"
+    },
+    {
+      "parentSku": "RC-RX-WOLF-500G",
+      "slug": "roar-soi-ben-bi",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800289",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-soi-ben-bi"
+    },
+    {
+      "parentSku": "RC-RX-OWL-500G",
+      "slug": "roar-cu-meo-thanh-tao",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800296",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-cu-meo-thanh-tao"
+    },
+    {
+      "parentSku": "RC-RX-DRG-500G",
+      "slug": "roar-rong-thang-long",
+      "categoryKey": "roasted",
+      "primaryBarcodeEan13": "8935312800302",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roar-rong-thang-long"
+    },
+    {
+      "parentSku": "RC-RBN-ROS18",
+      "slug": "roasted-beans-robusta-s18",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801019",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roasted-beans-robusta-s18"
+    },
+    {
+      "parentSku": "RC-RBN-CUS18",
+      "slug": "roasted-beans-culi-s18",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801064",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roasted-beans-culi-s18"
+    },
+    {
+      "parentSku": "RC-RBN-ARS18",
+      "slug": "roasted-beans-arabica-s18",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801118",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roasted-beans-arabica-s18"
+    },
+    {
+      "parentSku": "RC-RBN-ARS18CBU",
+      "slug": "roasted-beans-arabica-s18-cbu",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801163",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roasted-beans-arabica-s18-cbu"
+    },
+    {
+      "parentSku": "RC-RBN-ROS18CBU",
+      "slug": "roasted-beans-robusta-s18-cbu",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801217",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roasted-beans-robusta-s18-cbu"
+    },
+    {
+      "parentSku": "RC-RBN-ROS18HON",
+      "slug": "roasted-beans-robusta-s18-honey",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801262",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/roasted-beans-robusta-s18-honey"
+    },
+    {
+      "parentSku": "RC-HAT-AR-200G",
+      "slug": "ca-phe-hat-arabica-200g",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801316",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-hat-arabica-200g"
+    },
+    {
+      "parentSku": "RC-HAT-RO-200G",
+      "slug": "ca-phe-hat-robusta-200g",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801323",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-hat-robusta-200g"
+    },
+    {
+      "parentSku": "RC-HAT-CU-200G",
+      "slug": "ca-phe-hat-culi-200g",
+      "categoryKey": "roasted_beans",
+      "primaryBarcodeEan13": "8935312801330",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-hat-culi-200g"
+    },
+    {
+      "parentSku": "ROAR-PG-DV-10",
+      "slug": "phin-giay-dam-vi",
+      "categoryKey": "drip_bag",
+      "primaryBarcodeEan13": "8935312802016",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/phin-giay-dam-vi"
+    },
+    {
+      "parentSku": "ROAR-PG-GV-10",
+      "slug": "phin-giay-gu-viet",
+      "categoryKey": "drip_bag",
+      "primaryBarcodeEan13": "8935312802030",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/phin-giay-gu-viet"
+    },
+    {
+      "parentSku": "ROAR-PG-VT-10",
+      "slug": "phin-giay-vi-thanh",
+      "categoryKey": "drip_bag",
+      "primaryBarcodeEan13": "8935312802054",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/phin-giay-vi-thanh"
+    },
+    {
+      "parentSku": "RC-INS-SLV",
+      "slug": "instant-silver-collection",
+      "categoryKey": "instant",
+      "primaryBarcodeEan13": "8935312802511",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/instant-silver-collection"
+    },
+    {
+      "parentSku": "RC-INS-GLD",
+      "slug": "instant-gold-collection",
+      "categoryKey": "instant",
+      "primaryBarcodeEan13": "8935312802535",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/instant-gold-collection"
+    },
+    {
+      "parentSku": "RC-HT-3IN1-10X17G",
+      "slug": "ca-phe-hoa-tan-3in1-hop-10-goi",
+      "categoryKey": "instant",
+      "primaryBarcodeEan13": "8935312802559",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-hoa-tan-3in1-hop-10-goi"
+    },
+    {
+      "parentSku": "RC-HT-3IN1-45X17G",
+      "slug": "ca-phe-hoa-tan-3in1-tui-45-goi",
+      "categoryKey": "instant",
+      "primaryBarcodeEan13": "8935312802566",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-hoa-tan-3in1-tui-45-goi"
+    },
+    {
+      "parentSku": "RC-HT-MUOI-10X18G",
+      "slug": "ca-phe-muoi-hop-10-goi",
+      "categoryKey": "instant",
+      "primaryBarcodeEan13": "8935312802573",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/ca-phe-muoi-hop-10-goi"
+    },
+    {
+      "parentSku": "ROAR-HT-DM",
+      "slug": "dieu-rang-muoi-vo-lua",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803013",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/dieu-rang-muoi-vo-lua"
+    },
+    {
+      "parentSku": "ROAR-HT-DN",
+      "slug": "dieu-nguyen-vi-tach-vo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803037",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/dieu-nguyen-vi-tach-vo"
+    },
+    {
+      "parentSku": "ROAR-HT-MV23",
+      "slug": "mac-ca-nut-vo-size-23-26",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803051",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/mac-ca-nut-vo-size-23-26"
+    },
+    {
+      "parentSku": "ROAR-HT-MX5",
+      "slug": "hat-hon-hop-5-loai",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803075",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/hat-hon-hop-5-loai"
+    },
+    {
+      "parentSku": "ROAR-HT-DB",
+      "slug": "dieu-nhan-be-nguyen-vi",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803099",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/dieu-nhan-be-nguyen-vi"
+    },
+    {
+      "parentSku": "ROAR-HT-MV28",
+      "slug": "mac-ca-nut-vo-size-28-32",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803112",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/mac-ca-nut-vo-size-28-32"
+    },
+    {
+      "parentSku": "ROAR-HT-MN23",
+      "slug": "nhan-mac-ca-size-23-26",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803136",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/nhan-mac-ca-size-23-26"
+    },
+    {
+      "parentSku": "ROAR-HT-MN28",
+      "slug": "nhan-mac-ca-size-28-32",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803150",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/nhan-mac-ca-size-28-32"
+    },
+    {
+      "parentSku": "ROAR-HT-HS",
+      "slug": "hanh-nhan-say-moc-tach-vo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803174",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/hanh-nhan-say-moc-tach-vo"
+    },
+    {
+      "parentSku": "ROAR-HT-HB",
+      "slug": "hanh-nhan-rang-bo-con-vo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803198",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/hanh-nhan-rang-bo-con-vo"
+    },
+    {
+      "parentSku": "ROAR-HT-ONV",
+      "slug": "nhan-oc-cho-vang",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803211",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/nhan-oc-cho-vang"
+    },
+    {
+      "parentSku": "ROAR-HT-OND",
+      "slug": "nhan-oc-cho-do",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803235",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/nhan-oc-cho-do"
+    },
+    {
+      "parentSku": "ROAR-HT-OVV",
+      "slug": "oc-cho-vang-nguyen-vo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803259",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/oc-cho-vang-nguyen-vo"
+    },
+    {
+      "parentSku": "ROAR-HT-OVD",
+      "slug": "oc-cho-do-nguyen-vo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803273",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/oc-cho-do-nguyen-vo"
+    },
+    {
+      "parentSku": "ROAR-HT-BX",
+      "slug": "nhan-bi-xanh",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803297",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/nhan-bi-xanh"
+    },
+    {
+      "parentSku": "ROAR-HT-DC",
+      "slug": "hat-de-cuoi-con-vo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803310",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/hat-de-cuoi-con-vo"
+    },
+    {
+      "parentSku": "ROAR-HT-KN",
+      "slug": "hat-ko-nia",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803334",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/hat-ko-nia"
+    },
+    {
+      "parentSku": "ROAR-TS-XD",
+      "slug": "xoai-say-deo",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803358",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/xoai-say-deo"
+    },
+    {
+      "parentSku": "ROAR-TS-NV",
+      "slug": "nho-vang-say-kho",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803372",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/nho-vang-say-kho"
+    },
+    {
+      "parentSku": "ROAR-GR-GN",
+      "slug": "granola",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803396",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/granola"
+    },
+    {
+      "parentSku": "ROAR-GR-BH",
+      "slug": "banh-hat-dinh-duong",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803419",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/banh-hat-dinh-duong"
+    },
+    {
+      "parentSku": "ROAR-CA-BC",
+      "slug": "bot-cacao",
+      "categoryKey": "nuts_snacks_cacao",
+      "primaryBarcodeEan13": "8935312803433",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/bot-cacao"
+    },
+    {
+      "parentSku": "RC-TIEU-DX-45G",
+      "slug": "tieu-den-xay-45g",
+      "categoryKey": "pepper",
+      "primaryBarcodeEan13": "8935312805017",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/tieu-den-xay-45g"
+    },
+    {
+      "parentSku": "RC-TIEU-DX-90G",
+      "slug": "tieu-den-xay-90g",
+      "categoryKey": "pepper",
+      "primaryBarcodeEan13": "8935312805024",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/tieu-den-xay-90g"
+    },
+    {
+      "parentSku": "RC-TIEU-SO-45G",
+      "slug": "tieu-den-so-45g",
+      "categoryKey": "pepper",
+      "primaryBarcodeEan13": "8935312805031",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/tieu-den-so-45g"
+    },
+    {
+      "parentSku": "RC-TIEU-SO-90G",
+      "slug": "tieu-den-so-90g",
+      "categoryKey": "pepper",
+      "primaryBarcodeEan13": "8935312805048",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/tieu-den-so-90g"
+    },
+    {
+      "parentSku": "RC-TIEU-DCX-70G",
+      "slug": "tieu-den-hat-coi-xay-70g",
+      "categoryKey": "pepper",
+      "primaryBarcodeEan13": "8935312805055",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/tieu-den-hat-coi-xay-70g"
+    },
+    {
+      "parentSku": "RC-TIEU-SCX-70G",
+      "slug": "tieu-so-hat-coi-xay-70g",
+      "categoryKey": "pepper",
+      "primaryBarcodeEan13": "8935312805062",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/tieu-so-hat-coi-xay-70g"
+    },
+    {
+      "parentSku": "RC-GIFT-50K",
+      "slug": "gift-voucher-50k",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805512",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/gift-voucher-50k"
+    },
+    {
+      "parentSku": "RC-GIFT-100K",
+      "slug": "gift-voucher-100k",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805536",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/gift-voucher-100k"
+    },
+    {
+      "parentSku": "RC-GIFT-500K",
+      "slug": "gift-voucher-500k",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805550",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/gift-voucher-500k"
+    },
+    {
+      "parentSku": "RC-GIFT-1M",
+      "slug": "gift-voucher-1m",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805574",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/gift-voucher-1m"
+    },
+    {
+      "parentSku": "RC-MERCH-MUG-350",
+      "slug": "merch-ly-su-roar",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805598",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/merch-ly-su-roar"
+    },
+    {
+      "parentSku": "RC-MERCH-PHIN-01",
+      "slug": "merch-phin-ca-phe-roar",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805611",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/merch-phin-ca-phe-roar"
+    },
+    {
+      "parentSku": "RC-MERCH-TRM-500",
+      "slug": "merch-binh-giu-nhiet-roar",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805635",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/merch-binh-giu-nhiet-roar"
+    },
+    {
+      "parentSku": "RC-MERCH-CAP-01",
+      "slug": "merch-non-luoi-trai-roar",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805659",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/merch-non-luoi-trai-roar"
+    },
+    {
+      "parentSku": "RC-MERCH-UMB-UV",
+      "slug": "merch-du-gap-tu-dong-roar",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805666",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/merch-du-gap-tu-dong-roar"
+    },
+    {
+      "parentSku": "RC-MERCH-TOTE-SET",
+      "slug": "merch-tui-tote-canvas-roar",
+      "categoryKey": "gift_voucher",
+      "primaryBarcodeEan13": "8935312805673",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/merch-tui-tote-canvas-roar"
+    },
+    {
+      "parentSku": "RO-S14-NAT",
+      "slug": "green-ro-s14-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806014",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s14-nat"
+    },
+    {
+      "parentSku": "RO-S14-HON",
+      "slug": "green-ro-s14-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806069",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s14-hon"
+    },
+    {
+      "parentSku": "RO-S14-CBU",
+      "slug": "green-ro-s14-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806113",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s14-cbu"
+    },
+    {
+      "parentSku": "RO-S16-NAT",
+      "slug": "green-ro-s16-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806168",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s16-nat"
+    },
+    {
+      "parentSku": "RO-S16-HON",
+      "slug": "green-ro-s16-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806212",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s16-hon"
+    },
+    {
+      "parentSku": "RO-S16-CBU",
+      "slug": "green-ro-s16-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806267",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s16-cbu"
+    },
+    {
+      "parentSku": "RO-S18-NAT",
+      "slug": "green-ro-s18-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806311",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s18-nat"
+    },
+    {
+      "parentSku": "RO-S18-HON",
+      "slug": "green-ro-s18-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806366",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s18-hon"
+    },
+    {
+      "parentSku": "RO-S18-CBU",
+      "slug": "green-ro-s18-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806410",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ro-s18-cbu"
+    },
+    {
+      "parentSku": "AR-S14-NAT",
+      "slug": "green-ar-s14-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806465",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s14-nat"
+    },
+    {
+      "parentSku": "AR-S14-HON",
+      "slug": "green-ar-s14-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806519",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s14-hon"
+    },
+    {
+      "parentSku": "AR-S14-CBU",
+      "slug": "green-ar-s14-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806564",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s14-cbu"
+    },
+    {
+      "parentSku": "AR-S16-NAT",
+      "slug": "green-ar-s16-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806618",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s16-nat"
+    },
+    {
+      "parentSku": "AR-S16-HON",
+      "slug": "green-ar-s16-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806663",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s16-hon"
+    },
+    {
+      "parentSku": "AR-S16-CBU",
+      "slug": "green-ar-s16-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806717",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s16-cbu"
+    },
+    {
+      "parentSku": "AR-S18-NAT",
+      "slug": "green-ar-s18-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806762",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s18-nat"
+    },
+    {
+      "parentSku": "AR-S18-HON",
+      "slug": "green-ar-s18-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806816",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s18-hon"
+    },
+    {
+      "parentSku": "AR-S18-CBU",
+      "slug": "green-ar-s18-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806861",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-ar-s18-cbu"
+    },
+    {
+      "parentSku": "CU-S14-NAT",
+      "slug": "green-cu-s14-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806915",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s14-nat"
+    },
+    {
+      "parentSku": "CU-S14-HON",
+      "slug": "green-cu-s14-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312806960",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s14-hon"
+    },
+    {
+      "parentSku": "CU-S14-CBU",
+      "slug": "green-cu-s14-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807011",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s14-cbu"
+    },
+    {
+      "parentSku": "CU-S16-NAT",
+      "slug": "green-cu-s16-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807066",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s16-nat"
+    },
+    {
+      "parentSku": "CU-S16-HON",
+      "slug": "green-cu-s16-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807110",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s16-hon"
+    },
+    {
+      "parentSku": "CU-S16-CBU",
+      "slug": "green-cu-s16-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807165",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s16-cbu"
+    },
+    {
+      "parentSku": "CU-S18-NAT",
+      "slug": "green-cu-s18-nat",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807219",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s18-nat"
+    },
+    {
+      "parentSku": "CU-S18-HON",
+      "slug": "green-cu-s18-hon",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807264",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s18-hon"
+    },
+    {
+      "parentSku": "CU-S18-CBU",
+      "slug": "green-cu-s18-cbu",
+      "categoryKey": "green_bean",
+      "primaryBarcodeEan13": "8935312807318",
+      "imageUrl": null,
+      "status": "PENDING_APPROVED_MEDIA_MANIFEST",
+      "officialProductPageUrl": "https://roarcoffee.vn/product/green-cu-s18-cbu"
+    }
+  ]
+}

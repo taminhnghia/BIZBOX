@@ -26,6 +26,7 @@
     "test:v25": "tsx scripts/verify-v25-hardening.ts",
     "test:v26": "tsx scripts/verify-v26-website-factory.ts",
     "test:v26_2": "tsx scripts/verify-v26-2-security-closure.ts",
+    "test:v26_3": "tsx scripts/verify-v26-3-compact-workspace.ts",
     "e2e": "node scripts/e2e-check.mjs",
     "i18n:audit": "node scripts/i18n-audit.mjs",
     "i18n:parity": "tsx scripts/i18n-parity.mjs",

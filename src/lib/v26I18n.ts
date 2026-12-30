@@ -236,7 +236,7 @@ const VI: V26TranslationSet = {
     addDomain: 'Đăng ký tên miền riêng',
     saveNexo: 'Lưu trạng thái đồng ý kết nối',
     submitLead: 'Gửi yêu cầu liên hệ / RFQ',
-    backToFactory: 'Quay lại Website Factory',
+    backToFactory: 'Quay lại Nhà máy website',
   },
   sections: {
     home: 'Trang chủ',
