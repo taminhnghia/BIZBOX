@@ -6,6 +6,11 @@
  *   (Defaults to http://localhost:3000)
  */
 
+import { readdirSync } from 'node:fs';
+
+const expectedMigrationsCount = readdirSync(new URL('../supabase/migrations/', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isFile() && entry.name.endsWith('.sql')).length;
+
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 let passed = 0;
 let failed = 0;
@@ -70,10 +75,11 @@ async function run() {
     versionRes.status === 200 &&
       versionRes.json?.version === '26.0.0-demo' &&
       versionRes.json?.nodeEngine === '22.x' &&
-      versionRes.json?.migrationsCount === 16 &&
+      expectedMigrationsCount > 0 &&
+      versionRes.json?.migrationsCount === expectedMigrationsCount &&
       versionRes.json?.secretsExposed === false &&
       !/SERVICE_ROLE|PAYOS_CHECKSUM|GEMINI_API_KEY|SESSION_SIGNING_KEY/i.test(versionRes.text),
-    `status=${versionRes.status} version=${versionRes.json?.version}`
+    `status=${versionRes.status} version=${versionRes.json?.version} migrations=${versionRes.json?.migrationsCount} expected=${expectedMigrationsCount}`
   );
 
   // 2. Integrations status
