@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  authorizeAdminWithMfa,
   checkRateLimit,
   getAppMode,
   getClientIp,
@@ -7,10 +8,13 @@ import {
   resolveRequestSessionAsync,
 } from '../../_shared/security.ts';
 import {
+  appendV26AuditLog,
   isValidV26Uuid,
   listDemoNexoConnections,
+  listSupabaseNexoConnections,
   makeV26Uuid,
   saveDemoNexoConnection,
+  upsertSupabaseNexoConnection,
   type StoredNexoConnection,
 } from '../../_shared/v26WebsiteStore.ts';
 import {
@@ -48,13 +52,28 @@ export default async function v26NexoConnectionsHandler(req: IncomingMessage, re
         sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
         return;
       }
+      const requestedOrgId = url.searchParams.get('orgId') || session.orgId;
+      if (requestedOrgId !== session.orgId) {
+        const authz = authorizeAdminWithMfa(session, 'admin:read', { requireAal2: true });
+        if (!authz.allowed) {
+          sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+          return;
+        }
+      }
+      const dbRes = await listSupabaseNexoConnections({ orgId: requestedOrgId });
+      if (!dbRes.ok) {
+        sendJson(res, 503, { ok: false, error: dbRes.errorCode });
+        return;
+      }
       sendJson(res, 200, {
         ok: true,
         mode,
+        simulated: false,
+        persistence: 'supabase',
         liveSyncEnabled: false,
         crossDomainTokenSharing: false,
         contracts,
-        connections: [],
+        connections: dbRes.rows,
       });
       return;
     }
@@ -84,16 +103,12 @@ export default async function v26NexoConnectionsHandler(req: IncomingMessage, re
       sendJson(res, 400, { ok: false, error: 'INVALID_NEXO_CONNECTOR_ID' });
       return;
     }
-    const orgId = sanitizePlainText(body.orgId || '', 80);
-    if (!isValidV26Uuid(orgId)) {
-      sendJson(res, 400, { ok: false, error: 'INVALID_ORG_ID' });
-      return;
-    }
     const externalId = sanitizePlainText(body.externalId || '', 120);
     const consentGranted = Boolean(body.consentGranted);
     const consentScopes = Array.isArray(body.consentScopes)
       ? body.consentScopes.slice(0, 8).map((s) => sanitizePlainText(s, 60)).filter(Boolean)
       : [];
+    const contract = contracts.find((c) => c.connectorId === connectorId);
 
     if (mode !== 'DEMO_MODE') {
       const session = await resolveRequestSessionAsync(req);
@@ -101,22 +116,70 @@ export default async function v26NexoConnectionsHandler(req: IncomingMessage, re
         sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
         return;
       }
-      sendJson(res, 503, {
-        ok: false,
-        error: 'LIVE_NEXO_SYNC_DISABLED',
+      const targetOrgId = body.orgId ? sanitizePlainText(body.orgId, 80) : session.orgId;
+      if (targetOrgId !== session.orgId) {
+        const authz = authorizeAdminWithMfa(session, 'admin:moderate', { requireAal2: true });
+        if (!authz.allowed) {
+          sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+          return;
+        }
+      }
+      const record: StoredNexoConnection = {
+        id: makeV26Uuid(),
+        orgId: targetOrgId,
+        connectorId: connectorId as NexoConnectorId,
+        externalId,
+        contractVersion: 'v26.0-draft',
+        // Honest state: NEVER mark 'connected' without live verified handshake
+        connectionState: contract?.defaultState === 'disabled' ? 'disabled' : 'not_configured',
+        consentGranted,
+        consentScopes: consentGranted ? consentScopes : [],
+        hmacSecretConfigured: false,
         liveSyncEnabled: false,
+        crossDomainTokenSharing: false,
+        lastIdempotencyKey: sanitizePlainText(body.idempotencyKey || '', 120) || null,
+        retryCount: 0,
+        updatedBy: session.actorId,
+        updatedAt: new Date().toISOString(),
+      };
+      const up = await upsertSupabaseNexoConnection(record);
+      if (!up.ok) {
+        sendJson(res, up.status, { ok: false, error: up.errorCode });
+        return;
+      }
+      await appendV26AuditLog({
+        orgId: targetOrgId,
+        websiteId: null,
+        actorId: session.actorId,
+        actorRole: session.role,
+        action: 'v26:nexo:consent_updated',
+        outcome: 'allowed',
+        detail: `connector=${connectorId};consent=${consentGranted};liveSync=false`,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        mode,
+        simulated: false,
+        persistence: 'supabase',
+        liveSyncEnabled: false,
+        crossDomainTokenSharing: false,
+        connection: up.row,
       });
       return;
     }
 
-    const contract = contracts.find((c) => c.connectorId === connectorId);
+    const orgId = sanitizePlainText(body.orgId || '', 80);
+    if (!isValidV26Uuid(orgId)) {
+      sendJson(res, 400, { ok: false, error: 'INVALID_ORG_ID' });
+      return;
+    }
+
     const updated: StoredNexoConnection = {
       id: makeV26Uuid(),
       orgId,
       connectorId: connectorId as NexoConnectorId,
       externalId,
       contractVersion: 'v26.0-draft',
-      // Honest state: NEVER mark 'connected' without live verified handshake
       connectionState: contract?.defaultState === 'disabled' ? 'disabled' : 'not_configured',
       consentGranted,
       consentScopes: consentGranted ? consentScopes : [],

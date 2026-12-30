@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  authorizeAdminWithMfa,
   checkRateLimit,
   getAppMode,
   getClientIp,
@@ -8,8 +9,11 @@ import {
 import {
   getDemoDomainByName,
   getDemoWebsiteById,
+  getSupabaseWebsiteById,
+  insertSupabaseWebsiteDomain,
   isValidV26Uuid,
   listDemoDomains,
+  listSupabaseWebsiteDomains,
   makeDomainVerificationToken,
   makeV26Uuid,
   saveDemoDomain,
@@ -42,11 +46,26 @@ export default async function v26WebsiteDomainsHandler(req: IncomingMessage, res
         sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
         return;
       }
+      const requestedOrgId = url.searchParams.get('orgId') || session.orgId;
+      if (requestedOrgId !== session.orgId) {
+        const authz = authorizeAdminWithMfa(session, 'admin:read', { requireAal2: true });
+        if (!authz.allowed) {
+          sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+          return;
+        }
+      }
+      const dbRes = await listSupabaseWebsiteDomains({ orgId: requestedOrgId });
+      if (!dbRes.ok) {
+        sendJson(res, 503, { ok: false, error: dbRes.errorCode });
+        return;
+      }
       sendJson(res, 200, {
         ok: true,
         mode,
+        simulated: false,
+        persistence: 'supabase',
         liveCustomDomainsEnabled: false,
-        domains: [],
+        domains: dbRes.rows,
       });
       return;
     }
@@ -76,25 +95,67 @@ export default async function v26WebsiteDomainsHandler(req: IncomingMessage, res
       return;
     }
 
+    const websiteId = sanitizePlainText(body.websiteId || '', 80);
+    if (!isValidV26Uuid(websiteId)) {
+      sendJson(res, 400, { ok: false, error: 'INVALID_WEBSITE_ID' });
+      return;
+    }
+
     if (mode !== 'DEMO_MODE') {
       const session = await resolveRequestSessionAsync(req);
       if (!session) {
         sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
         return;
       }
-      sendJson(res, 503, {
-        ok: false,
-        error: 'LIVE_CUSTOM_DOMAINS_DISABLED',
+      const siteRes = await getSupabaseWebsiteById(websiteId);
+      if (!siteRes.ok) {
+        sendJson(res, 503, { ok: false, error: siteRes.errorCode });
+        return;
+      }
+      const site = siteRes.row;
+      if (!site) {
+        sendJson(res, 404, { ok: false, error: 'WEBSITE_NOT_FOUND' });
+        return;
+      }
+      if (site.orgId !== session.orgId && site.ownerUserId !== session.actorId) {
+        sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+        return;
+      }
+      const existingDom = await listSupabaseWebsiteDomains({ domainName: domainCheck.normalized, limit: 1 });
+      if (existingDom.ok && existingDom.rows.length > 0) {
+        sendJson(res, 409, { ok: false, error: 'DOMAIN_ALREADY_CLAIMED' });
+        return;
+      }
+      const now = new Date().toISOString();
+      const record: StoredWebsiteDomain = {
+        id: makeV26Uuid(),
+        websiteId: site.id,
+        orgId: site.orgId,
+        domainName: domainCheck.normalized,
+        verificationMethod: 'dns_txt',
+        verificationToken: makeDomainVerificationToken(),
+        verificationStatus: 'pending_verification',
+        liveActivationEnabled: false,
+        verifiedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const ins = await insertSupabaseWebsiteDomain(record);
+      if (!ins.ok) {
+        sendJson(res, ins.status, { ok: false, error: ins.errorCode });
+        return;
+      }
+      sendJson(res, 201, {
+        ok: true,
+        mode,
+        simulated: false,
+        persistence: 'supabase',
         liveCustomDomainsEnabled: false,
+        domain: ins.row,
       });
       return;
     }
 
-    const websiteId = sanitizePlainText(body.websiteId || '', 80);
-    if (!isValidV26Uuid(websiteId)) {
-      sendJson(res, 400, { ok: false, error: 'INVALID_WEBSITE_ID' });
-      return;
-    }
     const site = getDemoWebsiteById(websiteId);
     if (!site) {
       sendJson(res, 404, { ok: false, error: 'WEBSITE_NOT_FOUND' });

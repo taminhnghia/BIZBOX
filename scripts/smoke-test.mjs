@@ -6,7 +6,19 @@
  *   (Defaults to http://localhost:3000)
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const releaseSrc = fs.readFileSync(path.resolve('src/lib/releaseInfo.ts'), 'utf8');
+const EXPECTED_CORE_VERSION = releaseSrc.match(/BIZBOX_VERSION_CORE\s*=\s*'([^']+)'/)?.[1] || '';
+const EXPECTED_RELEASE_LABEL = releaseSrc.match(/BIZBOX_RELEASE_LABEL\s*=\s*'([^']+)'/)?.[1] || '';
+const EXPECTED_MIGRATIONS_COUNT = Number(releaseSrc.match(/BIZBOX_MIGRATIONS_COUNT\s*=\s*(\d+)/)?.[1] || '0');
+const ACTUAL_MIGRATION_FILES_COUNT = fs
+  .readdirSync(path.resolve('supabase/migrations'))
+  .filter((f) => f.endsWith('.sql')).length;
+const EXPECTED_DEMO_VERSION = `${EXPECTED_CORE_VERSION}-demo`;
+
 let passed = 0;
 let failed = 0;
 
@@ -40,12 +52,20 @@ async function fetchJson(path, options = {}) {
 }
 
 async function run() {
-  console.log(`Running BIZBOX 360 V22.3 smoke tests against: ${BASE_URL}\n`);
+  console.log(`Running BIZBOX 360 ${EXPECTED_RELEASE_LABEL} smoke tests against: ${BASE_URL}\n`);
+
+  check(
+    'Release metadata migrationsCount matches actual supabase/migrations/*.sql count',
+    Boolean(EXPECTED_CORE_VERSION) &&
+      EXPECTED_MIGRATIONS_COUNT > 0 &&
+      EXPECTED_MIGRATIONS_COUNT === ACTUAL_MIGRATION_FILES_COUNT,
+    `releaseInfo=${EXPECTED_MIGRATIONS_COUNT} files=${ACTUAL_MIGRATION_FILES_COUNT}`
+  );
 
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 26.0.0-demo', health.json?.version === '26.0.0-demo', `got ${health.json?.version}`);
+  check(`Health reports version ${EXPECTED_DEMO_VERSION}`, health.json?.version === EXPECTED_DEMO_VERSION, `got ${health.json?.version}`);
   check('Health reports 5 supportedLocales (vi/en/zh/ja/ko)', Array.isArray(health.json?.supportedLocales) && health.json.supportedLocales.length === 5, `got ${JSON.stringify(health.json?.supportedLocales)}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check(
@@ -64,16 +84,16 @@ async function run() {
     JSON.stringify(health.json?.featureFlags)
   );
 
-  // 1b. Non-sensitive version metadata endpoint (V22.3)
+  // 1b. Non-sensitive version metadata endpoint (unified from releaseInfo.ts)
   const versionRes = await fetchJson('/api/v1/version');
-  check('GET /api/v1/version returns 200 JSON with 26.0.0-demo and no secrets',
+  check(`GET /api/v1/version returns 200 JSON with ${EXPECTED_DEMO_VERSION} and ${EXPECTED_MIGRATIONS_COUNT} migrations`,
     versionRes.status === 200 &&
-      versionRes.json?.version === '26.0.0-demo' &&
+      versionRes.json?.version === EXPECTED_DEMO_VERSION &&
       versionRes.json?.nodeEngine === '22.x' &&
-      versionRes.json?.migrationsCount === 16 &&
+      versionRes.json?.migrationsCount === EXPECTED_MIGRATIONS_COUNT &&
       versionRes.json?.secretsExposed === false &&
       !/SERVICE_ROLE|PAYOS_CHECKSUM|GEMINI_API_KEY|SESSION_SIGNING_KEY/i.test(versionRes.text),
-    `status=${versionRes.status} version=${versionRes.json?.version}`
+    `status=${versionRes.status} version=${versionRes.json?.version} migrations=${versionRes.json?.migrationsCount}`
   );
 
   // 2. Integrations status
@@ -220,7 +240,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '26.0.0-demo' &&
+      commerceRes.json?.version === EXPECTED_DEMO_VERSION &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -343,7 +363,7 @@ async function run() {
   check(
     'GET /api/v1/tools/catalog returns 60 business tools across 6 categories',
     toolsCatalogRes.status === 200 &&
-      toolsCatalogRes.json?.version === '26.0.0' &&
+      toolsCatalogRes.json?.version === EXPECTED_CORE_VERSION &&
       toolsCatalogRes.json?.count === 60 &&
       Array.isArray(toolsCatalogRes.json?.categories) &&
       toolsCatalogRes.json.categories.length === 6 &&
@@ -355,11 +375,37 @@ async function run() {
   check(
     'GET /api/v1/v15/ecosystem-summary returns 18 pillars, 30 admin modules, 60 tools',
     v15SummaryRes.status === 200 &&
-      v15SummaryRes.json?.version === '26.0.0' &&
+      v15SummaryRes.json?.version === EXPECTED_CORE_VERSION &&
       v15SummaryRes.json?.pillarsCount === 18 &&
       v15SummaryRes.json?.adminModulesCount === 30 &&
       v15SummaryRes.json?.toolsCount === 60,
     `status=${v15SummaryRes.status} pillars=${v15SummaryRes.json?.pillarsCount} admin=${v15SummaryRes.json?.adminModulesCount} tools=${v15SummaryRes.json?.toolsCount}`
+  );
+
+  // 10h. V26 Website Factory & NEXO endpoints
+  const wfTplRes = await fetchJson('/api/v1/websites?view=templates');
+  check(
+    'GET /api/v1/websites?view=templates returns 12 templates and 19 locked flags',
+    wfTplRes.status === 200 &&
+      wfTplRes.json?.count === 12 &&
+      wfTplRes.json?.commercialFlags &&
+      Object.values(wfTplRes.json.commercialFlags).every((v) => v === false),
+    `status=${wfTplRes.status} count=${wfTplRes.json?.count}`
+  );
+  const wfSitemapRes = await fetch(`${BASE_URL}/api/v1/websites/sitemap`);
+  const wfSitemapText = await wfSitemapRes.text();
+  check(
+    'GET /api/v1/websites/sitemap returns 200 XML urlset',
+    wfSitemapRes.status === 200 && wfSitemapText.includes('<urlset'),
+    `status=${wfSitemapRes.status}`
+  );
+  const nexoRes = await fetchJson('/api/v1/nexo/connections');
+  check(
+    'GET /api/v1/nexo/connections reports liveSyncEnabled: false & zero cross-domain tokens',
+    nexoRes.status === 200 &&
+      nexoRes.json?.liveSyncEnabled === false &&
+      nexoRes.json?.crossDomainTokenSharing === false,
+    `status=${nexoRes.status}`
   );
 
   // 11. Missing API endpoint must return JSON 404
@@ -469,6 +515,8 @@ async function run() {
     '/business-360/roar-coffee-roastery',
     '/admin-center',
     '/workflows',
+    '/website-factory',
+    '/site/ag-investment-test',
   ]) {
     const spaRes = await fetch(`${BASE_URL}${path}`);
     const spaType = spaRes.headers.get('content-type') || '';

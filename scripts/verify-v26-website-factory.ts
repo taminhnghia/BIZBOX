@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.0 — Business Website Factory & NEXO Ecosystem Verification Suite
+ * BIZBOX 360 V26.1 — Business Website Factory & NEXO Ecosystem Verification Suite
  *
  * Tests domain logic, security guards, API handlers (DEMO sandbox & non-DEMO fail-closed),
  * SQL Migration #17 static audit, 5-language key parity, and commercial flag locks.
@@ -30,7 +30,12 @@ import {
 } from '../src/lib/v26WebsiteFactoryEngine.ts';
 import { V26_I18N } from '../src/lib/v26I18n.ts';
 import { ECOSYSTEM_CONNECTORS } from '../src/lib/integrationGateway.ts';
-import { resetDemoWebsiteStoreForTests } from '../api/_shared/v26WebsiteStore.ts';
+import {
+  autoProvisionDraftWebsiteForApprovedOrg,
+  resetDemoWebsiteStoreForTests,
+  setV26FetchForTests,
+} from '../api/_shared/v26WebsiteStore.ts';
+import { signSessionToken } from '../api/_shared/security.ts';
 import v26WebsitesHandler from '../api/v1/websites/index.ts';
 import v26WebsiteDomainsHandler from '../api/v1/websites/domains.ts';
 import v26WebsiteLeadsHandler from '../api/v1/websites/leads.ts';
@@ -415,7 +420,439 @@ async function main() {
       process.env.APP_MODE = 'DEMO_MODE';
     });
 
-    console.log(`\n✅ V26.0 Website Factory & NEXO suite PASSED: ${passed}/12`);
+    await check('13. Blocker LIVE_WEBSITE_MUTATION_REQUIRES_MIGRATION_17 is eliminated from api/ and src/', () => {
+      const scanDirs = ['api', 'src'];
+      const hits: string[] = [];
+      const walk = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (/\.(ts|tsx|js|mjs)$/.test(entry.name)) {
+            const txt = fs.readFileSync(full, 'utf8');
+            if (txt.includes('LIVE_WEBSITE_MUTATION_REQUIRES_MIGRATION_17')) hits.push(full);
+          }
+        }
+      };
+      for (const d of scanDirs) walk(path.resolve(process.cwd(), d));
+      assert.deepEqual(hits, [], `Found stale blocker stub in: ${hits.join(', ')}`);
+    });
+
+    await check('14. Smoke test & CI workflows dynamically track releaseInfo.ts (17 migrations) and include test:v26', () => {
+      const smokeSrc = fs.readFileSync(path.resolve(process.cwd(), 'scripts/smoke-test.mjs'), 'utf8');
+      assert.ok(smokeSrc.includes('releaseInfo.ts'), 'smoke-test.mjs must read releaseInfo.ts dynamically');
+      assert.ok(!smokeSrc.includes('migrationsCount === 16'), 'smoke-test.mjs must not hardcode 16 migrations');
+      const sqlFiles = fs.readdirSync(path.resolve(process.cwd(), 'supabase/migrations')).filter((f) => f.endsWith('.sql'));
+      assert.equal(sqlFiles.length, 17);
+      const e2eWf = fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/e2e-playwright.yml'), 'utf8');
+      assert.ok(e2eWf.includes('chromium') && e2eWf.includes('firefox') && e2eWf.includes('webkit'));
+      assert.ok(e2eWf.includes('npm run test:v26'));
+      const i18nWf = fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/i18n-ci.yml'), 'utf8');
+      assert.ok(i18nWf.includes('npm run test:v26'));
+    });
+
+    // Build an in-memory mock PostgREST backend for V26.1 PRODUCTION_MODE tests
+    const prevSupaUrl = process.env.SUPABASE_URL;
+    const prevSupaKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevSessionSecret = process.env.SESSION_SIGNING_SECRET;
+    process.env.SUPABASE_URL = 'https://mock-v26.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'mock-service-role-key';
+    process.env.SESSION_SIGNING_SECRET = 'mock-v26-1-signing-secret-32chars-min';
+    process.env.APP_MODE = 'PRODUCTION_MODE';
+
+    const dbWebsites: Array<Record<string, unknown>> = [];
+    const dbRevisions: Array<Record<string, unknown>> = [];
+    const dbDomains: Array<Record<string, unknown>> = [];
+    const dbLeads: Array<Record<string, unknown>> = [];
+    const dbNexo: Array<Record<string, unknown>> = [];
+    const orgA = '00000000-0000-4000-8000-00000000a001';
+    const orgB = '00000000-0000-4000-8000-00000000b002';
+    const orgUnapproved = '00000000-0000-4000-8000-00000000c003';
+    const ownerA = '11111111-1111-4111-8111-111111111111';
+    const ownerB = '22222222-2222-4222-8222-222222222222';
+    const ownerUnapproved = '33333333-3333-4333-8333-333333333333';
+
+    setV26FetchForTests(async (input, init) => {
+      const urlObj = new URL(String(input));
+      const method = (init?.method || 'GET').toUpperCase();
+      const bodyStr = init?.body ? String(init.body) : '';
+      const jsonResp = (data: unknown, status = 200) =>
+        new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+
+      if (urlObj.pathname.endsWith('/v14_organizations')) {
+        const idEq = (urlObj.searchParams.get('id') || '').replace('eq.', '');
+        if (idEq === orgA) {
+          return jsonResp([{ id: orgA, name: 'AG Investment Live Test', slug: 'ag-live', province: 'HCM', verification_status: 'VERIFIED', directory_status: 'PUBLISHED' }]);
+        }
+        return jsonResp([]);
+      }
+      if (urlObj.pathname.endsWith('/v24_onboarding_applications')) {
+        return jsonResp([]);
+      }
+      if (urlObj.pathname.endsWith('/v26_website_audit_logs')) {
+        return jsonResp({}, 201);
+      }
+      if (urlObj.pathname.endsWith('/v26_business_websites')) {
+        if (method === 'GET') {
+          let rows = [...dbWebsites];
+          const idEq = urlObj.searchParams.get('id');
+          const slugEq = urlObj.searchParams.get('slug');
+          const orgEq = urlObj.searchParams.get('org_id');
+          const statusEq = urlObj.searchParams.get('publication_status');
+          if (idEq) rows = rows.filter((r) => r.id === idEq.replace('eq.', ''));
+          if (slugEq) rows = rows.filter((r) => r.slug === slugEq.replace('eq.', ''));
+          if (orgEq) rows = rows.filter((r) => r.org_id === orgEq.replace('eq.', ''));
+          if (statusEq) rows = rows.filter((r) => r.publication_status === statusEq.replace('eq.', ''));
+          return jsonResp(rows);
+        }
+        if (method === 'POST') {
+          const payload = JSON.parse(bodyStr) as Record<string, unknown>;
+          const row = {
+            ...payload,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+          dbWebsites.push(row);
+          return jsonResp([row], 201);
+        }
+        if (method === 'PATCH') {
+          const idEq = (urlObj.searchParams.get('id') || '').replace('eq.', '');
+          const patch = JSON.parse(bodyStr) as Record<string, unknown>;
+          const idx = dbWebsites.findIndex((r) => r.id === idEq);
+          if (idx === -1) return jsonResp([], 200);
+          dbWebsites[idx] = { ...dbWebsites[idx], ...patch, updated_at: new Date().toISOString() };
+          return jsonResp([dbWebsites[idx]], 200);
+        }
+      }
+      if (urlObj.pathname.endsWith('/v26_website_revisions')) {
+        if (method === 'GET') {
+          const wEq = (urlObj.searchParams.get('website_id') || '').replace('eq.', '');
+          return jsonResp(dbRevisions.filter((r) => r.website_id === wEq).sort((a, b) => Number(b.revision_number) - Number(a.revision_number)));
+        }
+        if (method === 'POST') {
+          const payload = JSON.parse(bodyStr) as Record<string, unknown>;
+          const row = { id: `rev-${dbRevisions.length + 1}`, ...payload, created_at: new Date().toISOString() };
+          dbRevisions.push(row);
+          return jsonResp([row], 201);
+        }
+      }
+      if (urlObj.pathname.endsWith('/v26_website_domains')) {
+        if (method === 'GET') {
+          const orgEq = (urlObj.searchParams.get('org_id') || '').replace('eq.', '');
+          return jsonResp(orgEq ? dbDomains.filter((d) => d.org_id === orgEq) : dbDomains);
+        }
+        if (method === 'POST') {
+          const payload = JSON.parse(bodyStr) as Record<string, unknown>;
+          const row = { ...payload, created_at: new Date().toISOString() };
+          dbDomains.push(row);
+          return jsonResp([row], 201);
+        }
+      }
+      if (urlObj.pathname.endsWith('/v26_website_leads')) {
+        if (method === 'GET') {
+          const orgEq = (urlObj.searchParams.get('org_id') || '').replace('eq.', '');
+          return jsonResp(orgEq ? dbLeads.filter((l) => l.org_id === orgEq) : dbLeads);
+        }
+        if (method === 'POST') {
+          const payload = JSON.parse(bodyStr) as Record<string, unknown>;
+          const row = { ...payload, created_at: new Date().toISOString() };
+          dbLeads.push(row);
+          return jsonResp([row], 201);
+        }
+      }
+      if (urlObj.pathname.endsWith('/v26_nexo_org_connections')) {
+        if (method === 'GET') {
+          const orgEq = (urlObj.searchParams.get('org_id') || '').replace('eq.', '');
+          return jsonResp(orgEq ? dbNexo.filter((n) => n.org_id === orgEq) : dbNexo);
+        }
+        if (method === 'POST') {
+          const payload = JSON.parse(bodyStr) as Record<string, unknown>;
+          const idx = dbNexo.findIndex((n) => n.org_id === payload.org_id && n.connector_id === payload.connector_id);
+          const row = { ...payload, updated_at: new Date().toISOString() };
+          if (idx >= 0) dbNexo[idx] = row;
+          else dbNexo.push(row);
+          return jsonResp([row], 201);
+        }
+      }
+      return jsonResp({ error: 'UNHANDLED_MOCK_ROUTE', path: urlObj.pathname }, 404);
+    });
+
+    try {
+      const tokenA = signSessionToken({ actorId: ownerA, orgId: orgA, role: 'org_admin', aal: 'aal1' });
+      const tokenB = signSessionToken({ actorId: ownerB, orgId: orgB, role: 'org_admin', aal: 'aal1' });
+      const tokenUnapproved = signSessionToken({ actorId: ownerUnapproved, orgId: orgUnapproved, role: 'org_admin', aal: 'aal1' });
+
+      await check('15. PRODUCTION_MODE rejects client-spoofed orgApproved: true when server DB says unapproved', async () => {
+        const res = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'POST',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenUnapproved}` },
+            body: {
+              orgId: orgUnapproved,
+              slug: 'spoof-attempt-biz',
+              templateId: 'corporate',
+              displayName: 'Spoof Biz',
+              idempotencyKey: 'idem-spoof-attempt-001',
+              orgApproved: true, // MUST be ignored server-side!
+            },
+          }),
+          res as unknown as ServerResponse
+        );
+        assert.equal(res.statusCode, 403);
+        const data = JSON.parse(res.body) as { error: string; serverOrgApproved?: boolean };
+        assert.equal(data.serverOrgApproved, false);
+      });
+
+      let createdSiteId = '';
+      await check('16. PRODUCTION_MODE full Supabase lifecycle: create draft -> preview RBAC -> save -> publish -> unpublish -> rollback', async () => {
+        // Create draft for server-approved orgA
+        const rCreate = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'POST',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { orgId: orgA, slug: 'ag-live-prod', templateId: 'corporate', displayName: 'AG Investment', idempotencyKey: 'idem-ag-live-001' },
+          }),
+          rCreate as unknown as ServerResponse
+        );
+        assert.equal(rCreate.statusCode, 201);
+        const cData = JSON.parse(rCreate.body) as { persistence: string; simulated: boolean; website: { id: string; publicationStatus: string } };
+        assert.equal(cData.persistence, 'supabase');
+        assert.equal(cData.simulated, false);
+        assert.equal(cData.website.publicationStatus, 'draft');
+        createdSiteId = cData.website.id;
+
+        // Public anon cannot view draft
+        const rPubAnon = makeMockRes();
+        await v26WebsitesHandler(makeMockReq({ method: 'GET', url: '/api/v1/websites?slug=ag-live-prod' }), rPubAnon as unknown as ServerResponse);
+        assert.equal(rPubAnon.statusCode, 404);
+
+        // Preview anon -> 401
+        const rPrevAnon = makeMockRes();
+        await v26WebsitesHandler(makeMockReq({ method: 'GET', url: '/api/v1/websites?slug=ag-live-prod&preview=1' }), rPrevAnon as unknown as ServerResponse);
+        assert.equal(rPrevAnon.statusCode, 401);
+
+        // Preview stranger -> 403
+        const rPrevB = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({ method: 'GET', url: '/api/v1/websites?slug=ag-live-prod&preview=1', headers: { authorization: `Bearer ${tokenB}` } }),
+          rPrevB as unknown as ServerResponse
+        );
+        assert.equal(rPrevB.statusCode, 403);
+
+        // Preview owner -> 200 with noindex
+        const rPrevA = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({ method: 'GET', url: '/api/v1/websites?slug=ag-live-prod&preview=1', headers: { authorization: `Bearer ${tokenA}` } }),
+          rPrevA as unknown as ServerResponse
+        );
+        assert.equal(rPrevA.statusCode, 200);
+        const prevJson = JSON.parse(rPrevA.body) as { preview: boolean; website: { robotsMeta: string } };
+        assert.equal(prevJson.preview, true);
+        assert.equal(prevJson.website.robotsMeta, 'noindex,nofollow');
+
+        // Cross-tenant PATCH -> 403
+        const rCrossPatch = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'PATCH',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenB}` },
+            body: { websiteId: createdSiteId, action: 'publish' },
+          }),
+          rCrossPatch as unknown as ServerResponse
+        );
+        assert.equal(rCrossPatch.statusCode, 403);
+
+        // Owner save_draft rev 2
+        const updatedCms = buildDefaultCmsContent({ slug: 'ag-live-prod', templateId: 'trading', displayName: 'AG Investment V2', provinceName: 'HCM' });
+        const rSave = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'PATCH',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { websiteId: createdSiteId, action: 'save_draft', templateId: 'trading', cmsContent: updatedCms, note: 'Switch to trading' },
+          }),
+          rSave as unknown as ServerResponse
+        );
+        assert.equal(rSave.statusCode, 200);
+        const savedJson = JSON.parse(rSave.body) as { website: { currentRevision: number; templateId: string } };
+        assert.equal(savedJson.website.templateId, 'trading');
+        assert.ok(savedJson.website.currentRevision >= 2);
+
+        // Publish -> public GET now returns 200
+        const rPub = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'PATCH',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { websiteId: createdSiteId, action: 'publish' },
+          }),
+          rPub as unknown as ServerResponse
+        );
+        assert.equal(rPub.statusCode, 200);
+
+        const rPubGet = makeMockRes();
+        await v26WebsitesHandler(makeMockReq({ method: 'GET', url: '/api/v1/websites?slug=ag-live-prod' }), rPubGet as unknown as ServerResponse);
+        assert.equal(rPubGet.statusCode, 200);
+
+        // Unpublish -> public GET returns 404 again
+        const rUnpub = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'PATCH',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { websiteId: createdSiteId, action: 'unpublish' },
+          }),
+          rUnpub as unknown as ServerResponse
+        );
+        assert.equal(rUnpub.statusCode, 200);
+
+        // Rollback to rev 1 -> templateId restored to corporate
+        const rRollback = makeMockRes();
+        await v26WebsitesHandler(
+          makeMockReq({
+            method: 'PATCH',
+            url: '/api/v1/websites',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { websiteId: createdSiteId, action: 'rollback', revisionNumber: 1 },
+          }),
+          rRollback as unknown as ServerResponse
+        );
+        assert.equal(rRollback.statusCode, 200);
+        const rbJson = JSON.parse(rRollback.body) as { website: { templateId: string } };
+        assert.equal(rbJson.website.templateId, 'corporate');
+      });
+
+      await check('17. Auto-provisioning draft website for approved org is idempotent (no duplicates, never auto-published)', async () => {
+        const first = await autoProvisionDraftWebsiteForApprovedOrg({
+          orgId: orgA,
+          ownerUserId: ownerA,
+          displayName: 'AG Investment Live',
+          preferredSlug: 'ag-live-prod',
+          provinceName: 'HCM',
+          isDemo: false,
+        });
+        assert.equal(first.ok, true);
+        assert.equal(first.created, false);
+
+        const newOrg = '00000000-0000-4000-8000-00000000d004';
+        const auto1 = await autoProvisionDraftWebsiteForApprovedOrg({
+          orgId: newOrg,
+          ownerUserId: ownerA,
+          displayName: 'ROAR Coffee Roastery',
+          provinceName: 'Lam Dong',
+          preferredSlug: 'roar-coffee-auto',
+          isDemo: false,
+        });
+        assert.equal(auto1.ok, true);
+        assert.equal(auto1.created, true);
+        const createdAutoRow = dbWebsites.find((w) => w.org_id === newOrg);
+        assert.ok(createdAutoRow);
+        assert.equal(createdAutoRow.publication_status, 'draft');
+
+        const auto2 = await autoProvisionDraftWebsiteForApprovedOrg({
+          orgId: newOrg,
+          ownerUserId: ownerA,
+          displayName: 'ROAR Coffee Roastery',
+          provinceName: 'Lam Dong',
+          preferredSlug: 'roar-coffee-auto',
+          isDemo: false,
+        });
+        assert.equal(auto2.ok, true);
+        assert.equal(auto2.created, false);
+        assert.equal(dbWebsites.filter((w) => w.org_id === newOrg).length, 1);
+      });
+
+      await check('18. PRODUCTION_MODE domains, leads GET & NEXO upsert enforce Supabase persistence and tenant isolation', async () => {
+        // Domain register by owner
+        const rDom = makeMockRes();
+        await v26WebsiteDomainsHandler(
+          makeMockReq({
+            method: 'POST',
+            url: '/api/v1/websites/domains',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { websiteId: createdSiteId, domainName: 'ag-investment-test.vn' },
+          }),
+          rDom as unknown as ServerResponse
+        );
+        assert.equal(rDom.statusCode, 201);
+        const domJson = JSON.parse(rDom.body) as { persistence: string; liveCustomDomainsEnabled: boolean };
+        assert.equal(domJson.persistence, 'supabase');
+        assert.equal(domJson.liveCustomDomainsEnabled, false);
+
+        // Stranger cannot read orgA domains
+        const rDomDenied = makeMockRes();
+        await v26WebsiteDomainsHandler(
+          makeMockReq({
+            method: 'GET',
+            url: `/api/v1/websites/domains?orgId=${orgA}`,
+            headers: { authorization: `Bearer ${tokenB}` },
+          }),
+          rDomDenied as unknown as ServerResponse
+        );
+        assert.equal(rDomDenied.statusCode, 403);
+
+        // NEXO upsert by owner stays liveSyncEnabled=false
+        const rNexoPost = makeMockRes();
+        await v26NexoConnectionsHandler(
+          makeMockReq({
+            method: 'POST',
+            url: '/api/v1/nexo/connections',
+            headers: { authorization: `Bearer ${tokenA}` },
+            body: { orgId: orgA, connectorId: 'nexo-one', externalId: 'NEXO-AG-01', consentGranted: true, consentScopes: ['org_profile_read'] },
+          }),
+          rNexoPost as unknown as ServerResponse
+        );
+        assert.equal(rNexoPost.statusCode, 200);
+        const nexoJson = JSON.parse(rNexoPost.body) as { persistence: string; connection: { liveSyncEnabled: boolean; connectionState: string } };
+        assert.equal(nexoJson.persistence, 'supabase');
+        assert.equal(nexoJson.connection.liveSyncEnabled, false);
+        assert.equal(nexoJson.connection.connectionState, 'not_configured');
+
+        // Owner reads leads from Supabase (empty list, not error)
+        const rLeadsA = makeMockRes();
+        await v26WebsiteLeadsHandler(
+          makeMockReq({
+            method: 'GET',
+            url: `/api/v1/websites/leads?orgId=${orgA}`,
+            headers: { authorization: `Bearer ${tokenA}` },
+          }),
+          rLeadsA as unknown as ServerResponse
+        );
+        assert.equal(rLeadsA.statusCode, 200);
+        const leadsJson = JSON.parse(rLeadsA.body) as { persistence: string; leads: unknown[] };
+        assert.equal(leadsJson.persistence, 'supabase');
+        assert.equal(Array.isArray(leadsJson.leads), true);
+
+        // Stranger denied leads GET
+        const rLeadsB = makeMockRes();
+        await v26WebsiteLeadsHandler(
+          makeMockReq({
+            method: 'GET',
+            url: `/api/v1/websites/leads?orgId=${orgA}`,
+            headers: { authorization: `Bearer ${tokenB}` },
+          }),
+          rLeadsB as unknown as ServerResponse
+        );
+        assert.equal(rLeadsB.statusCode, 403);
+      });
+    } finally {
+      setV26FetchForTests(null);
+      if (prevSupaUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = prevSupaUrl;
+      if (prevSupaKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      else process.env.SUPABASE_SERVICE_ROLE_KEY = prevSupaKey;
+      if (prevSessionSecret === undefined) delete process.env.SESSION_SIGNING_SECRET;
+      else process.env.SESSION_SIGNING_SECRET = prevSessionSecret;
+    }
+
+    console.log(`\n✅ V26.1 Website Factory & NEXO suite PASSED: ${passed}/18`);
   } finally {
     if (prevMode === undefined) {
       delete process.env.APP_MODE;
@@ -426,6 +863,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('❌ V26.0 verification failed:', err);
+  console.error('❌ V26.1 verification failed:', err);
   process.exit(1);
 });

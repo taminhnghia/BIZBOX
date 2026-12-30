@@ -21,6 +21,7 @@ import {
   saveDemoOnboardingApplication,
   type StoredOnboardingApplication,
 } from '../../_shared/v24OnboardingStore.ts';
+import { autoProvisionDraftWebsiteForApprovedOrg } from '../../_shared/v26WebsiteStore.ts';
 import {
   UNIVERSAL_ONBOARDING_FORMS_20,
   canTransitionOnboardingStatus,
@@ -296,7 +297,19 @@ export default async function v24OnboardingHandler(req: IncomingMessage, res: Se
       current.reviewNote = evidenceNote || current.reviewNote;
       current.updatedAt = new Date().toISOString();
       saveDemoOnboardingApplication(current);
-      sendJson(res, 200, { ok: true, simulated: true, mode, application: current });
+      let autoWebsite: Record<string, unknown> | null = null;
+      if (targetStatus === 'approved') {
+        const prov = await autoProvisionDraftWebsiteForApprovedOrg({
+          orgId: current.claimTargetOrgId || current.id,
+          ownerUserId: current.ownerUserId,
+          displayName: current.brandName || current.legalName,
+          preferredSlug: current.businessSlug || current.brandName || current.legalName,
+          provinceName: current.provinceCode,
+          isDemo: true,
+        });
+        autoWebsite = { ...prov, publicationStatus: 'draft', autoPublished: false };
+      }
+      sendJson(res, 200, { ok: true, simulated: true, mode, application: current, autoWebsite });
       return;
     }
 
@@ -374,7 +387,26 @@ export default async function v24OnboardingHandler(req: IncomingMessage, res: Se
       outcome: 'allowed',
       safeMetadata: { provenance: nextProvenance },
     });
-    sendJson(res, 200, { ok: true, mode, id, workflowStatus: targetStatus, verificationProvenance: nextProvenance });
+    let autoWebsite: Record<string, unknown> | null = null;
+    if (targetStatus === 'approved') {
+      const prov = await autoProvisionDraftWebsiteForApprovedOrg({
+        orgId: authoritativeRow.claimTargetOrgId || authoritativeRow.id,
+        ownerUserId: authoritativeRow.ownerUserId,
+        displayName: authoritativeRow.brandName || authoritativeRow.legalName,
+        preferredSlug: authoritativeRow.businessSlug || authoritativeRow.brandName || authoritativeRow.legalName,
+        provinceName: authoritativeRow.provinceCode,
+        isDemo: false,
+      });
+      autoWebsite = { ...prov, publicationStatus: 'draft', autoPublished: false };
+    }
+    sendJson(res, 200, {
+      ok: true,
+      mode,
+      id,
+      workflowStatus: targetStatus,
+      verificationProvenance: nextProvenance,
+      autoWebsite,
+    });
     return;
   }
 

@@ -20,6 +20,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
+import { isDemoMode } from '../../lib/runtimeMode';
 import { QrCodeSvg } from '../../components/QrCodeSvg';
 import { getV26Text } from '../../lib/v26I18n';
 import {
@@ -105,6 +107,8 @@ type BuilderTab =
 
 export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilderViewProps) {
   const { locale, navigate } = useApp();
+  const { getAccessToken } = useAuth();
+  const demo = isDemoMode();
   const t = getV26Text(locale);
   const contracts = getNexoEcosystemV26Contracts();
 
@@ -115,6 +119,7 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
   const [domains, setDomains] = useState<DomainRecord[]>([]);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [nexoConns, setNexoConns] = useState<NexoConnRecord[]>([]);
+  const [serverOrgApproved, setServerOrgApproved] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -126,21 +131,34 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
   const [newDomainInput, setNewDomainInput] = useState('');
   const [nexoExternalIds, setNexoExternalIds] = useState<Record<string, string>>({});
 
+  function getAuthHeaders(withJson = false): Record<string, string> {
+    const headers: Record<string, string> = {};
+    if (withJson) headers['Content-Type'] = 'application/json';
+    const token = getAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
+  }
+
   async function loadAll(targetOrgId: string) {
     setLoading(true);
     try {
+      const headers = getAuthHeaders(false);
       const [wRes, dRes, lRes, nRes] = await Promise.all([
-        fetch(`/api/v1/websites?orgId=${encodeURIComponent(targetOrgId)}`),
-        fetch(`/api/v1/websites/domains?orgId=${encodeURIComponent(targetOrgId)}`),
-        fetch(`/api/v1/websites/leads?orgId=${encodeURIComponent(targetOrgId)}`),
-        fetch(`/api/v1/nexo/connections?orgId=${encodeURIComponent(targetOrgId)}`),
+        fetch(`/api/v1/websites?orgId=${encodeURIComponent(targetOrgId)}`, { headers }),
+        fetch(`/api/v1/websites/domains?orgId=${encodeURIComponent(targetOrgId)}`, { headers }),
+        fetch(`/api/v1/websites/leads?orgId=${encodeURIComponent(targetOrgId)}`, { headers }),
+        fetch(`/api/v1/nexo/connections?orgId=${encodeURIComponent(targetOrgId)}`, { headers }),
       ]);
-      const wData = (await wRes.json()) as { websites?: WebsiteRecord[] };
+      const wData = (await wRes.json()) as {
+        websites?: WebsiteRecord[];
+        serverOrgApproved?: boolean;
+      };
       const dData = (await dRes.json()) as { domains?: DomainRecord[] };
       const lData = (await lRes.json()) as { leads?: LeadRecord[] };
       const nData = (await nRes.json()) as { connections?: NexoConnRecord[] };
       const list = wData.websites ?? [];
       setWebsites(list);
+      setServerOrgApproved(typeof wData.serverOrgApproved === 'boolean' ? wData.serverOrgApproved : null);
       setDomains(dData.domains ?? []);
       setLeads(lData.leads ?? []);
       const conns = nData.connections ?? [];
@@ -188,7 +206,7 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
     try {
       const res = await fetch('/api/v1/websites', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({
           websiteId: activeSite.id,
           actorOrgId: selectedOrgId,
@@ -218,7 +236,7 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
     try {
       const res = await fetch('/api/v1/websites', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({
           websiteId: activeSite.id,
           actorOrgId: selectedOrgId,
@@ -247,7 +265,7 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
     try {
       const res = await fetch('/api/v1/websites', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({
           websiteId: activeSite.id,
           actorOrgId: selectedOrgId,
@@ -276,7 +294,7 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
     try {
       const res = await fetch('/api/v1/websites/domains', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({
           websiteId: activeSite.id,
           domainName: newDomainInput.trim(),
@@ -301,7 +319,7 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
     try {
       const res = await fetch('/api/v1/nexo/connections', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({
           orgId: selectedOrgId,
           connectorId,
@@ -407,6 +425,17 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
                 {t.status[activeSite.publicationStatus]}
               </span>
             )}
+            {serverOrgApproved !== null && (
+              <span
+                className={`text-[11px] font-semibold px-2.5 py-1 rounded border ${
+                  serverOrgApproved
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-rose-50 text-rose-800 border-rose-200'
+                }`}
+              >
+                {serverOrgApproved ? t.v261.serverApprovedBadge : t.v261.serverUnapprovedBadge}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -439,22 +468,38 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
               </button>
             )}
             {activeSite && (
-              <button
-                type="button"
-                onClick={() => navigate(`/site/${activeSite.slug}`)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#101828] hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                {t.preview.openPublic}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/site/${activeSite.slug}?preview=1`)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D0D5DD] bg-white hover:bg-slate-50 text-xs font-semibold text-[#101828] cursor-pointer"
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  {t.v261.previewDraft}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/site/${activeSite.slug}`)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#101828] hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  {t.preview.openPublic}
+                </button>
+              </>
             )}
           </div>
         </div>
 
-        <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 shrink-0 text-amber-700" />
+        <div
+          className={`rounded-lg px-3 py-2 text-[11px] flex items-center gap-2 border ${
+            demo
+              ? 'bg-amber-50 border-amber-200 text-amber-900'
+              : 'bg-sky-50 border-sky-200 text-sky-900'
+          }`}
+        >
+          <ShieldCheck className={`w-4 h-4 shrink-0 ${demo ? 'text-amber-700' : 'text-sky-700'}`} />
           <span>
-            {t.demoBanner} • {activeTenant.fixtureDisclaimer}
+            {demo ? `${t.demoBanner} • ${activeTenant.fixtureDisclaimer}` : t.v261.supabasePersistenceBanner}
           </span>
         </div>
       </div>
@@ -944,59 +989,157 @@ export function WebsiteFactoryBuilderView({ initialSlug }: WebsiteFactoryBuilder
             )}
 
             {activeTab === 'nexo' && (
-              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-6 space-y-6">
                 <div className="rounded-lg bg-slate-50 border border-[#E4E7EC] p-3 text-xs text-[#344054]">
                   {t.messages.nexoHonestNotice}
                 </div>
+
+                {/* Shared Public vs Excluded Private/KYC Data Boundary */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
+                    <h3 className="text-xs font-bold text-emerald-900">{t.v261.sharedPublicTitle}</h3>
+                    <ul className="space-y-1 text-[11px] text-emerald-900 list-disc pl-4">
+                      {t.v261.sharedPublicItems.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-2">
+                    <h3 className="text-xs font-bold text-rose-900">{t.v261.excludedPrivateTitle}</h3>
+                    <ul className="space-y-1 text-[11px] text-rose-900 list-disc pl-4">
+                      {t.v261.excludedPrivateItems.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {/* 4 Priority NEXO Integrations */}
                 <div className="space-y-3">
-                  {contracts.map((contract) => {
-                    const conn = nexoConns.find((c) => c.connectorId === contract.connectorId);
-                    const state = conn?.connectionState ?? contract.defaultState;
-                    return (
-                      <div key={contract.connectorId} className="rounded-xl border border-[#E4E7EC] p-4 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <h3 className="text-sm font-bold text-[#101828]">{contract.name}</h3>
-                            <p className="text-[11px] text-[#475467]">
-                              {contract.apiContractVersion} • {contract.webhookHeader} • liveSync=false
-                            </p>
-                          </div>
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                            {state === 'disabled' ? t.status.disabled : t.status.not_configured}
-                          </span>
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                          <input
-                            type="text"
-                            placeholder={t.fields.externalId}
-                            value={nexoExternalIds[contract.connectorId] ?? ''}
-                            onChange={(e) =>
-                              setNexoExternalIds((prev) => ({ ...prev, [contract.connectorId]: e.target.value }))
-                            }
-                            className="flex-1 rounded-lg border border-[#D0D5DD] px-3 py-1.5 text-xs"
-                          />
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              void handleToggleNexoConsent(
-                                contract.connectorId,
-                                !(conn?.consentGranted),
-                                contract.consentScopes
-                              )
-                            }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                              conn?.consentGranted
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-white text-[#101828] border-[#D0D5DD]'
-                            }`}
+                  <div>
+                    <h3 className="text-sm font-bold text-[#101828]">{t.v261.priorityNexoTitle}</h3>
+                    <p className="text-xs text-[#475467]">{t.v261.priorityNexoSubtitle}</p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {contracts
+                      .filter((c) => ['nexo-one', 'nexo-erp', 'vinaoffice', 'socivi'].includes(c.connectorId))
+                      .map((contract) => {
+                        const conn = nexoConns.find((c) => c.connectorId === contract.connectorId);
+                        const state = conn?.connectionState ?? contract.defaultState;
+                        return (
+                          <div
+                            key={contract.connectorId}
+                            className="rounded-xl border border-[#B2DDFF] bg-[#F8FAFC] p-4 space-y-2.5"
                           >
-                            {conn?.consentGranted ? 'Consent: ON' : 'Consent: OFF'}
-                          </button>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <h4 className="text-sm font-bold text-[#101828]">{contract.name}</h4>
+                                <p className="text-[11px] text-[#475467]">
+                                  {contract.apiContractVersion} • {contract.webhookHeader}
+                                </p>
+                              </div>
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200/80 text-slate-800 border border-slate-300">
+                                {state === 'disabled' ? t.status.disabled : t.status.not_configured}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {contract.consentScopes.map((scope) => (
+                                <span
+                                  key={scope}
+                                  className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-[#E4E7EC] text-[#475467]"
+                                >
+                                  {scope}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <input
+                                type="text"
+                                placeholder={t.fields.externalId}
+                                value={nexoExternalIds[contract.connectorId] ?? ''}
+                                onChange={(e) =>
+                                  setNexoExternalIds((prev) => ({ ...prev, [contract.connectorId]: e.target.value }))
+                                }
+                                className="w-full rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs"
+                              />
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void handleToggleNexoConsent(
+                                    contract.connectorId,
+                                    !(conn?.consentGranted),
+                                    contract.consentScopes
+                                  )
+                                }
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                                  conn?.consentGranted
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-white text-[#101828] border-[#D0D5DD]'
+                                }`}
+                              >
+                                {conn?.consentGranted ? t.v261.consentOn : t.v261.consentOff}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                {/* Remaining 4 Ecosystem Contracts */}
+                <div className="space-y-3 pt-2 border-t border-[#E4E7EC]">
+                  <h3 className="text-sm font-bold text-[#101828]">{t.v261.otherNexoTitle}</h3>
+                  {contracts
+                    .filter((c) => !['nexo-one', 'nexo-erp', 'vinaoffice', 'socivi'].includes(c.connectorId))
+                    .map((contract) => {
+                      const conn = nexoConns.find((c) => c.connectorId === contract.connectorId);
+                      const state = conn?.connectionState ?? contract.defaultState;
+                      return (
+                        <div key={contract.connectorId} className="rounded-xl border border-[#E4E7EC] p-4 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <h4 className="text-sm font-bold text-[#101828]">{contract.name}</h4>
+                              <p className="text-[11px] text-[#475467]">
+                                {contract.apiContractVersion} • {contract.webhookHeader} • liveSync=false
+                              </p>
+                            </div>
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                              {state === 'disabled' ? t.status.disabled : t.status.not_configured}
+                            </span>
+                          </div>
+                          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                            <input
+                              type="text"
+                              placeholder={t.fields.externalId}
+                              value={nexoExternalIds[contract.connectorId] ?? ''}
+                              onChange={(e) =>
+                                setNexoExternalIds((prev) => ({ ...prev, [contract.connectorId]: e.target.value }))
+                              }
+                              className="flex-1 rounded-lg border border-[#D0D5DD] px-3 py-1.5 text-xs"
+                            />
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void handleToggleNexoConsent(
+                                  contract.connectorId,
+                                  !(conn?.consentGranted),
+                                  contract.consentScopes
+                                )
+                              }
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                                conn?.consentGranted
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-white text-[#101828] border-[#D0D5DD]'
+                              }`}
+                            >
+                              {conn?.consentGranted ? t.v261.consentOn : t.v261.consentOff}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               </div>
             )}

@@ -11,6 +11,7 @@ import {
   getDemoWebsiteBySlug,
   insertSupabaseWebsiteLead,
   listDemoLeads,
+  listSupabaseWebsiteLeads,
   makeV26Uuid,
   querySupabaseWebsites,
   saveDemoLead,
@@ -51,7 +52,12 @@ export default async function v26WebsiteLeadsHandler(req: IncomingMessage, res: 
           return;
         }
       }
-      sendJson(res, 200, { ok: true, mode, leads: [] });
+      const dbLeads = await listSupabaseWebsiteLeads({ orgId: requestedOrg, limit: 100 });
+      if (!dbLeads.ok) {
+        sendJson(res, 503, { ok: false, error: dbLeads.errorCode });
+        return;
+      }
+      sendJson(res, 200, { ok: true, mode, simulated: false, persistence: 'supabase', leads: dbLeads.rows });
       return;
     }
 

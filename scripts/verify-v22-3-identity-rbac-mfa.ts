@@ -525,23 +525,23 @@ async function run() {
       assert.ok(sqlSrc.includes('r.requires_mfa'), 'SQL RPC must select r.requires_mfa');
     });
 
-    // 13. Version parity 26.0.0 / V26.0 / 17 migrations + zero V21.1 banners in UI shell
-    await test('13. Version parity is 26.0.0 / V26.0 / 17 migrations and zero V21.1 banners remain in Header/Footer', () => {
+    // 13. Version parity 26.1.0 / V26.1 / 17 migrations + zero V21.1 banners in UI shell
+    await test('13. Version parity is 26.1.0 / V26.1 / 17 migrations and zero V21.1 banners remain in Header/Footer', () => {
       const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
-      assert.equal(pkg.version, '26.0.0');
-      assert.equal(BIZBOX_VERSION_CORE, '26.0.0');
-      assert.equal(BIZBOX_RELEASE_LABEL, 'V26.0');
+      assert.equal(pkg.version, '26.1.0');
+      assert.equal(BIZBOX_VERSION_CORE, '26.1.0');
+      assert.equal(BIZBOX_RELEASE_LABEL, 'V26.1');
       assert.equal(BIZBOX_MIGRATIONS_COUNT, 17);
       const vp = getVersionPayload({ APP_MODE: 'PRODUCTION_MODE' });
-      assert.equal(vp.version, '26.0.0');
+      assert.equal(vp.version, '26.1.0');
       assert.equal(vp.migrationsCount, 17);
 
       const navSrc = fs.readFileSync(path.resolve('src/components/NavigationShell.tsx'), 'utf8');
       const footerSrc = fs.readFileSync(path.resolve('src/components/SiteFooter.tsx'), 'utf8');
       assert.ok(!navSrc.includes('V21.1'), 'NavigationShell.tsx must not contain outdated V21.1 banners');
       assert.ok(!footerSrc.includes('V21.1'), 'SiteFooter.tsx must not contain outdated V21.1 banners');
-      assert.ok(navSrc.includes('V26.0'), 'NavigationShell.tsx should carry V26.0');
-      assert.ok(footerSrc.includes('V26.0'), 'SiteFooter.tsx should carry V26.0');
+      assert.ok(navSrc.includes('V26.1'), 'NavigationShell.tsx should carry V26.1');
+      assert.ok(footerSrc.includes('V26.1'), 'SiteFooter.tsx should carry V26.1');
     });
   } finally {
     setIdentityFetchForTests(null);

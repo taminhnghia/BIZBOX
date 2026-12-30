@@ -1,5 +1,5 @@
 /**
- * BIZBOX 360 V26.0 — Business Website Factory & NEXO Ecosystem Dictionary (5 Locales)
+ * BIZBOX 360 V26.1 — Business Website Factory & NEXO Ecosystem Dictionary (5 Locales)
  * Strict key parity across: vi, en, zh, ja, ko.
  */
 import type { Locale } from '../data/types';
@@ -154,10 +154,27 @@ export interface V26TranslationSet {
     sendRfq: string;
     viewStorefront: string;
   };
+  v261: {
+    previewDraft: string;
+    serverApprovedBadge: string;
+    serverUnapprovedBadge: string;
+    supabasePersistenceBanner: string;
+    priorityNexoTitle: string;
+    priorityNexoSubtitle: string;
+    otherNexoTitle: string;
+    sharedPublicTitle: string;
+    sharedPublicItems: string[];
+    excludedPrivateTitle: string;
+    excludedPrivateItems: string[];
+    consentOn: string;
+    consentOff: string;
+    previewBannerNote: string;
+    authRequiredForPreview: string;
+  };
 }
 
 const VI: V26TranslationSet = {
-  badge: 'V26.0 • NHÀ MÁY WEBSITE & HỆ SINH THÁI NEXO',
+  badge: 'V26.1 • NHÀ MÁY WEBSITE & HỆ SINH THÁI NEXO',
   pageTitle: 'Business Website Factory',
   pageSubtitle: 'Một Doanh Nghiệp – Một Website – Một Gian Hàng – Một Hệ Sinh Thái.',
   freePlanTitle: 'Gói Website Cơ Bản Miễn Phí',
@@ -306,10 +323,27 @@ const VI: V26TranslationSet = {
     sendRfq: 'Gửi RFQ',
     viewStorefront: 'Xem gian hàng BIZBOX',
   },
+  v261: {
+    previewDraft: 'Xem trước bản nháp',
+    serverApprovedBadge: 'Đã xác minh duyệt trên máy chủ',
+    serverUnapprovedBadge: 'Chưa được duyệt trên máy chủ',
+    supabasePersistenceBanner: 'Đang dùng lưu trữ Supabase thật (API server-side xác minh quyền & trạng thái duyệt). Chưa bật thu phí hay đồng bộ NEXO trực tiếp.',
+    priorityNexoTitle: '4 Kết nối NEXO Ưu tiên',
+    priorityNexoSubtitle: 'Khung hợp đồng kết nối chính — mặc định ở trạng thái chưa cấu hình / tắt đồng bộ trực tiếp.',
+    otherNexoTitle: '4 Hợp đồng Hệ sinh thái Khác',
+    sharedPublicTitle: 'Trường hồ sơ công khai được chia sẻ giữa Website & Gian hàng',
+    sharedPublicItems: ['Tên hiển thị doanh nghiệp', 'Tỉnh/thành & địa chỉ liên hệ công khai', 'Số điện thoại / Zalo / Email kinh doanh', 'Logo, ảnh bìa & danh mục sản phẩm đã duyệt', 'Liên kết gian hàng BIZBOX & huy hiệu xác minh'],
+    excludedPrivateTitle: 'Trường nội bộ & KYC tuyệt đối KHÔNG xuất bản',
+    excludedPrivateItems: ['Giấy phép ĐKKD & tài liệu KYC nội bộ', 'CCCD / thông tin người đại diện nhạy cảm', 'Lịch sử xét duyệt & ghi chú quản trị viên', 'Token phiên đăng nhập & khóa API/Webhook', 'Dữ liệu tài chính, thanh toán & nội bộ ERP'],
+    consentOn: 'Đồng ý chia sẻ: BẬT',
+    consentOff: 'Đồng ý chia sẻ: TẮT',
+    previewBannerNote: 'Chế độ xem trước bản nháp dành cho chủ doanh nghiệp / quản trị viên (noindex,nofollow).',
+    authRequiredForPreview: 'Vui lòng đăng nhập bằng tài khoản chủ doanh nghiệp để xem trước bản nháp.',
+  },
 };
 
 const EN: V26TranslationSet = {
-  badge: 'V26.0 • WEBSITE FACTORY & NEXO ECOSYSTEM',
+  badge: 'V26.1 • WEBSITE FACTORY & NEXO ECOSYSTEM',
   pageTitle: 'Business Website Factory',
   pageSubtitle: 'One Business – One Website – One Storefront – One Ecosystem.',
   freePlanTitle: 'Free Basic Website Plan',
@@ -458,10 +492,27 @@ const EN: V26TranslationSet = {
     sendRfq: 'Send RFQ',
     viewStorefront: 'View BIZBOX Storefront',
   },
+  v261: {
+    previewDraft: 'Preview Draft',
+    serverApprovedBadge: 'Server-Verified Approval',
+    serverUnapprovedBadge: 'Unapproved on Server',
+    supabasePersistenceBanner: 'Connected to live Supabase persistence (server-side approval & ownership checks). Billing and live NEXO sync remain OFF.',
+    priorityNexoTitle: '4 Priority NEXO Integrations',
+    priorityNexoSubtitle: 'Primary ecosystem contract slots — defaulting to not configured with live sync disabled.',
+    otherNexoTitle: '4 Additional Ecosystem Contracts',
+    sharedPublicTitle: 'Public Profile Fields Shared Between Website & Storefront',
+    sharedPublicItems: ['Public business display name', 'Province & public contact address', 'Business phone, Zalo & email', 'Approved logo, banner & product catalog', 'BIZBOX storefront link & verified badge'],
+    excludedPrivateTitle: 'Internal & KYC Fields Strictly EXCLUDED from Public Output',
+    excludedPrivateItems: ['Business license & internal KYC documents', 'National ID & sensitive representative data', 'Admin review history & internal moderation notes', 'Session tokens & API/Webhook secrets', 'Financial, billing & internal ERP records'],
+    consentOn: 'Consent: ON',
+    consentOff: 'Consent: OFF',
+    previewBannerNote: 'Authenticated draft preview for business owner / admin only (noindex,nofollow).',
+    authRequiredForPreview: 'Sign in as the business owner to preview this draft website.',
+  },
 };
 
 const ZH: V26TranslationSet = {
-  badge: 'V26.0 • 企业建站工厂与 NEXO 生态',
+  badge: 'V26.1 • 企业建站工厂与 NEXO 生态',
   pageTitle: 'Business Website Factory',
   pageSubtitle: '一企一站 – 一企一店 – 一体生态。',
   freePlanTitle: '基础免费网站计划',
@@ -610,10 +661,27 @@ const ZH: V26TranslationSet = {
     sendRfq: '发送询价',
     viewStorefront: '查看 BIZBOX 店铺',
   },
+  v261: {
+    previewDraft: '预览草稿',
+    serverApprovedBadge: '服务端已核验通过',
+    serverUnapprovedBadge: '服务端尚未审核通过',
+    supabasePersistenceBanner: '已启用 Supabase 真实持久化存储（服务端核验审核与归属权限）。真实计费与 NEXO 实时同步保持关闭。',
+    priorityNexoTitle: '4 个优先 NEXO 生态连接',
+    priorityNexoSubtitle: '核心生态接口契约 — 默认未配置且关闭实时同步。',
+    otherNexoTitle: '其他 4 个生态契约',
+    sharedPublicTitle: '网站与店铺共享的公开企业字段',
+    sharedPublicItems: ['企业公开显示名称', '所在省市与公开联系地址', '商务电话、Zalo 与邮箱', '已审核的 Logo、横幅与产品目录', 'BIZBOX 店铺链接与认证徽章'],
+    excludedPrivateTitle: '严禁公开的内部与 KYC 字段',
+    excludedPrivateItems: ['营业执照与内部 KYC 档案', '证件号码及敏感法人信息', '后台审核记录与管理备注', '登录令牌及 API/Webhook 密钥', '财务、支付与 ERP 内部数据'],
+    consentOn: '授权共享：开启',
+    consentOff: '授权共享：关闭',
+    previewBannerNote: '仅限企业主或管理员使用的草稿预览模式（noindex,nofollow）。',
+    authRequiredForPreview: '请使用企业主账号登录以预览草稿网站。',
+  },
 };
 
 const JA: V26TranslationSet = {
-  badge: 'V26.0 • ウェブサイトファクトリー & NEXO エコシステム',
+  badge: 'V26.1 • ウェブサイトファクトリー & NEXO エコシステム',
   pageTitle: 'Business Website Factory',
   pageSubtitle: '1企業・1サイト・1ストア・1エコシステム。',
   freePlanTitle: '無料ベーシックサイトプラン',
@@ -762,10 +830,27 @@ const JA: V26TranslationSet = {
     sendRfq: 'RFQ 送信',
     viewStorefront: 'BIZBOX ストアを見る',
   },
+  v261: {
+    previewDraft: '下書きをプレビュー',
+    serverApprovedBadge: 'サーバー承認確認済み',
+    serverUnapprovedBadge: 'サーバー未承認',
+    supabasePersistenceBanner: 'Supabase 本番永続化に接続済み（サーバー側で承認・所有権を確認）。実課金および NEXO ライブ同期は OFF です。',
+    priorityNexoTitle: '優先 NEXO 連携（4件）',
+    priorityNexoSubtitle: '主要エコシステム連携契約 — 既定では未設定かつライブ同期無効。',
+    otherNexoTitle: 'その他のエコシステム契約（4件）',
+    sharedPublicTitle: 'ウェブサイトとストア間で共有される公開項目',
+    sharedPublicItems: ['公開企業表示名', '都道府県および公開連絡先住所', '法人電話・Zalo・メール', '承認済みロゴ・バナー・商品カタログ', 'BIZBOX ストアリンクおよび認証バッジ'],
+    excludedPrivateTitle: '公開を厳禁する内部・KYC 項目',
+    excludedPrivateItems: ['営業許可証・内部 KYC 書類', '身分証明書番号・代表者の機密情報', '審査履歴・管理者メモ', 'セッショントークン・API/Webhook 鍵', '財務・決済・ERP 内部データ'],
+    consentOn: '共有同意：オン',
+    consentOff: '共有同意：オフ',
+    previewBannerNote: '企業オーナー・管理者専用の下書きプレビューモード（noindex,nofollow）。',
+    authRequiredForPreview: 'この下書きをプレビューするには企業オーナーでログインしてください。',
+  },
 };
 
 const KO: V26TranslationSet = {
-  badge: 'V26.0 • 웹사이트 팩토리 & NEXO 생태계',
+  badge: 'V26.1 • 웹사이트 팩토리 & NEXO 생태계',
   pageTitle: 'Business Website Factory',
   pageSubtitle: '하나의 기업 – 하나의 웹사이트 – 하나의 스토어 – 하나의 생태계.',
   freePlanTitle: '무료 기본 웹사이트 플랜',
@@ -913,6 +998,23 @@ const KO: V26TranslationSet = {
     visitFacebook: 'Facebook',
     sendRfq: 'RFQ 보내기',
     viewStorefront: 'BIZBOX 스토어 보기',
+  },
+  v261: {
+    previewDraft: '초안 미리보기',
+    serverApprovedBadge: '서버 승인 확인됨',
+    serverUnapprovedBadge: '서버 미승인',
+    supabasePersistenceBanner: '실제 Supabase 저장소에 연결됨(서버 측 승인 및 소유권 검증). 실결제 및 NEXO 실시간 동기화는 OFF입니다.',
+    priorityNexoTitle: '우선 NEXO 연동 4종',
+    priorityNexoSubtitle: '핵심 생태계 계약 슬롯 — 기본 미설정 및 실시간 동기화 비활성.',
+    otherNexoTitle: '기타 생태계 계약 4종',
+    sharedPublicTitle: '웹사이트와 스토어 간 공유되는 공개 프로필 항목',
+    sharedPublicItems: ['공개 기업 표시명', '지역 및 공개 연락처 주소', '비즈니스 전화, Zalo, 이메일', '승인된 로고, 배너 및 상품 카탈로그', 'BIZBOX 스토어 링크 및 인증 배지'],
+    excludedPrivateTitle: '외부 공개가 엄격히 금지되는 내부·KYC 항목',
+    excludedPrivateItems: ['사업자등록증 및 내부 KYC 문서', '신분증 번호 및 민감 대표자 정보', '심사 이력 및 관리자 메모', '세션 토큰 및 API/Webhook 키', '재무, 결제 및 ERP 내부 데이터'],
+    consentOn: '공유 동의: 켜짐',
+    consentOff: '공유 동의: 꺼짐',
+    previewBannerNote: '기업 소유자 및 관리자 전용 초안 미리보기 모드 (noindex,nofollow).',
+    authRequiredForPreview: '초안 웹사이트를 미리보려면 기업 소유자 계정으로 로그인하세요.',
   },
 };
 

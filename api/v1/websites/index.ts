@@ -13,15 +13,23 @@ import {
   getDemoWebsiteById,
   getDemoWebsiteByOrgId,
   getDemoWebsiteBySlug,
+  getSupabaseWebsiteById,
   insertSupabaseWebsite,
+  insertSupabaseWebsiteRevision,
   isValidV26Uuid,
   listDemoDomains,
   listDemoLeads,
   listDemoNexoConnections,
   listDemoWebsites,
+  listSupabaseNexoConnections,
+  listSupabaseWebsiteDomains,
+  listSupabaseWebsiteLeads,
+  listSupabaseWebsiteRevisions,
   makeV26Uuid,
   querySupabaseWebsites,
+  resolveServerOrgApproval,
   saveDemoWebsite,
+  updateSupabaseWebsite,
   type StoredBusinessWebsite,
 } from '../../_shared/v26WebsiteStore.ts';
 import {
@@ -80,6 +88,17 @@ function toPublicSite(site: StoredBusinessWebsite) {
   };
 }
 
+function isPlatformAdmin(session: { role: string; isPlatformAdmin?: boolean }): boolean {
+  return session.role === 'platform_admin' || session.isPlatformAdmin === true;
+}
+
+function isOwnerOfWebsite(
+  session: { actorId: string; orgId: string },
+  site: StoredBusinessWebsite
+): boolean {
+  return session.orgId === site.orgId || (Boolean(site.ownerUserId) && site.ownerUserId === session.actorId);
+}
+
 export default async function v26WebsitesHandler(req: IncomingMessage, res: ServerResponse) {
   const method = (req.method || 'GET').toUpperCase();
   const mode = getAppMode();
@@ -101,6 +120,8 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
     }
 
     const slugParam = (url.searchParams.get('slug') || '').trim().toLowerCase();
+    const previewMode = url.searchParams.get('preview') === '1' || url.searchParams.get('preview') === 'true';
+
     if (slugParam) {
       if (mode === 'DEMO_MODE') {
         const site = getDemoWebsiteBySlug(slugParam);
@@ -112,6 +133,40 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
           ok: true,
           mode,
           simulated: true,
+          preview: previewMode || site.publicationStatus !== 'published',
+          website: toPublicSite(site),
+        });
+        return;
+      }
+
+      // Outside DEMO_MODE: allow draft preview strictly for owner or MFA AAL2 platform_admin
+      if (previewMode) {
+        const session = await resolveRequestSessionAsync(req);
+        if (!session) {
+          sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
+          return;
+        }
+        const dbRes = await querySupabaseWebsites({ slug: slugParam, limit: 1 });
+        if (!dbRes.ok) {
+          sendJson(res, 503, { ok: false, error: dbRes.errorCode });
+          return;
+        }
+        const site = dbRes.rows[0];
+        if (!site) {
+          sendJson(res, 404, { ok: false, error: 'WEBSITE_NOT_FOUND' });
+          return;
+        }
+        const owner = isOwnerOfWebsite(session, site);
+        const admin = isPlatformAdmin(session) && session.aal === 'aal2';
+        if (!owner && !admin) {
+          sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+          return;
+        }
+        sendJson(res, 200, {
+          ok: true,
+          mode,
+          simulated: false,
+          preview: true,
           website: toPublicSite(site),
         });
         return;
@@ -123,7 +178,7 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
         return;
       }
       const site = dbRes.rows[0];
-      if (!site || site.publicationStatus !== 'published') {
+      if (!site || site.publicationStatus !== 'published' || !site.orgApproved) {
         sendJson(res, 404, { ok: false, error: 'WEBSITE_NOT_FOUND_OR_DRAFT' });
         return;
       }
@@ -131,6 +186,7 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
         ok: true,
         mode,
         simulated: false,
+        preview: false,
         website: toPublicSite(site),
       });
       return;
@@ -158,7 +214,12 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
         sendJson(res, authz.status, { ok: false, error: authz.code || authz.reason || 'FORBIDDEN' });
         return;
       }
-      const dbRes = await querySupabaseWebsites({ limit: 200 });
+      const [dbRes, domRes, leadRes, nexoRes] = await Promise.all([
+        querySupabaseWebsites({ limit: 200 }),
+        listSupabaseWebsiteDomains({ limit: 200 }),
+        listSupabaseWebsiteLeads({ limit: 200 }),
+        listSupabaseNexoConnections({ limit: 200 }),
+      ]);
       if (!dbRes.ok) {
         sendJson(res, 503, { ok: false, error: dbRes.errorCode });
         return;
@@ -169,16 +230,16 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
         simulated: false,
         summary: buildWebsiteAdminSummary({
           websites: dbRes.rows,
-          domains: [],
-          leads: [],
-          nexoConnections: [],
+          domains: domRes.ok ? domRes.rows : [],
+          leads: leadRes.ok ? leadRes.rows : [],
+          nexoConnections: nexoRes.ok ? nexoRes.rows : [],
         }),
         websites: dbRes.rows,
       });
       return;
     }
 
-    // Tenant website list
+    // Tenant website list (with full revision history loaded from DB)
     if (mode === 'DEMO_MODE') {
       const orgId = url.searchParams.get('orgId') || '';
       const all = listDemoWebsites();
@@ -187,6 +248,7 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
         ok: true,
         mode,
         simulated: true,
+        persistence: 'demo_memory',
         websites: filtered,
         freePlan: FREE_WEBSITE_PLAN_ENTITLEMENT,
       });
@@ -198,16 +260,40 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
       return;
     }
-    const dbRes = await querySupabaseWebsites({ orgId: session.orgId, limit: 20 });
+    const requestedOrgId = url.searchParams.get('orgId') || session.orgId;
+    if (requestedOrgId !== session.orgId) {
+      const authz = authorizeAdminWithMfa(session, 'admin:read', { requireAal2: true });
+      if (!authz.allowed) {
+        sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+        return;
+      }
+    }
+    const dbRes = await querySupabaseWebsites({ orgId: requestedOrgId, limit: 20 });
     if (!dbRes.ok) {
       sendJson(res, 503, { ok: false, error: dbRes.errorCode });
       return;
     }
+    const withRevisions = await Promise.all(
+      dbRes.rows.map(async (site) => {
+        const revRes = await listSupabaseWebsiteRevisions(site.id, 20);
+        return {
+          ...site,
+          revisions: revRes.ok ? revRes.rows : [],
+        };
+      })
+    );
+    const approval = await resolveServerOrgApproval({
+      orgId: requestedOrgId,
+      ownerUserId: session.actorId,
+    });
     sendJson(res, 200, {
       ok: true,
       mode,
       simulated: false,
-      websites: dbRes.rows,
+      persistence: 'supabase',
+      serverOrgApproved: approval.approved,
+      approvalSource: approval.source,
+      websites: withRevisions,
       freePlan: FREE_WEBSITE_PLAN_ENTITLEMENT,
     });
     return;
@@ -283,7 +369,7 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
         slug: slugCheck.normalized,
         planCode: 'free_basic_v26',
         templateId: templateId as WebsiteTemplateId,
-        publicationStatus: 'draft', // NEVER auto-publish
+        publicationStatus: 'draft',
         orgApproved,
         autoPublished: false,
         liveBillingEnabled: false,
@@ -327,6 +413,8 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       return;
     }
 
+    // NON-DEMO: Strictly verify session AND authoritative server-side org approval!
+    // NEVER trust client-supplied body.orgApproved!
     const session = await resolveRequestSessionAsync(req);
     if (!session) {
       sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
@@ -337,18 +425,50 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       sendJson(res, 503, { ok: false, error: existingRes.errorCode });
       return;
     }
-    const orgApproved = Boolean(session.role === 'platform_admin' && body.orgApproved);
+    const existing = existingRes.rows[0];
+    if (existing && existing.idempotencyKey === idempotencyKey) {
+      const revs = await listSupabaseWebsiteRevisions(existing.id, 20);
+      sendJson(res, 200, {
+        ok: true,
+        mode,
+        simulated: false,
+        duplicate: true,
+        website: { ...existing, revisions: revs.ok ? revs.rows : [] },
+      });
+      return;
+    }
+
+    const approval = await resolveServerOrgApproval({
+      orgId: session.orgId,
+      ownerUserId: session.actorId,
+    });
+    if (approval.source === 'error') {
+      sendJson(res, 503, { ok: false, error: approval.errorCode || 'ORG_APPROVAL_LOOKUP_FAILED' });
+      return;
+    }
     const gate = canProvisionWebsite({
-      orgApproved,
+      orgApproved: approval.approved,
       existingWebsiteCountForOrg: existingRes.rows.length,
     });
     if (!gate.allowed) {
-      sendJson(res, gate.reason === 'FREE_PLAN_LIMIT_REACHED' ? 409 : 403, { ok: false, error: gate.reason });
+      sendJson(res, gate.reason === 'FREE_PLAN_LIMIT_REACHED' ? 409 : 403, {
+        ok: false,
+        error: gate.reason,
+        serverOrgApproved: approval.approved,
+      });
       return;
     }
-    const displayName = sanitizePlainText(body.displayName || slugCheck.normalized, 120);
-    const provinceName = sanitizePlainText(body.provinceName || '', 80);
+
+    const displayName = sanitizePlainText(approval.displayName || body.displayName || slugCheck.normalized, 120);
+    const provinceName = sanitizePlainText(approval.provinceName || body.provinceName || '', 80);
+    const storefrontSlug = sanitizePlainText(approval.storefrontSlug || slugCheck.normalized, 63);
     const now = new Date().toISOString();
+    const cms = buildDefaultCmsContent({
+      slug: slugCheck.normalized,
+      displayName,
+      templateId: templateId as WebsiteTemplateId,
+      provinceName,
+    });
     const draftSite: StoredBusinessWebsite = {
       id: makeV26Uuid(),
       orgId: session.orgId,
@@ -358,23 +478,18 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       planCode: 'free_basic_v26',
       templateId: templateId as WebsiteTemplateId,
       publicationStatus: 'draft',
-      orgApproved,
+      orgApproved: true,
       autoPublished: false,
       liveBillingEnabled: false,
       currentRevision: 1,
       monthlyViews: 0,
       publicProfile: {
         displayName,
-        verifiedBadge: false,
+        verifiedBadge: Boolean(approval.verifiedBadge),
         provinceName,
-        storefrontSlug: slugCheck.normalized,
+        storefrontSlug,
       },
-      cmsContent: buildDefaultCmsContent({
-        slug: slugCheck.normalized,
-        displayName,
-        templateId: templateId as WebsiteTemplateId,
-        provinceName,
-      }),
+      cmsContent: cms,
       revisions: [],
       isTestFixture: false,
       isDemo: false,
@@ -387,6 +502,15 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       sendJson(res, insertRes.status, { ok: false, error: insertRes.errorCode });
       return;
     }
+    await insertSupabaseWebsiteRevision({
+      websiteId: insertRes.row.id,
+      orgId: session.orgId,
+      revisionNumber: 1,
+      templateId: insertRes.row.templateId,
+      content: insertRes.row.cmsContent,
+      savedBy: session.actorId,
+      note: 'Initial draft provisioned via server-verified approval',
+    });
     await appendV26AuditLog({
       orgId: session.orgId,
       websiteId: insertRes.row.id,
@@ -394,9 +518,28 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       actorRole: session.role,
       action: 'v26:website:provision',
       outcome: 'allowed',
-      detail: `slug=${insertRes.row.slug}`,
+      detail: `slug=${insertRes.row.slug};approvalSource=${approval.source}`,
     });
-    sendJson(res, 201, { ok: true, mode, simulated: false, website: insertRes.row });
+    sendJson(res, 201, {
+      ok: true,
+      mode,
+      simulated: false,
+      duplicate: false,
+      persistence: 'supabase',
+      website: {
+        ...insertRes.row,
+        revisions: [
+          {
+            revisionNumber: 1,
+            savedAt: now,
+            savedBy: session.actorId,
+            note: 'Initial draft provisioned via server-verified approval',
+            templateId: insertRes.row.templateId,
+            content: insertRes.row.cmsContent,
+          },
+        ],
+      },
+    });
     return;
   }
 
@@ -410,30 +553,297 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       return;
     }
 
+    const now = new Date().toISOString();
+
+    // ====================== PRODUCTION / STAGING (SUPABASE) ======================
     if (mode !== 'DEMO_MODE') {
       const session = await resolveRequestSessionAsync(req);
       if (!session) {
         sendJson(res, 401, { ok: false, error: 'AUTHENTICATION_REQUIRED' });
         return;
       }
-      if (action === 'suspend' || action === 'restore') {
+
+      const siteRes = await getSupabaseWebsiteById(websiteId);
+      if (!siteRes.ok) {
+        sendJson(res, 503, { ok: false, error: siteRes.errorCode });
+        return;
+      }
+      const site = siteRes.row;
+      if (!site) {
+        sendJson(res, 404, { ok: false, error: 'WEBSITE_NOT_FOUND' });
+        return;
+      }
+
+      const isModeration = action === 'suspend' || action === 'restore';
+      if (isModeration) {
         const authz = authorizeAdminWithMfa(session, 'admin:moderate', { requireAal2: true });
         if (!authz.allowed) {
           sendJson(res, authz.status, { ok: false, error: authz.code || authz.reason || 'FORBIDDEN' });
           return;
         }
+      } else {
+        const owner = isOwnerOfWebsite(session, site);
+        const adminMfa = isPlatformAdmin(session) && session.aal === 'aal2';
+        if (!owner && !adminMfa) {
+          await appendV26AuditLog({
+            orgId: site.orgId,
+            websiteId: site.id,
+            actorId: session.actorId,
+            actorRole: session.role,
+            action: `v26:website:${action}`,
+            outcome: 'denied',
+            detail: 'TENANT_ISOLATION_DENIED',
+          });
+          sendJson(res, 403, { ok: false, error: 'TENANT_ISOLATION_DENIED' });
+          return;
+        }
       }
-      sendJson(res, 503, { ok: false, error: 'LIVE_WEBSITE_MUTATION_REQUIRES_MIGRATION_17' });
+
+      if (action === 'save_draft') {
+        const rawContent = body.cmsContent ? JSON.stringify(body.cmsContent) : '';
+        if (detectUnsafeMarkup(rawContent) && Boolean(body.strictRejectUnsafe)) {
+          sendJson(res, 400, { ok: false, error: 'UNSAFE_HTML_OR_JS_BLOCKED' });
+          return;
+        }
+        const nextTemplate =
+          body.templateId && VALID_TEMPLATE_IDS.has(String(body.templateId))
+            ? (String(body.templateId) as WebsiteTemplateId)
+            : site.templateId;
+        const sanitized = sanitizeCmsContent(
+          (body.cmsContent && typeof body.cmsContent === 'object' ? body.cmsContent : {}) as Partial<WebsiteCmsContent>,
+          site.cmsContent
+        );
+        const nextRevNumber = site.currentRevision + 1;
+        const note = sanitizePlainText(body.note || 'Saved draft', 140);
+        const updatedRes = await updateSupabaseWebsite(site.id, {
+          templateId: nextTemplate,
+          cmsContent: sanitized,
+          publicProfile: {
+            ...site.publicProfile,
+            displayName: sanitized.siteTitle,
+          },
+          currentRevision: nextRevNumber,
+          updatedAt: now,
+        });
+        if (!updatedRes.ok) {
+          sendJson(res, updatedRes.status, { ok: false, error: updatedRes.errorCode });
+          return;
+        }
+        await insertSupabaseWebsiteRevision({
+          websiteId: site.id,
+          orgId: site.orgId,
+          revisionNumber: nextRevNumber,
+          templateId: nextTemplate,
+          content: sanitized,
+          savedBy: session.actorId,
+          note,
+        });
+        const revsRes = await listSupabaseWebsiteRevisions(site.id, 20);
+        await appendV26AuditLog({
+          orgId: site.orgId,
+          websiteId: site.id,
+          actorId: session.actorId,
+          actorRole: session.role,
+          action: 'v26:website:save_draft',
+          outcome: 'allowed',
+          detail: `rev=${nextRevNumber}`,
+        });
+        sendJson(res, 200, {
+          ok: true,
+          mode,
+          simulated: false,
+          persistence: 'supabase',
+          website: { ...updatedRes.row, revisions: revsRes.ok ? revsRes.rows : [] },
+        });
+        return;
+      }
+
+      if (action === 'publish') {
+        // Re-verify org approval strictly from server-side DB before publishing
+        const approval = await resolveServerOrgApproval({
+          orgId: site.orgId,
+          ownerUserId: site.ownerUserId,
+        });
+        const effectiveApproved = approval.source === 'error' ? false : approval.approved;
+        const gate = canPublishWebsite({
+          orgApproved: effectiveApproved,
+          actorIsOwnerOrAdmin: true,
+          currentStatus: site.publicationStatus,
+          hasSafeContent: !detectUnsafeMarkup(JSON.stringify(site.cmsContent)),
+        });
+        if (!gate.allowed) {
+          await appendV26AuditLog({
+            orgId: site.orgId,
+            websiteId: site.id,
+            actorId: session.actorId,
+            actorRole: session.role,
+            action: 'v26:website:publish',
+            outcome: 'denied',
+            detail: gate.reason || 'DENIED',
+          });
+          sendJson(res, 403, { ok: false, error: gate.reason });
+          return;
+        }
+        const updatedRes = await updateSupabaseWebsite(site.id, {
+          publicationStatus: 'published',
+          orgApproved: true,
+          publicProfile: {
+            ...site.publicProfile,
+            verifiedBadge: Boolean(approval.verifiedBadge),
+          },
+          publishedAt: now,
+          updatedAt: now,
+        });
+        if (!updatedRes.ok) {
+          sendJson(res, updatedRes.status, { ok: false, error: updatedRes.errorCode });
+          return;
+        }
+        const revsRes = await listSupabaseWebsiteRevisions(site.id, 20);
+        await appendV26AuditLog({
+          orgId: site.orgId,
+          websiteId: site.id,
+          actorId: session.actorId,
+          actorRole: session.role,
+          action: 'v26:website:publish',
+          outcome: 'allowed',
+          detail: `slug=${site.slug};approvalSource=${approval.source}`,
+        });
+        sendJson(res, 200, {
+          ok: true,
+          mode,
+          simulated: false,
+          persistence: 'supabase',
+          website: { ...updatedRes.row, revisions: revsRes.ok ? revsRes.rows : [] },
+        });
+        return;
+      }
+
+      if (action === 'unpublish') {
+        const updatedRes = await updateSupabaseWebsite(site.id, {
+          publicationStatus: 'unpublished',
+          updatedAt: now,
+        });
+        if (!updatedRes.ok) {
+          sendJson(res, updatedRes.status, { ok: false, error: updatedRes.errorCode });
+          return;
+        }
+        const revsRes = await listSupabaseWebsiteRevisions(site.id, 20);
+        await appendV26AuditLog({
+          orgId: site.orgId,
+          websiteId: site.id,
+          actorId: session.actorId,
+          actorRole: session.role,
+          action: 'v26:website:unpublish',
+          outcome: 'allowed',
+          detail: `slug=${site.slug}`,
+        });
+        sendJson(res, 200, {
+          ok: true,
+          mode,
+          simulated: false,
+          persistence: 'supabase',
+          website: { ...updatedRes.row, revisions: revsRes.ok ? revsRes.rows : [] },
+        });
+        return;
+      }
+
+      if (action === 'rollback') {
+        const revNum = Number(body.revisionNumber);
+        const revsRes = await listSupabaseWebsiteRevisions(site.id, 50);
+        if (!revsRes.ok) {
+          sendJson(res, 503, { ok: false, error: revsRes.errorCode });
+          return;
+        }
+        const rb = rollbackToRevision(revsRes.rows, revNum);
+        if (!rb.ok) {
+          sendJson(res, 404, { ok: false, error: rb.error });
+          return;
+        }
+        const safeContent = sanitizeCmsContent(rb.content, site.cmsContent);
+        const nextRevNumber = site.currentRevision + 1;
+        const note = `Rollback to revision #${revNum}`;
+        const updatedRes = await updateSupabaseWebsite(site.id, {
+          templateId: rb.templateId,
+          cmsContent: safeContent,
+          publicProfile: {
+            ...site.publicProfile,
+            displayName: safeContent.siteTitle,
+          },
+          currentRevision: nextRevNumber,
+          updatedAt: now,
+        });
+        if (!updatedRes.ok) {
+          sendJson(res, updatedRes.status, { ok: false, error: updatedRes.errorCode });
+          return;
+        }
+        await insertSupabaseWebsiteRevision({
+          websiteId: site.id,
+          orgId: site.orgId,
+          revisionNumber: nextRevNumber,
+          templateId: rb.templateId,
+          content: safeContent,
+          savedBy: session.actorId,
+          note,
+        });
+        const refreshedRevs = await listSupabaseWebsiteRevisions(site.id, 20);
+        await appendV26AuditLog({
+          orgId: site.orgId,
+          websiteId: site.id,
+          actorId: session.actorId,
+          actorRole: session.role,
+          action: 'v26:website:rollback',
+          outcome: 'allowed',
+          detail: `from=${revNum};to=${nextRevNumber}`,
+        });
+        sendJson(res, 200, {
+          ok: true,
+          mode,
+          simulated: false,
+          persistence: 'supabase',
+          website: { ...updatedRes.row, revisions: refreshedRevs.ok ? refreshedRevs.rows : [] },
+        });
+        return;
+      }
+
+      if (action === 'suspend' || action === 'restore') {
+        const updatedRes = await updateSupabaseWebsite(site.id, {
+          publicationStatus: action === 'suspend' ? 'suspended' : 'draft',
+          updatedAt: now,
+        });
+        if (!updatedRes.ok) {
+          sendJson(res, updatedRes.status, { ok: false, error: updatedRes.errorCode });
+          return;
+        }
+        await appendV26AuditLog({
+          orgId: site.orgId,
+          websiteId: site.id,
+          actorId: session.actorId,
+          actorRole: session.role,
+          action: `v26:website:${action}`,
+          outcome: 'allowed',
+          detail: `slug=${site.slug}`,
+        });
+        sendJson(res, 200, {
+          ok: true,
+          mode,
+          simulated: false,
+          persistence: 'supabase',
+          website: updatedRes.row,
+        });
+        return;
+      }
+
+      sendJson(res, 400, { ok: false, error: 'UNSUPPORTED_ACTION' });
       return;
     }
 
+    // ====================== DEMO SANDBOX ======================
     const site = getDemoWebsiteById(websiteId);
     if (!site) {
       sendJson(res, 404, { ok: false, error: 'WEBSITE_NOT_FOUND' });
       return;
     }
 
-    // Tenant isolation check in DEMO when actorOrgId is supplied
     const actorOrgId = body.actorOrgId ? sanitizePlainText(body.actorOrgId, 80) : '';
     const isAdminModeration = action === 'suspend' || action === 'restore';
     if (!isAdminModeration && actorOrgId && actorOrgId !== site.orgId) {
@@ -441,17 +851,11 @@ export default async function v26WebsitesHandler(req: IncomingMessage, res: Serv
       return;
     }
 
-    const now = new Date().toISOString();
-
     if (action === 'save_draft') {
       const rawContent = body.cmsContent ? JSON.stringify(body.cmsContent) : '';
-      if (detectUnsafeMarkup(rawContent)) {
-        // Still sanitize strictly AND report rejected unsafe markup flag
-        const rejected = Boolean(body.strictRejectUnsafe);
-        if (rejected) {
-          sendJson(res, 400, { ok: false, error: 'UNSAFE_HTML_OR_JS_BLOCKED' });
-          return;
-        }
+      if (detectUnsafeMarkup(rawContent) && Boolean(body.strictRejectUnsafe)) {
+        sendJson(res, 400, { ok: false, error: 'UNSAFE_HTML_OR_JS_BLOCKED' });
+        return;
       }
       const nextTemplate =
         body.templateId && VALID_TEMPLATE_IDS.has(String(body.templateId))

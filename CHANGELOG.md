@@ -1,5 +1,20 @@
 # Changelog
 
+## V26.1.0 (BIZBOX 360 — Website Factory Production Hardening)
+- **CI & Smoke Test Metadata Unification:**
+  - Fixed workflow run `52699691158` smoke failure (`migrationsCount` hardcoded to `16` while repository & `releaseInfo.ts` had `17` migrations). `scripts/smoke-test.mjs` now reads `BIZBOX_VERSION_CORE`, `BIZBOX_RELEASE_LABEL`, and `BIZBOX_MIGRATIONS_COUNT` directly from `src/lib/releaseInfo.ts` and cross-checks against actual `supabase/migrations/*.sql` file count (`17`).
+  - Added `test:v22_3` through `test:v26` to `.github/workflows/e2e-playwright.yml` (preserving Chromium, Firefox, WebKit matrix) and `.github/workflows/i18n-ci.yml`.
+- **Real Supabase Website Factory Persistence (Removed Migration #17 Blocker Stub):**
+  - Removed `LIVE_WEBSITE_MUTATION_REQUIRES_MIGRATION_17` from `api/v1/websites/index.ts`.
+  - Implemented full Supabase REST persistence in `api/_shared/v26WebsiteStore.ts` for website read/create/update, revision snapshots & rollback, domain registration, lead retrieval, and NEXO org connection upserts.
+  - Enforced **server-side organization approval** (`resolveServerOrgApproval` querying `v14_organizations` and `v24_onboarding_applications`) — client-supplied `orgApproved` is never trusted.
+  - Enabled **idempotent draft auto-provisioning** (`autoProvisionDraftWebsiteForApprovedOrg`) inside `PATCH /api/v1/onboarding` when an application transitions to `approved` (creates 1 draft, never duplicates, never auto-publishes).
+  - Enabled authenticated owner/MFA-AAL2-admin **draft preview** (`?preview=1` with `Authorization: Bearer`) in `PublicBusinessWebsiteView.tsx` and `WebsiteFactoryBuilderView.tsx` while keeping `noindex,nofollow` and public published-only access.
+- **NEXO Ecosystem UI & Data Separation:**
+  - Highlighted the **4 Priority NEXO Integrations** (**NEXO ONE**, **NEXO ERP**, **VinaOffice**, **SOCIVI**) alongside the remaining 4 ecosystem contracts in `WebsiteFactoryBuilderView.tsx`, with honest `not_configured`/`disabled` states (`liveSyncEnabled = false`, `crossDomainTokenSharing = false`).
+  - Added an explicit 5-language **Shared Public Profile Fields vs Excluded Private/KYC Fields** card.
+- **Safety Locks Preserved:** All **19/19** commercial flags remain strictly **`false`**, `BIZBOX_MIGRATIONS_COUNT` remains **`17`** (no new SQL migration required), `ECOSYSTEM_CONNECTORS.length === 9`, and `isDemoMode()`, `HelpPageView`, `BusinessWikiView`, and `CommercialLandingView` remain intact.
+
 ## V26.0.0 (BIZBOX 360 — Business Website Factory & NEXO Ecosystem)
 - **Business Website Factory (`/website-factory`, `/website-builder/:slug`, `/site/:slug`):**
   - Free basic website entitlement (`free_basic_v26`: 1 website per approved org, zero payment/card required, configurable quotas, idempotent draft provisioning, zero auto-publish for unapproved orgs).

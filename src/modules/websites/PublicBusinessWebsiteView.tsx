@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { QrCodeSvg } from '../../components/QrCodeSvg';
 import { getV26Text } from '../../lib/v26I18n';
 import {
@@ -31,6 +32,7 @@ interface PublicBusinessWebsiteViewProps {
 interface PublicSiteResponse {
   ok: boolean;
   simulated?: boolean;
+  preview?: boolean;
   website?: UnifiedPublicSiteProjection & { id: string; updatedAt?: string; publishedAt?: string | null };
   error?: string;
 }
@@ -78,13 +80,19 @@ function SectionItemsGrid({ items, accentHex }: { items: WebsiteCmsItem[]; accen
 
 export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewProps) {
   const { locale, navigate } = useApp();
+  const { getAccessToken } = useAuth();
   const t = getV26Text(locale);
   const safeSlug = (slug || '').trim().toLowerCase();
+  const isPreviewRequested =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('preview') === '1' ||
+      new URLSearchParams(window.location.search).get('preview') === 'true');
 
   const [loading, setLoading] = useState(true);
   const [site, setSite] = useState<(UnifiedPublicSiteProjection & { id: string }) | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isSimulated, setIsSimulated] = useState(false);
+  const [isPreviewMode, setIsPreviewMode] = useState(isPreviewRequested);
 
   // Lead / RFQ state
   const [leadName, setLeadName] = useState('');
@@ -108,7 +116,15 @@ export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewPro
       setLoading(true);
       setErrorCode(null);
       try {
-        const res = await fetch(`/api/v1/websites?slug=${encodeURIComponent(safeSlug)}`);
+        const token = getAccessToken();
+        const headers: Record<string, string> = {};
+        if (isPreviewRequested && token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const query = isPreviewRequested
+          ? `/api/v1/websites?slug=${encodeURIComponent(safeSlug)}&preview=1`
+          : `/api/v1/websites?slug=${encodeURIComponent(safeSlug)}`;
+        const res = await fetch(query, { headers });
         const data = (await res.json()) as PublicSiteResponse;
         if (!active) return;
         if (!res.ok || !data.ok || !data.website) {
@@ -117,6 +133,7 @@ export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewPro
         } else {
           setSite(data.website);
           setIsSimulated(Boolean(data.simulated));
+          setIsPreviewMode(Boolean(data.preview || isPreviewRequested));
         }
       } catch {
         if (!active) return;
@@ -129,7 +146,7 @@ export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewPro
     return () => {
       active = false;
     };
-  }, [safeSlug]);
+  }, [safeSlug, isPreviewRequested, getAccessToken]);
 
   // Dynamic robots meta & document title (draft/unpublished strictly noindex)
   useEffect(() => {
@@ -144,7 +161,10 @@ export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewPro
       document.head.appendChild(robotsEl);
     }
     const prevRobots = robotsEl.getAttribute('content') || '';
-    robotsEl.setAttribute('content', site.robotsMeta);
+    robotsEl.setAttribute(
+      'content',
+      isPreviewMode || site.publicationStatus !== 'published' ? 'noindex,nofollow' : site.robotsMeta
+    );
 
     return () => {
       document.title = prevTitle;
@@ -208,13 +228,17 @@ export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewPro
   }
 
   if (errorCode || !site) {
+    const authPreviewMsg =
+      errorCode === 'AUTHENTICATION_REQUIRED' || errorCode === 'FORBIDDEN' || errorCode === 'TENANT_ISOLATION_DENIED'
+        ? t.v261.authRequiredForPreview
+        : t.messages.siteNotFoundDesc;
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
         <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
           <Globe className="w-6 h-6" />
         </div>
         <h1 className="text-xl font-bold text-[#101828]">{t.messages.siteNotFoundTitle}</h1>
-        <p className="text-sm text-[#475467]">{t.messages.siteNotFoundDesc}</p>
+        <p className="text-sm text-[#475467]">{authPreviewMsg}</p>
         <button
           type="button"
           onClick={() => navigate('/website-factory')}
@@ -254,8 +278,8 @@ export function PublicBusinessWebsiteView({ slug }: PublicBusinessWebsiteViewPro
             <div className="flex items-center gap-2 font-medium">
               <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
               <span>
-                {site.publicationStatus !== 'published'
-                  ? `${t.messages.siteDraftLockedTitle} • ${t.messages.draftNoindexWarning}`
+                {isPreviewMode || site.publicationStatus !== 'published'
+                  ? `${t.v261.previewBannerNote} • ${t.messages.draftNoindexWarning}`
                   : t.testFixtureNotice}
               </span>
             </div>
