@@ -43,6 +43,11 @@ import ecosystemInterestHandler from './api/v1/ecosystem/interest.ts';
 import v24OnboardingHandler from './api/v1/onboarding/index.ts';
 import v24OnboardingDocumentsHandler from './api/v1/onboarding/documents.ts';
 import v24EcosystemConnectHandler from './api/v1/ecosystem/connect.ts';
+import v26WebsitesHandler from './api/v1/websites/index.ts';
+import v26WebsiteDomainsHandler from './api/v1/websites/domains.ts';
+import v26WebsiteLeadsHandler from './api/v1/websites/leads.ts';
+import v26WebsiteSitemapHandler from './api/v1/websites/sitemap.ts';
+import v26NexoConnectionsHandler from './api/v1/nexo/connections.ts';
 import { SEED_PRODUCTS, SEED_SELLERS, SEED_SERVICES } from './src/data/seed.ts';
 import { buildCatalogIndex, queryCatalogIndex } from './src/lib/catalogScaleEngine.ts';
 import { assertStartupEnvironment, validateEnvironment } from './api/_shared/env.ts';
@@ -865,6 +870,23 @@ app.all('/api/v1/onboarding/documents', (req: Request, res: Response) => {
 });
 app.all('/api/v1/ecosystem/connect', (req: Request, res: Response) => {
   v24EcosystemConnectHandler(req, res);
+});
+
+// BIZBOX V26.0 Business Website Factory & NEXO Ecosystem API routes
+app.all('/api/v1/websites', (req: Request, res: Response) => {
+  void v26WebsitesHandler(req, res);
+});
+app.all('/api/v1/websites/domains', (req: Request, res: Response) => {
+  void v26WebsiteDomainsHandler(req, res);
+});
+app.all('/api/v1/websites/leads', (req: Request, res: Response) => {
+  void v26WebsiteLeadsHandler(req, res);
+});
+app.all('/api/v1/websites/sitemap', (req: Request, res: Response) => {
+  void v26WebsiteSitemapHandler(req, res);
+});
+app.all('/api/v1/nexo/connections', (req: Request, res: Response) => {
+  void v26NexoConnectionsHandler(req, res);
 });
 
 app.post('/api/v1/admin/demo-reset', async (req: Request, res: Response) => {

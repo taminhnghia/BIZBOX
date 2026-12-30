@@ -174,6 +174,9 @@ export type RouteName =
   | 'onboarding'
   | 'onboarding_form'
   | 'business_hub'
+  | 'website_factory'
+  | 'website_builder'
+  | 'public_website'
   | 'not_found';
 
 export interface ParsedRoute {
@@ -323,6 +326,8 @@ export function parseRoute(pathname: string): ParsedRoute {
       onboarding: 'onboarding',
       'dang-ky-doanh-nghiep': 'onboarding',
       'business-hub': 'business_hub',
+      'website-factory': 'website_factory',
+      'website-builder': 'website_builder',
     };
     if (simple[first]) return { name: simple[first], pathname: clean, urlLocale };
     return { name: 'not_found', pathname: clean, urlLocale };
@@ -384,6 +389,12 @@ export function parseRoute(pathname: string): ParsedRoute {
     if (first === 'onboarding' || first === 'dang-ky-doanh-nghiep') {
       return { name: 'onboarding_form', pathname: clean, param: slug, urlLocale };
     }
+    if (first === 'website-builder') {
+      return { name: 'website_builder', pathname: clean, param: slug, urlLocale };
+    }
+    if (first === 'site') {
+      return { name: 'public_website', pathname: clean, param: slug, urlLocale };
+    }
   }
 
   if (parts.length === 3 && second && parts[2]) {
@@ -417,7 +428,7 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE): RouteMeta {
-  const base = 'BIZBOX 360 V25.0';
+  const base = 'BIZBOX 360 V26.0';
   const seo = I18N_MESSAGES[locale]?.seo ?? I18N_MESSAGES.vi.seo;
   const nav = I18N_MESSAGES[locale]?.navigation ?? I18N_MESSAGES.vi.navigation;
   const v14Labels: Record<Locale, {
@@ -565,7 +576,7 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     onboarding: {
       title: `Đăng ký hệ sinh thái (20 biểu mẫu) | ${base}`,
-      description: 'Trung tâm đăng ký doanh nghiệp và vai trò nghiệp vụ thống nhất BIZBOX 360 V25.0.',
+      description: 'Trung tâm đăng ký doanh nghiệp và vai trò nghiệp vụ thống nhất BIZBOX 360 V26.0.',
       breadcrumbs: [
         { label: nav.home, path: '/' },
         { label: 'Onboarding', path: '/onboarding' },
@@ -573,7 +584,7 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     onboarding_form: {
       title: `${route.param || 'Biểu mẫu đăng ký'} · Onboarding | ${base}`,
-      description: 'Biểu mẫu đăng ký theo vai trò và ngành nghề trên BIZBOX 360 V25.0.',
+      description: 'Biểu mẫu đăng ký theo vai trò và ngành nghề trên BIZBOX 360 V26.0.',
       breadcrumbs: [
         { label: nav.home, path: '/' },
         { label: 'Onboarding', path: '/onboarding' },
@@ -582,10 +593,35 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     business_hub: {
       title: `Business Command Hub | ${base}`,
-      description: 'Trung tâm điều hành mua hàng, bán hàng, báo giá, tăng trưởng và kết nối TIM V25.0.',
+      description: 'Trung tâm điều hành mua hàng, bán hàng, báo giá, tăng trưởng và kết nối TIM V26.0.',
       breadcrumbs: [
         { label: nav.home, path: '/' },
         { label: 'Business Hub', path: '/business-hub' },
+      ],
+    },
+    website_factory: {
+      title: `Business Website Factory | ${base}`,
+      description: 'Tạo website doanh nghiệp miễn phí (12 mẫu ngành), liên kết gian hàng BIZBOX và hệ sinh thái NEXO.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Website Factory', path: '/website-factory' },
+      ],
+    },
+    website_builder: {
+      title: `Website Builder | ${base}`,
+      description: 'Trình chỉnh sửa nội dung, thương hiệu, tên miền và lịch sử phiên bản cho website doanh nghiệp BIZBOX 360.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: 'Website Factory', path: '/website-factory' },
+        { label: route.param || 'Builder', path: route.pathname },
+      ],
+    },
+    public_website: {
+      title: `${route.param || 'Website doanh nghiệp'} | ${base}`,
+      description: 'Trang giới thiệu doanh nghiệp trên nền tảng BIZBOX 360 Business Website Factory.',
+      breadcrumbs: [
+        { label: nav.home, path: '/' },
+        { label: route.param || 'Website', path: route.pathname },
       ],
     },
     integration_control: {
@@ -615,12 +651,12 @@ export function getRouteMeta(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE
     },
     tool_detail: {
       title: `${route.param || 'Tool'} | ${base}`,
-      description: 'BIZBOX Tools V25.0 — 60 verified business utilities connected to commerce.',
+      description: 'BIZBOX Tools V26.0 — 60 verified business utilities connected to commerce.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: 'BIZBOX Tools', path: '/tools' }, { label: route.param || '', path: route.pathname }],
     },
     pillars: {
       title: `18 Business Pillars | ${base}`,
-      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V25.0.',
+      description: 'Unified 18 business ecosystem pillars across BIZBOX 360 V26.0.',
       breadcrumbs: [{ label: nav.home, path: '/' }, { label: '18 Pillars', path: '/pillars' }],
     },
     business_360: {
@@ -1248,6 +1284,8 @@ const PRIVATE_NOINDEX_ROUTES: ReadonlySet<RouteName> = new Set([
   'super_id',
   'admin_center',
   'onboarding_form',
+  'website_factory',
+  'website_builder',
 ]);
 
 export function applyDocumentMetadata(route: ParsedRoute, locale: Locale = DEFAULT_LOCALE) {

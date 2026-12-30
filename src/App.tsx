@@ -279,6 +279,12 @@ const UniversalOnboardingView = lazy(() =>
 const BusinessCommandHubView = lazy(() =>
   import('./modules/activation/BusinessCommandHubView').then((m) => ({ default: m.BusinessCommandHubView }))
 );
+const WebsiteFactoryBuilderView = lazy(() =>
+  import('./modules/websites/WebsiteFactoryBuilderView').then((m) => ({ default: m.WebsiteFactoryBuilderView }))
+);
+const PublicBusinessWebsiteView = lazy(() =>
+  import('./modules/websites/PublicBusinessWebsiteView').then((m) => ({ default: m.PublicBusinessWebsiteView }))
+);
 
 function RouteSkeleton() {
   return (
@@ -451,6 +457,12 @@ function WorkspaceShell() {
         return <UniversalOnboardingView formSlug={route.param} />;
       case 'business_hub':
         return <ProtectedRoute workspace="account"><BusinessCommandHubView /></ProtectedRoute>;
+      case 'website_factory':
+        return <ProtectedRoute workspace="account"><WebsiteFactoryBuilderView /></ProtectedRoute>;
+      case 'website_builder':
+        return <ProtectedRoute workspace="account"><WebsiteFactoryBuilderView initialSlug={route.param} /></ProtectedRoute>;
+      case 'public_website':
+        return <PublicBusinessWebsiteView slug={route.param} />;
       case 'journal':
         return <JournalPageView />;
       case 'legal':

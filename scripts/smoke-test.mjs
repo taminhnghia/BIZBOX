@@ -45,7 +45,7 @@ async function run() {
   // 1. Health endpoint
   const health = await fetchJson('/api/v1/health');
   check('GET /api/v1/health returns 200 JSON', health.status === 200 && health.contentType.includes('application/json') && health.json !== null);
-  check('Health reports version 25.0.0-demo', health.json?.version === '25.0.0-demo', `got ${health.json?.version}`);
+  check('Health reports version 26.0.0-demo', health.json?.version === '26.0.0-demo', `got ${health.json?.version}`);
   check('Health reports 5 supportedLocales (vi/en/zh/ja/ko)', Array.isArray(health.json?.supportedLocales) && health.json.supportedLocales.length === 5, `got ${JSON.stringify(health.json?.supportedLocales)}`);
   check('Health reports securityControls.xlsxDependencyRemoved: true', health.json?.securityControls?.xlsxDependencyRemoved === true, `got ${JSON.stringify(health.json?.securityControls)}`);
   check(
@@ -66,9 +66,9 @@ async function run() {
 
   // 1b. Non-sensitive version metadata endpoint (V22.3)
   const versionRes = await fetchJson('/api/v1/version');
-  check('GET /api/v1/version returns 200 JSON with 25.0.0-demo and no secrets',
+  check('GET /api/v1/version returns 200 JSON with 26.0.0-demo and no secrets',
     versionRes.status === 200 &&
-      versionRes.json?.version === '25.0.0-demo' &&
+      versionRes.json?.version === '26.0.0-demo' &&
       versionRes.json?.nodeEngine === '22.x' &&
       versionRes.json?.migrationsCount === 16 &&
       versionRes.json?.secretsExposed === false &&
@@ -220,7 +220,7 @@ async function run() {
   check(
     'GET /api/v1/commerce/overview returns 12 workflow stages and 8 supplier classes',
     commerceRes.status === 200 &&
-      commerceRes.json?.version === '25.0.0-demo' &&
+      commerceRes.json?.version === '26.0.0-demo' &&
       commerceRes.json?.workflowStages?.length === 12 &&
       commerceRes.json?.supplierClassifications?.length === 8,
     `status=${commerceRes.status}`
@@ -343,7 +343,7 @@ async function run() {
   check(
     'GET /api/v1/tools/catalog returns 60 business tools across 6 categories',
     toolsCatalogRes.status === 200 &&
-      toolsCatalogRes.json?.version === '25.0.0' &&
+      toolsCatalogRes.json?.version === '26.0.0' &&
       toolsCatalogRes.json?.count === 60 &&
       Array.isArray(toolsCatalogRes.json?.categories) &&
       toolsCatalogRes.json.categories.length === 6 &&
@@ -355,7 +355,7 @@ async function run() {
   check(
     'GET /api/v1/v15/ecosystem-summary returns 18 pillars, 30 admin modules, 60 tools',
     v15SummaryRes.status === 200 &&
-      v15SummaryRes.json?.version === '25.0.0' &&
+      v15SummaryRes.json?.version === '26.0.0' &&
       v15SummaryRes.json?.pillarsCount === 18 &&
       v15SummaryRes.json?.adminModulesCount === 30 &&
       v15SummaryRes.json?.toolsCount === 60,

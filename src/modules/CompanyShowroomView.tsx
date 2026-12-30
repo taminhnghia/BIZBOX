@@ -773,6 +773,7 @@ export function CompanyStudioView() {
             <button type="button" onClick={() => navigate('/referrals')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản lý giới thiệu</button>
             <button type="button" onClick={() => navigate('/company-onboarding')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Đăng ký hồ sơ 8 bước</button>
             <button type="button" onClick={() => navigate('/crm')} className="h-10 border border-[#E4E7EC] rounded font-medium hover:border-[#155EEF] cursor-pointer">Quản trị khách hàng riêng</button>
+            <button type="button" onClick={() => navigate('/website-factory')} className="col-span-2 h-10 border border-[#155EEF]/40 bg-[#EFF8FF] text-[#155EEF] rounded font-semibold hover:bg-[#D1E9FF] cursor-pointer">Website Factory miễn phí & Hệ sinh thái NEXO</button>
           </div>
         </div>
       </div>

@@ -1,5 +1,21 @@
 # Changelog
 
+## V26.0.0 (BIZBOX 360 — Business Website Factory & NEXO Ecosystem)
+- **Business Website Factory (`/website-factory`, `/website-builder/:slug`, `/site/:slug`):**
+  - Free basic website entitlement (`free_basic_v26`: 1 website per approved org, zero payment/card required, configurable quotas, idempotent draft provisioning, zero auto-publish for unapproved orgs).
+  - **12 responsive industry templates** (`corporate`, `manufacturing`, `trading`, `retail`, `fnb`, `real_estate`, `travel`, `education`, `technology`, `logistics`, `agriculture`, `professional_services`) with 5-language labels & descriptions.
+  - Structured safe CMS editor & public renderer (zero arbitrary JavaScript / raw HTML / `dangerouslySetInnerHTML`), branding (colors, safe fonts, HTTPS logo/banner), Desktop/Mobile preview, offline QR Code, Call/Zalo/Facebook CTAs, revision history & rollback, and bidirectional BIZBOX Storefront links.
+- **Unified Data Separation, Domains, SEO & Leads:**
+  - Strictly excludes internal tax ID, KYC notes, and private verification doc paths from public website projections.
+  - Anti-SSRF & anti-domain-takeover custom domain registration generating DNS TXT verification tokens (`live_activation_enabled = false`).
+  - Dynamic XML sitemap (`/api/v1/websites/sitemap`) emitting strictly `published` websites only; draft/unpublished sites always emit `noindex,nofollow`.
+  - Public lead/RFQ capture (`/api/v1/websites/leads`) with rate limit, honeypot spam trap, mandatory consent, and zero raw PII in audit logs.
+- **NEXO Ecosystem Contracts (`/api/v1/nexo/connections`):**
+  - Standardized 8-platform V26 contract wrapper (`nexo-one`, `nexo-erp`, `vinaoffice`, `socivi`, `vietsource`, `viecai`, `ntrip`, `nestra`) preserving `ECOSYSTEM_CONNECTORS.length === 9`, honest `not_configured`/`disabled` states, `live_sync_enabled = false`, and `cross_domain_token_sharing = false`.
+- **Admin Center Tab & Additive SQL Migration #17:**
+  - Added **Website Factory** tab in `AdminCenter30View.tsx` and additive migration `supabase/migrations/20270103_v26_0_website_factory_nexo.sql` (7 tables with strict RLS, append-only audit trigger, single-free-site unique partial index, and `bizbox_v26_readiness_check()` RPC).
+- **Commercial Flag Lock & Localization:** All **19/19** commercial flags remain strictly **`false`** (`13` V23 + `3` V24 + `3` V26). Added `V26_I18N` with 100% key parity across `vi / en / zh / ja / ko`. Total routes: **168**.
+
 ## V25.0.0 (BIZBOX 360 — Customer Zero & Final Production Hardening)
 - **Server-Side Security & Tenant Hardening:**
   - `PATCH /api/v1/onboarding` now loads authoritative application state (`workflow_status`, `owner_user_id`) from Supabase by validated UUID — eliminating client spoofing of `currentStatus` / `ownerUserId`.

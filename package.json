@@ -1,7 +1,7 @@
 {
   "name": "bizbox-platform",
   "private": true,
-  "version": "25.0.0",
+  "version": "26.0.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -24,6 +24,7 @@
     "test:v23": "tsx scripts/verify-v23-commercial-membership.ts",
     "test:v24": "tsx scripts/verify-v24-activation.ts",
     "test:v25": "tsx scripts/verify-v25-hardening.ts",
+    "test:v26": "tsx scripts/verify-v26-website-factory.ts",
     "e2e": "node scripts/e2e-check.mjs",
     "i18n:audit": "node scripts/i18n-audit.mjs",
     "i18n:parity": "tsx scripts/i18n-parity.mjs",

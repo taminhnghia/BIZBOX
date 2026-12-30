@@ -6,6 +6,7 @@ import {
   Database,
   Download,
   Eye,
+  Globe,
   LayoutGrid,
   Plus,
   RefreshCw,
@@ -24,7 +25,7 @@ import {
 import type { Locale } from '../data/types';
 
 type AdminCat = 'all' | AdminModuleGroupMeta['category'];
-type WorkspaceTab = 'overview' | 'onboarding' | 'data' | 'audit' | 'modules';
+type WorkspaceTab = 'overview' | 'onboarding' | 'websites' | 'data' | 'audit' | 'modules';
 type DomainKey =
   | 'organizations'
   | 'users'
@@ -130,7 +131,7 @@ const COPY: Record<
   }
 > = {
   vi: {
-    eyebrow: 'Trung tâm điều hành hợp nhất · BIZBOX 360 V25.0',
+    eyebrow: 'Trung tâm điều hành hợp nhất · BIZBOX 360 V26.0',
     title: 'Unified Admin Command Center',
     subtitle: 'Điều hành toàn bộ doanh nghiệp, người dùng, tổ chức, phân quyền, dữ liệu chủ MD01–MD40, nhập liệu, kiểm duyệt, kiểm toán và trạng thái GoLive trên cùng một không gian.',
     roleLabel: 'Vai trò tối thiểu',
@@ -168,7 +169,7 @@ const COPY: Record<
     errorPrefix: 'Lỗi máy chủ',
   },
   en: {
-    eyebrow: 'Unified Operations Center · BIZBOX 360 V25.0',
+    eyebrow: 'Unified Operations Center · BIZBOX 360 V26.0',
     title: 'Unified Admin Command Center',
     subtitle: 'Operate companies, users, organizations, RBAC, MD01–MD40 master data, imports, moderation, audit logs, and GoLive readiness inside one workspace.',
     roleLabel: 'Minimum role',
@@ -206,7 +207,7 @@ const COPY: Record<
     errorPrefix: 'Server error',
   },
   zh: {
-    eyebrow: '统一管理中心 · BIZBOX 360 V25.0',
+    eyebrow: '统一管理中心 · BIZBOX 360 V26.0',
     title: 'Unified Admin Command Center',
     subtitle: '在一个工作区统一管理企业、用户、组织、权限、MD01–MD40主数据、导入、审核、审计日志与上线状态。',
     roleLabel: '最低权限',
@@ -244,7 +245,7 @@ const COPY: Record<
     errorPrefix: '服务器错误',
   },
   ja: {
-    eyebrow: '統合管理センター · BIZBOX 360 V25.0',
+    eyebrow: '統合管理センター · BIZBOX 360 V26.0',
     title: 'Unified Admin Command Center',
     subtitle: '企業・ユーザー・組織・権限・MD01–MD40マスタ・インポート・審査・監査ログ・公開準備を単一画面で統合管理します。',
     roleLabel: '必要ロール',
@@ -282,7 +283,7 @@ const COPY: Record<
     errorPrefix: 'サーバーエラー',
   },
   ko: {
-    eyebrow: '통합 관리 센터 · BIZBOX 360 V25.0',
+    eyebrow: '통합 관리 센터 · BIZBOX 360 V26.0',
     title: 'Unified Admin Command Center',
     subtitle: '기업, 사용자, 조직, 권한, MD01–MD40 마스터 데이터, 가져오기, 검수, 감사 로그 및 출시 준비 상태를 하나의 공간에서 관리합니다.',
     roleLabel: '최소 역할',
@@ -368,6 +369,12 @@ export function AdminCenter30View() {
   const [onboardingRows, setOnboardingRows] = useState<Array<Record<string, unknown>>>([]);
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
+
+  // Website Factory & NEXO Admin state (V26)
+  const [websiteSummary, setWebsiteSummary] = useState<Record<string, unknown> | null>(null);
+  const [websiteRows, setWebsiteRows] = useState<Array<Record<string, unknown>>>([]);
+  const [websiteBusy, setWebsiteBusy] = useState(false);
+  const [websiteError, setWebsiteError] = useState<string | null>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [newSlug, setNewSlug] = useState('');
   const [newNameVi, setNewNameVi] = useState('');
@@ -558,6 +565,54 @@ export function AdminCenter30View() {
     }
   };
 
+  const loadWebsitesOverview = useCallback(async () => {
+    setWebsiteBusy(true);
+    setWebsiteError(null);
+    try {
+      const headers = demo ? {} : getAuthHeaders();
+      const res = await fetch('/api/v1/websites?view=admin-overview', { headers });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        summary?: Record<string, unknown>;
+        websites?: Array<Record<string, unknown>>;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setWebsiteError(data.error || `HTTP_${res.status}`);
+      } else {
+        setWebsiteSummary(data.summary ?? null);
+        setWebsiteRows(data.websites ?? []);
+      }
+    } catch {
+      setWebsiteError('NETWORK_ERROR');
+    } finally {
+      setWebsiteBusy(false);
+    }
+  }, [demo, getAuthHeaders]);
+
+  const handleModerateWebsite = async (websiteId: string, action: 'suspend' | 'restore') => {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(demo ? {} : getAuthHeaders()),
+      };
+      const res = await fetch('/api/v1/websites', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ websiteId, action }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        toast(data.error || 'MODERATION_FAILED', 'warning');
+        return;
+      }
+      toast(`${action === 'suspend' ? 'Suspended' : 'Restored'} (${websiteId.slice(0, 8)})`, 'success');
+      void loadWebsitesOverview();
+    } catch {
+      toast('NETWORK_ERROR', 'warning');
+    }
+  };
+
   useEffect(() => {
     if (tab === 'overview') void loadOverview();
   }, [tab, loadOverview]);
@@ -565,6 +620,10 @@ export function AdminCenter30View() {
   useEffect(() => {
     if (tab === 'onboarding') void loadOnboardingQueue();
   }, [tab, loadOnboardingQueue]);
+
+  useEffect(() => {
+    if (tab === 'websites') void loadWebsitesOverview();
+  }, [tab, loadWebsitesOverview]);
 
   useEffect(() => {
     if (tab === 'data') void loadMasterData();
@@ -814,6 +873,20 @@ export function AdminCenter30View() {
                   : 'Xét duyệt Onboarding',
               icon: ShieldCheck,
             },
+            {
+              id: 'websites' as WorkspaceTab,
+              label:
+                locale === 'en'
+                  ? 'Website Factory'
+                  : locale === 'zh'
+                  ? '建站工厂'
+                  : locale === 'ja'
+                  ? 'Website Factory'
+                  : locale === 'ko'
+                  ? '웹사이트 팩토리'
+                  : 'Website Factory',
+              icon: Globe,
+            },
             { id: 'data' as WorkspaceTab, label: c.tabData, icon: Database },
             { id: 'audit' as WorkspaceTab, label: c.tabAudit, icon: Activity },
             { id: 'modules' as WorkspaceTab, label: c.tabModules, icon: LayoutGrid },
@@ -1008,6 +1081,134 @@ export function AdminCenter30View() {
                                 reject
                               </button>
                             </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {tab === 'websites' && (
+        <section className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-[#101828]">Website Factory & NEXO Ecosystem (V26.0)</h2>
+              <p className="text-xs text-[#475467]">
+                {locale === 'en'
+                  ? 'Free basic websites (12 templates), custom domain verification, quotas, moderation, and honest NEXO status.'
+                  : 'Quản trị website doanh nghiệp miễn phí (12 mẫu ngành), tên miền, hạn mức, kiểm duyệt và trạng thái NEXO.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadWebsitesOverview()}
+                className="h-9 px-3 rounded-md border border-[#D0D5DD] text-xs font-semibold text-[#101828] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${websiteBusy ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/website-factory')}
+                className="h-9 px-3 rounded-md bg-[#101828] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                Open Factory
+              </button>
+            </div>
+          </div>
+
+          {websiteError && (
+            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              {websiteError}
+            </div>
+          )}
+
+          {websiteSummary && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+              {[
+                { label: 'Total Sites', value: String(websiteSummary.totalWebsites ?? 0) },
+                { label: 'Draft', value: String(websiteSummary.draftCount ?? 0) },
+                { label: 'Published', value: String(websiteSummary.publishedCount ?? 0) },
+                { label: 'Suspended', value: String(websiteSummary.suspendedCount ?? 0) },
+                { label: 'Templates', value: String(websiteSummary.templatesCount ?? 12) },
+                { label: 'Leads / RFQ', value: String(websiteSummary.leadsCount ?? 0) },
+              ].map((kpi) => (
+                <div key={kpi.label} className="rounded-lg border border-[#E4E7EC] p-3 bg-[#F9FAFB]">
+                  <p className="text-[11px] text-[#475467]">{kpi.label}</p>
+                  <p className="text-xl font-bold text-[#101828] mt-0.5">{kpi.value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="rounded-lg border border-[#E4E7EC] bg-slate-50 px-3 py-2 text-[11px] text-[#344054]">
+            Free Plan Quota: 1 website / approved org • 10 pages • 25 MB • 10,000 views/mo • card_required=false • live_billing=false • live_nexo_sync=false
+          </div>
+
+          <div className="overflow-x-auto border border-[#E4E7EC] rounded-lg">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F9FAFB] border-b border-[#E4E7EC] text-[#475467]">
+                <tr>
+                  <th className="py-2.5 px-3 font-semibold">Slug</th>
+                  <th className="py-2.5 px-3 font-semibold">Template</th>
+                  <th className="py-2.5 px-3 font-semibold">Status</th>
+                  <th className="py-2.5 px-3 font-semibold">Revision</th>
+                  <th className="py-2.5 px-3 font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC]">
+                {websiteRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-6 px-3 text-center text-[#667085]">
+                      {websiteBusy ? 'Loading...' : 'No websites registered yet.'}
+                    </td>
+                  </tr>
+                ) : (
+                  websiteRows.map((row) => {
+                    const id = String(row.id || '');
+                    const slug = String(row.slug || '');
+                    const status = String(row.publicationStatus || 'draft');
+                    return (
+                      <tr key={id}>
+                        <td className="py-2.5 px-3 font-mono text-[#101828]">/site/{slug}</td>
+                        <td className="py-2.5 px-3 text-[#475467]">{String(row.templateId || '')}</td>
+                        <td className="py-2.5 px-3">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-[#101828] font-semibold">
+                            {status}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-[#475467]">#{String(row.currentRevision || 1)}</td>
+                        <td className="py-2.5 px-3 flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/site/${slug}`)}
+                            className="px-2 py-1 rounded border border-[#D0D5DD] hover:bg-slate-50 cursor-pointer"
+                          >
+                            View
+                          </button>
+                          {status === 'suspended' ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleModerateWebsite(id, 'restore')}
+                              className="px-2 py-1 rounded bg-emerald-600 text-white cursor-pointer"
+                            >
+                              Restore
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void handleModerateWebsite(id, 'suspend')}
+                              className="px-2 py-1 rounded bg-rose-600 text-white cursor-pointer"
+                            >
+                              Suspend
+                            </button>
                           )}
                         </td>
                       </tr>

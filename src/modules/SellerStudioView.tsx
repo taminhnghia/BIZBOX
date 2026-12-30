@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Globe,
   Package,
   Plus,
   RotateCcw,
@@ -72,6 +73,7 @@ export function SellerStudioView() {
     bookings,
     rfqs,
     toast,
+    navigate,
   } = useApp();
 
   const [tab, setTab] = useState<'dashboard' | 'onboarding' | 'products' | 'import' | 'storefront'>('dashboard');
@@ -365,6 +367,14 @@ export function SellerStudioView() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => navigate('/website-factory')}
+            className="h-9 px-3.5 text-xs font-semibold rounded-md border border-[#155EEF]/40 bg-[#EFF8FF] text-[#155EEF] inline-flex items-center gap-1.5 hover:bg-[#D1E9FF] cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            Website Factory (0đ)
+          </button>
         </div>
       </div>
 
