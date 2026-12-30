@@ -20,7 +20,9 @@
 | Duplicate EAN-13 Barcodes | **0** | PASS (0 duplicates) |
 | Active SKUs | **204** | Verified from column `Trạng Thái SP` |
 | Configurable On Request SKUs | **75** | Verified from column `Trạng Thái SP` |
-| Verified public image URLs | **0 / 96** | Marked `PENDING_APPROVED_MEDIA_MANIFEST` (zero fabricated URLs) |
+| Verified official source image matches | **96 / 96** (`56` unique assets) | HTTP 200 `image/*` from `roarcoffee.vn/roar-snapshot.json`; **0** unmatched; **0** fabricated packaging |
+| Optimized thumbnails generated | **56 / 56** (`23.70 MB → 902.0 KB`, `-96.3%`) | Saved in `public/assets/roar-thumbs/` (`<=320×320`, progressive JPEG) |
+| Image usage rights approved | **0 / 96** | Strictly held at `PENDING_TIM_RIGHTS_APPROVAL` (see `ROAR_MEDIA_CONTACT_SHEET.html`) |
 
 ## GS1 VN Barcode Range Breakdown (`893531280`)
 
@@ -38,19 +40,20 @@
 
 ## Honest Data Boundaries & Pending Owner Confirmations
 
-1. **Missing JSON File in ROAR-Coffee-V3**: `public/assets/aistudio/ROAR-COFFEE-Catalog-AIStudio-893531280-20261214_814685dd.json` returned HTTP 404 on GitHub `main`, and `https://roarcoffee.vn/api/products` returned `NOT_FOUND`. The official workbook `public/exports/ROAR-COFFEE-SKU-Barcode-893531280.xlsx` returned HTTP 200 and was used as the authoritative source.
-2. **Prices & Inventory**: All VND/USD prices and stock counts exported here are **workbook snapshots** (`roar_v3_xlsx_snapshot`), NOT live ERP inventory. Confirm live pricing/stock before enabling public checkout.
-3. **Wholesale 5-Tier Rates**: The 5-tier bracket definitions (`1 kg`, `5–19 kg`, `20–49 kg`, `50–99 kg`, `≥100 kg`) come directly from `src/lib/pricing.ts`; per-SKU contract rates remain `PENDING_LIVE_ERP_TIER_RATES`.
-4. **Images**: No image URLs were fabricated. Exported entries carry `PENDING_APPROVED_MEDIA_MANIFEST` until TIM approves a public media CDN manifest.
-5. **Legal Entity**: Legal name, tax ID (MST), legal street address, and hotline remain `null` / `PENDING_OWNER_INPUT`.
+1. **Source Resolution**: Workbook `public/exports/ROAR-COFFEE-SKU-Barcode-893531280.xlsx` supplied the 96 parent products / 279 SKUs / 279 valid GS1 EAN-13 barcodes. Authorized product image keys were resolved read-only from `https://roarcoffee.vn/roar-snapshot.json` (`96/96` matched, `0` unmatched, `56` unique HTTP-200 `image/*` source files).
+2. **Snapshot vs. Live Prices & Inventory (CRITICAL DISTINCTION)**: All VND/USD prices and stock quantities in `ROAR_PRODUCT_MASTER.*`, `ROAR_PRODUCT_VARIANTS.csv`, and `ROAR_WHOLESALE_PRICING.csv` are **`WORKBOOK_SNAPSHOT_NOT_LIVE_ERP`** (`roar_v3_xlsx_snapshot`), **NOT live ERP prices or live warehouse stock**. Live checkout MUST NOT use snapshot numbers without real ERP confirmation.
+3. **Wholesale 5-Tier Rates**: The 5-tier bracket definitions (`1 kg`, `5–19 kg`, `20–49 kg`, `50–99 kg`, `≥100 kg`) come from `src/lib/pricing.ts`; per-SKU contract rates remain `PENDING_LIVE_ERP_TIER_RATES`.
+4. **Media Rights Hold**: Real thumbnails are generated strictly from authorized ROAR-Coffee-V3 images without altering packaging identity. All `96` entries remain `PENDING_TIM_RIGHTS_APPROVAL` until TIM reviews `ROAR_MEDIA_CONTACT_SHEET.html` and approves usage rights.
+5. **Legal Entity (TIM Official Decision)**: `ROAR Coffee` is a commercial brand owned by **`CÔNG TY CỔ PHẦN ĐẦU TƯ AG`** (ONE legal entity, ONE shared tax ID). Tax ID (MST), legal street address, official branches, and hotline remain `null` / `PENDING_OWNER_INPUT`.
 
 ## Reusable Package Files
 
-1. `ROAR_PRODUCT_MASTER.json`
-2. `ROAR_PRODUCT_MASTER.csv`
-3. `ROAR_PRODUCT_VARIANTS.csv`
-4. `ROAR_PRODUCT_IMAGES.json`
-5. `ROAR_WHOLESALE_PRICING.csv`
-6. `ROAR_BRAND_PROFILE.json`
+1. `ROAR_PRODUCT_MASTER.json` (preserved byte-for-byte — 96 parents / 279 SKUs)
+2. `ROAR_PRODUCT_MASTER.csv` (preserved byte-for-byte)
+3. `ROAR_PRODUCT_VARIANTS.csv` (preserved byte-for-byte)
+4. `ROAR_PRODUCT_IMAGES.json` (`v1.1` — 96/96 matched official source URLs + thumbnails + SHA-256, `rightsStatus: PENDING_TIM_RIGHTS_APPROVAL`)
+5. `ROAR_WHOLESALE_PRICING.csv` (preserved byte-for-byte — **SNAPSHOT ONLY**)
+6. `ROAR_BRAND_PROFILE.json` (updated for TIM's official AG ownership decision)
 7. `ROAR_CATALOG_EXPORT_REPORT.md`
-8. `ROAR_EXPORT_SHA256.txt`
+8. `ROAR_EXPORT_SHA256.txt` (7/7 verified matching SHA-256 checksums)
+9. `ROAR_MEDIA_CONTACT_SHEET.html` (visual approval contact sheet for all 96 products) + `public/assets/roar-thumbs/` (56 optimized thumbnails)

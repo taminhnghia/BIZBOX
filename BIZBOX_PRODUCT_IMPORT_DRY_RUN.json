@@ -8,15 +8,31 @@
     "NEXO_ECOMMERCE"
   ],
   "enterpriseKey": "roar-coffee",
+  "ownerLegalEntityName": "CÔNG TY CỔ PHẦN ĐẦU TƯ AG",
+  "brandRelationship": "commercial_brand_owned_by_ag",
+  "separateLegalEntity": false,
   "targetOrgId": null,
-  "targetOrgMappingStatus": "PENDING_OWNER_VERIFIED_ORG_UUID",
+  "targetOrgMappingStatus": "PENDING_OWNER_VERIFIED_AG_ORG_UUID",
+  "pricingDataClassification": "WORKBOOK_SNAPSHOT_NOT_LIVE_ERP",
+  "inventoryDataClassification": "WORKBOOK_SNAPSHOT_NOT_LIVE_ERP",
+  "liveErpSyncEnabled": false,
+  "mediaManifest": {
+    "file": "ROAR_PRODUCT_IMAGES.json",
+    "contactSheet": "ROAR_MEDIA_CONTACT_SHEET.html",
+    "matchedParentProducts": 96,
+    "unmatchedParentProducts": 0,
+    "uniqueAuthorizedSourceAssets": 56,
+    "optimizedThumbnailsGenerated": 56,
+    "rightsStatus": "PENDING_TIM_RIGHTS_APPROVAL",
+    "approvedForPublish": 0
+  },
   "quarantinedLegacyDemoSeeds": [
     {
       "id": "prod-coffee-roar",
       "brandId": "br-roar",
-      "source": "src/data/seed.ts",
+      "source": "src/data/seed.ts:515",
       "action": "QUARANTINE_DO_NOT_IMPORT",
-      "reason": "Legacy synthetic DEMO seed record — replaced by verified GS1 workbook export."
+      "reason": "Legacy synthetic DEMO seed record containing outdated invoiceIssuer 'Công ty TNHH ROAR Coffee (VAT 8%)' — replaced by verified GS1 workbook export under CÔNG TY CỔ PHẦN ĐẦU TƯ AG."
     }
   ],
   "sourceSummary": {
@@ -38,7 +54,9 @@
     "zeroDuplicateSkus": true,
     "zeroDuplicateBarcodes": true,
     "zeroFabricatedImages": true,
-    "zeroFabricatedLegalData": true
+    "zeroAutoApprovedImageRights": true,
+    "zeroFabricatedLegalData": true,
+    "snapshotVsLiveSeparated": true
   },
   "sampleMappedRecords": [
     {

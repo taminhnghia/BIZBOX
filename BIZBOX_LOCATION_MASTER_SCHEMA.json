@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BIZBOX LocationMasterRecord",
+  "version": "v26.3-proposal",
+  "appliedToProductionDb": false,
+  "type": "object",
+  "required": ["id", "code", "legalEntityId", "associatedBrandIds", "locationType", "name", "operationalStatus", "isTestFixture"],
+  "properties": {
+    "id": { "type": "string" },
+    "code": { "type": "string" },
+    "legalEntityId": { "type": "string", "description": "Owning legal entity ID for invoices and tax reporting" },
+    "parentOperatingUnitId": { "type": ["string", "null"] },
+    "associatedBrandIds": { "type": "array", "items": { "type": "string" }, "description": "Supports shared multi-brand locations" },
+    "locationType": {
+      "type": "string",
+      "enum": ["headquarters", "branch", "representative_office", "business_location", "retail_store", "factory", "warehouse", "showroom", "distribution_center", "franchise_partner"]
+    },
+    "name": { "type": "string" },
+    "registeredAddress": { "type": ["string", "null"] },
+    "operatingAddress": { "type": ["string", "null"] },
+    "taxOrDependentUnitId": { "type": ["string", "null"] },
+    "contactEmail": { "type": ["string", "null"] },
+    "contactPhone": { "type": ["string", "null"] },
+    "operatingHours": { "type": ["string", "null"] },
+    "coordinates": {
+      "type": ["object", "null"],
+      "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } }
+    },
+    "responsibleManagerUserId": { "type": ["string", "null"] },
+    "departmentCodes": { "type": "array", "items": { "type": "string" } },
+    "costCenterCode": { "type": ["string", "null"] },
+    "profitCenterCode": { "type": ["string", "null"] },
+    "warehouseIds": { "type": "array", "items": { "type": "string" } },
+    "storefrontSlugs": { "type": "array", "items": { "type": "string" } },
+    "websiteUrls": { "type": "array", "items": { "type": "string" } },
+    "operationalStatus": { "type": "string", "enum": ["planned", "pending_owner_input", "active", "temporarily_closed", "closed"] },
+    "openedAt": { "type": ["string", "null"] },
+    "closedAt": { "type": ["string", "null"] },
+    "isTestFixture": { "type": "boolean" },
+    "auditHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": { "type": "string" },
+          "actor": { "type": "string" },
+          "action": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "ag-roar-legal-entity-mapping-v1.0",
+  "ownerDecisionStatus": "CONFIRMED_BY_TIM",
+  "supersedes": "All prior assumptions treating ROAR Coffee as a separate legal entity",
+  "productionWrites": 0,
+  "legalEntity": {
+    "canonicalKey": "le-ag-canonical",
+    "code": "AG-LE-001",
+    "legalName": "CÔNG TY CỔ PHẦN ĐẦU TƯ AG",
+    "countryCode": "VN",
+    "taxId": null,
+    "taxIdStatus": "PENDING_OWNER_GPKD_CONFIRMATION",
+    "registeredAddress": null,
+    "registeredAddressStatus": "PENDING_OWNER_INPUT",
+    "productionOrgUuid": null,
+    "productionOrgUuidStatus": "PENDING_OWNER_VERIFIED_DB_LOOKUP",
+    "separateLegalEntitiesAllowed": false,
+    "duplicateTaxIdsAllowed": false
+  },
+  "parentOrganization": {
+    "code": "AG",
+    "displayName": "AG",
+    "corporateBrandId": "brand-ag-corporate",
+    "bizboxFreeWebsiteEntitlement": "allocated_free_corporate"
+  },
+  "brands": [
+    {
+      "brandId": "brand-ag-corporate",
+      "brandCode": "AG-BR-CORP",
+      "brandName": "AG (Corporate Brand)",
+      "ownership": "owned_by_le-ag-canonical",
+      "sharesLegalEntityAndTaxId": true,
+      "storefrontSlug": "ag-investment",
+      "websitePolicy": "Receives the 1 free basic website entitlement per legal entity (free_basic_v26), subject to server verification approval."
+    },
+    {
+      "brandId": "brand-roar-coffee",
+      "brandCode": "AG-BR-ROAR",
+      "brandName": "ROAR Coffee",
+      "ownership": "owned_by_le-ag-canonical",
+      "sharesLegalEntityAndTaxId": true,
+      "doNotRegisterAsSeparateLegalEntity": true,
+      "officialExternalWebsite": "https://roarcoffee.vn/",
+      "preserveExternalWebsite": true,
+      "canonicalCatalogSource": "https://github.com/taminhnghia/ROAR-Coffee-V3 (public/exports/ROAR-COFFEE-SKU-Barcode-893531280.xlsx)",
+      "exportedCatalogCounts": {
+        "parentProducts": 96,
+        "variantSkus": 279,
+        "validGs1Ean13": 279
+      },
+      "storefrontSlug": "roar-coffee",
+      "websitePolicy": "Retains official https://roarcoffee.vn/ + dedicated BIZBOX brand storefront. Additional free website inside BIZBOX requires separate owner-approved entitlement change (uq_v26_websites_org_free_plan enforces 1 per org_id)."
+    }
+  ],
+  "ecosystemIdentityAlignment": {
+    "legalEntityKey": "le-ag-canonical",
+    "systems": ["BIZBOX", "NEXO_ONE", "NEXO_ERP", "VINAOFFICE", "NEXA", "SOCIVI", "ROAR_COFFEE_V3"],
+    "liveSyncEnabled": false,
+    "financialTransactionsEnabled": false
+  },
+  "quarantinedLegacyReferences": [
+    {
+      "source": "src/data/seed.ts:515",
+      "value": "Công ty TNHH ROAR Coffee (VAT 8%)",
+      "action": "QUARANTINED_SUPERSEDED_BY_OWNER_DECISION"
+    },
+    {
+      "source": "src/lib/v26WebsiteFactoryEngine.ts:910,923",
+      "value": "00000000-0000-4000-8000-0000000000a6 / 00000000-0000-4000-8000-0000000000b0",
+      "action": "TEST_FIXTURE_ONLY_NEVER_PRODUCTION_ORG_ID"
+    }
+  ]
+}

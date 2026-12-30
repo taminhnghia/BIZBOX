@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "ag-roar-reconciliation-dry-run-v1.0",
+  "dryRunOnly": true,
+  "productionWrites": 0,
+  "destructiveActions": 0,
+  "ownerDecisionApplied": "ROAR Coffee is a commercial brand owned by CÔNG TY CỔ PHẦN ĐẦU TƯ AG (one legal entity, one tax ID).",
+  "inventoryDiscoveredInCodebase": {
+    "agRealRecordsInProdDb": "NOT_QUERIED_BY_SANDBOX (requires authenticated Supabase read by TIM)",
+    "agTestFixtures": [
+      {
+        "source": "src/lib/v26WebsiteFactoryEngine.ts:910",
+        "orgId": "00000000-0000-4000-8000-0000000000a6",
+        "slug": "cong-ty-co-phan-dau-tu-ag",
+        "classification": "TEST_FIXTURE_ONLY",
+        "proposedAction": "KEEP_FOR_AUTOMATED_TESTS_ONLY_NEVER_SEED_PROD"
+      }
+    ],
+    "roarTestFixtures": [
+      {
+        "source": "src/lib/v26WebsiteFactoryEngine.ts:923",
+        "orgId": "00000000-0000-4000-8000-0000000000b0",
+        "slug": "roar-coffee",
+        "classification": "TEST_FIXTURE_ONLY",
+        "proposedAction": "TAG_AS_BRAND_FIXTURE_NOT_SEPARATE_LEGAL_TENANT"
+      }
+    ],
+    "roarDemoRecords": [
+      {
+        "source": "src/data/seed.ts:172",
+        "id": "br-roar",
+        "name": "ROAR Coffee Roastery",
+        "classification": "DEMO_SEED",
+        "proposedAction": "REMAP_OWNER_TO_AG_IN_FUTURE_CLEANUP_OR_KEEP_DEMO_ISOLATED"
+      },
+      {
+        "source": "src/data/seed.ts:487",
+        "id": "prod-coffee-roar",
+        "brandId": "br-roar",
+        "classification": "DEMO_SEED",
+        "proposedAction": "QUARANTINE_REPLACE_WITH_ROAR_PRODUCT_MASTER_JSON"
+      },
+      {
+        "source": "src/data/seed.ts:515",
+        "value": "invoiceIssuer: 'Công ty TNHH ROAR Coffee (VAT 8%)'",
+        "classification": "OUTDATED_DEMO_STRING",
+        "proposedAction": "FLAG_SUPERSEDED_MUST_NOT_USE_IN_PRODUCTION_INVOICES"
+      },
+      {
+        "source": "src/data/ecosystemSeed.ts:191",
+        "value": "ROAR Coffee Roastery (Gian hàng chuẩn bị sẵn)",
+        "classification": "DEMO_COMPANY_CARD",
+        "proposedAction": "KEEP_DEMO_ONLY"
+      }
+    ],
+    "roarRealCatalogExport": {
+      "source": "taminhnghia/ROAR-Coffee-V3/public/exports/ROAR-COFFEE-SKU-Barcode-893531280.xlsx",
+      "parentProducts": 96,
+      "variantSkus": 279,
+      "validGs1Ean13": 279,
+      "imageUrlsApproved": 0,
+      "proposedAction": "READY_FOR_DRY_RUN_IMPORT_UNDER_AG_ORG_ID_ONCE_MEDIA_AND_UUID_CONFIRMED"
+    }
+  },
+  "pendingLiveDbChecksForOwner": [
+    "Confirm exact Production UUID in public.v14_organizations for CÔNG TY CỔ PHẦN ĐẦU TƯ AG",
+    "Check whether any duplicate organization row was previously created for ROAR Coffee (do NOT delete without backup & approval)",
+    "Check public.v11_brands for existing ROAR Coffee row and verify org_id links to AG UUID",
+    "Check public.v14_organization_memberships for owner/admin/brand assignments",
+    "Check public.v26_business_websites & public.v26_website_entitlements for AG's single free entitlement"
+  ]
+}

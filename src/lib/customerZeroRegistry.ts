@@ -57,7 +57,7 @@ export interface CustomerZeroEnterpriseProfile {
   brandDisplayName: string;
   legalEntityName: string | null;
   legalEntityNote: LocalizedText5;
-  entityType: 'legal_operator' | 'commercial_brand_pending_entity_mapping';
+  entityType: 'legal_operator' | 'commercial_brand_owned_by_ag';
   templateId: WebsiteTemplateId;
   taglineVi: string;
   taglineEn: string;
@@ -392,15 +392,15 @@ export const CUSTOMER_ZERO_ENTERPRISES: readonly CustomerZeroEnterpriseProfile[]
     fixtureOrgId: roarFixture.orgId,
     fixtureSlug: roarFixture.slug,
     brandDisplayName: 'ROAR Coffee',
-    legalEntityName: null,
+    legalEntityName: 'CÔNG TY CỔ PHẦN ĐẦU TƯ AG',
     legalEntityNote: L5(
-      'Cần TIM xác nhận: ROAR Coffee là thương hiệu thuộc CÔNG TY CỔ PHẦN ĐẦU TƯ AG hay pháp nhân riêng (chỉ seed DEMO cũ ghi "Công ty TNHH ROAR Coffee" — đã cách ly).',
-      'TIM confirmation required: Is ROAR Coffee a brand under AG Investment JSC or a separate legal entity? (Legacy DEMO seed string "Công ty TNHH ROAR Coffee" is quarantined.)',
-      '需 TIM 确认：ROAR Coffee 归属于 AG 投资股份公司还是独立法人（旧演示种子已隔离）。',
-      'TIM 確認要：ROAR Coffee は AG 投資株式会社のブランドか別法人か（旧デモ seed は隔離済）。',
-      'TIM 확인 필요: ROAR Coffee가 AG 투자주식회사 산하 브랜드인지 별도 법인인지(구 데모 시드 격리됨).'
+      'Quyết định chính thức của chủ sở hữu (TIM): ROAR Coffee là thương hiệu thương mại thuộc sở hữu của CÔNG TY CỔ PHẦN ĐẦU TƯ AG, dùng chung một pháp nhân và một mã số thuế. Chuỗi DEMO cũ "Công ty TNHH ROAR Coffee" đã bị cách ly.',
+      'Official owner decision (TIM): ROAR Coffee is a commercial brand owned by CÔNG TY CỔ PHẦN ĐẦU TƯ AG, sharing one legal entity and one tax ID. Legacy DEMO string "Công ty TNHH ROAR Coffee" is quarantined.',
+      '所有者正式决定（TIM）：ROAR Coffee 为 AG 投资股份公司旗下商业品牌，共用同一法人与税号。旧演示字符串“Công ty TNHH ROAR Coffee”已隔离。',
+      'オーナー公式決定（TIM）：ROAR Coffee は AG 投資株式会社が所有する商業ブランドで、単一法人・単一税番号を共有します。旧デモ表記は隔離済み。',
+      '소유자 공식 결정(TIM): ROAR Coffee는 AG 투자주식회사 소유 상업 브랜드이며 단일 법인 및 사업자번호를 공유합니다. 구 데모 문구는 격리됨.'
     ),
-    entityType: 'commercial_brand_pending_entity_mapping',
+    entityType: 'commercial_brand_owned_by_ag',
     templateId: 'fnb',
     taglineVi: 'Khơi bản lĩnh. Đậm chất riêng.',
     taglineEn: 'Igniting Courage. Defining Character.',
@@ -458,17 +458,17 @@ export const CUSTOMER_ZERO_ENTERPRISES: readonly CustomerZeroEnterpriseProfile[]
       },
       {
         field: 'legal_entity_mst',
-        label: L5('Pháp nhân & MST chính thức', 'Legal entity & Tax ID', '法人与税号', '法人名・税番号', '법인명 및 세번'),
+        label: L5('Pháp nhân & MST dùng chung', 'Shared legal entity & Tax ID', '共用法人与税号', '共有法人・税番号', '공유 법인 및 세번'),
         value: null,
         status: 'PENDING_OWNER_INPUT',
-        sourceRef: 'Not published on roarcoffee.vn · Legacy DEMO seed quarantined',
+        sourceRef: 'Owned by CÔNG TY CỔ PHẦN ĐẦU TƯ AG (TIM official decision); tax ID awaiting GPKD confirmation',
       },
       {
         field: 'master_catalog_json',
-        label: L5('File dữ liệu sản phẩm gốc', 'Master product catalog JSON', '主产品目录 JSON', '製品マスタ JSON', '제품 마스터 JSON'),
-        value: null,
-        status: 'PENDING_SOURCE_EXPORT',
-        sourceRef: 'HTTP 404: ROAR-COFFEE-Catalog-AIStudio-893531280-20261214_814685dd.json',
+        label: L5('File dữ liệu sản phẩm gốc', 'Master product catalog export', '主产品目录导出', '製品マスタ出力', '제품 마스터 내보내기'),
+        value: '96 parent / 279 SKUs / 279 valid GS1 EAN-13 (ROAR_PRODUCT_MASTER.json)',
+        status: 'VERIFIED_CODEBASE',
+        sourceRef: 'ROAR-Coffee-V3/public/exports/ROAR-COFFEE-SKU-Barcode-893531280.xlsx (SHA-256 verified)',
       },
     ],
     missingOwnerInputs: [

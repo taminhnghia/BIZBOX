@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "bizbox-ag-roar-org-mapping-v1.0",
+  "ownerDecisionConfirmed": true,
+  "productionWrites": 0,
+  "legalEntities": [
+    {
+      "id": "le-ag-canonical",
+      "code": "AG-LE-001",
+      "legalName": "CÔNG TY CỔ PHẦN ĐẦU TƯ AG",
+      "taxId": null,
+      "taxIdStatus": "PENDING_OWNER_INPUT",
+      "productionOrgUuid": null,
+      "productionOrgUuidStatus": "PENDING_OWNER_INPUT",
+      "freeWebsiteEntitlement": "allocated_free_corporate"
+    }
+  ],
+  "brandsUnderAg": [
+    {
+      "id": "brand-ag-corporate",
+      "code": "AG-BR-CORP",
+      "name": "AG (Corporate Brand)",
+      "legalEntityId": "le-ag-canonical",
+      "storefrontSlug": "ag-investment",
+      "websiteUrl": null,
+      "websiteEntitlement": "allocated_free_corporate"
+    },
+    {
+      "id": "brand-roar-coffee",
+      "code": "AG-BR-ROAR",
+      "name": "ROAR Coffee",
+      "legalEntityId": "le-ag-canonical",
+      "storefrontSlug": "roar-coffee",
+      "officialExternalWebsite": "https://roarcoffee.vn/",
+      "preserveExternalWebsite": true,
+      "websiteEntitlement": "external_official_plus_storefront",
+      "canonicalCatalogSource": "ROAR-Coffee-V3 (96 parent / 279 SKUs / 279 valid GS1 EAN-13)"
+    }
+  ],
+  "realBranchesAndLocations": [],
+  "realBranchesNote": "EMPTY until TIM supplies verified addresses and dependent-unit registration codes. Zero fictional real branches created.",
+  "ecosystemIdentityMap": [
+    { "system": "BIZBOX", "legalEntityKey": "le-ag-canonical", "brands": ["brand-ag-corporate", "brand-roar-coffee"], "liveSyncEnabled": false },
+    { "system": "NEXO_ONE", "legalEntityKey": "le-ag-canonical", "brands": ["brand-ag-corporate", "brand-roar-coffee"], "liveSyncEnabled": false },
+    { "system": "NEXO_ERP", "legalEntityKey": "le-ag-canonical", "brands": ["brand-ag-corporate", "brand-roar-coffee"], "liveSyncEnabled": false },
+    { "system": "VINAOFFICE", "legalEntityKey": "le-ag-canonical", "brands": ["brand-ag-corporate"], "liveSyncEnabled": false },
+    { "system": "NEXA", "legalEntityKey": "le-ag-canonical", "brands": ["brand-ag-corporate", "brand-roar-coffee"], "liveSyncEnabled": false, "schemaGap": "not in v26_nexo_org_connections CHECK" },
+    { "system": "SOCIVI", "legalEntityKey": "le-ag-canonical", "brands": ["brand-ag-corporate", "brand-roar-coffee"], "liveSyncEnabled": false },
+    { "system": "ROAR_COFFEE_V3", "legalEntityKey": "le-ag-canonical", "brands": ["brand-roar-coffee"], "liveSyncEnabled": false, "role": "read_only_catalog_source" }
+  ]
+}

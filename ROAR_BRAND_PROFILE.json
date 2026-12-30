@@ -8,11 +8,13 @@
   "sourceRepo": "https://github.com/taminhnghia/ROAR-Coffee-V3",
   "gs1CompanyPrefix": "893531280",
   "legalEntityMapping": {
-    "legalEntityName": null,
+    "legalEntityName": "CÔNG TY CỔ PHẦN ĐẦU TƯ AG",
+    "entityRelationship": "commercial_brand_owned_by_ag",
+    "separateLegalEntity": false,
     "taxId": null,
     "legalAddress": null,
-    "ownerVerification": "PENDING_OWNER_INPUT",
-    "note": "Do NOT fabricate legal name, MST/tax ID, or street address. Must be confirmed by TIM."
+    "ownerVerification": "CONFIRMED_OWNERSHIP_TAX_ID_PENDING_GPKD",
+    "note": "Official TIM owner decision: ROAR Coffee is a commercial brand owned by CÔNG TY CỔ PHẦN ĐẦU TƯ AG, sharing ONE legal entity and ONE tax ID. Do NOT fabricate MST/tax ID or street address."
   },
   "officialContactVerifiedPublic": {
     "generalEmail": "hello@roarcoffee.vn",

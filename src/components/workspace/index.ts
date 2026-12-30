@@ -41,3 +41,6 @@ export {
   type AdminSidebarEntryDef,
   type AdminSidebarGroupDef,
 } from './AdminSidebarConfig';
+
+export { EnterpriseHierarchyPanel } from './EnterpriseHierarchyPanel';
+

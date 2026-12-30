@@ -36,6 +36,19 @@ import {
   V26_CUSTOMER_ZERO_TENANTS,
   buildDefaultCmsContent,
 } from '../src/lib/v26WebsiteFactoryEngine.ts';
+import {
+  AG_CORPORATE_BRAND_ID,
+  AG_LEGAL_ENTITY_ID,
+  AG_ROAR_ECOSYSTEM_IDENTITY_MAP,
+  HIERARCHY_NODE_TYPE_LABELS,
+  OFFICIAL_AG_ENTERPRISE_NODES,
+  OFFICIAL_AG_LOCATIONS,
+  ROAR_COMMERCIAL_BRAND_ID,
+  TEST_FIXTURE_EXTERNAL_ORG_ID,
+  TEST_FIXTURE_MULTI_LOCATION_RECORDS,
+  evaluateHierarchyAccess,
+  serializeEnterpriseContext,
+} from '../src/lib/enterpriseHierarchyEngine.ts';
 import { BIZBOX_MIGRATIONS_COUNT, BIZBOX_RELEASE_LABEL, BIZBOX_VERSION_CORE } from '../src/lib/releaseInfo.ts';
 
 const ROOT = process.cwd();
@@ -119,7 +132,9 @@ check('4. Customer Zero AG & ROAR Coffee verified facts & zero-fabrication guard
   assert.equal(roar.officialExternalWebsite, 'https://roarcoffee.vn/');
   assert.equal(roar.preserveExternalDomain, true);
   assert.equal(roar.verifiedPrimaryColor, '#00552B');
-  assert.equal(roar.legalEntityName, null); // must NOT fabricate ROAR legal entity
+  // Official owner decision (TIM): ROAR Coffee shares AG legal entity & tax ID
+  assert.equal(roar.legalEntityName, 'CÔNG TY CỔ PHẦN ĐẦU TƯ AG');
+  assert.equal(roar.entityType, 'commercial_brand_owned_by_ag');
   assert.equal(roar.fields.find((f) => f.field === 'legal_entity_mst')?.value, null);
   assert.equal(roar.autoPublishAllowed, false);
   assert.equal(roar.draftWebsiteStatus, 'draft');
@@ -272,5 +287,89 @@ check('13. All 8 ROAR Coffee export files exist with verified counts & matching 
   }
 });
 
-console.log(`\n=== V26.3 CHECK COMPLETE: ${passed}/13 PASS ===`);
+check('14. Multi-brand & multi-location engine: 1 legal entity, shared locations, cross-brand & cross-tenant isolation', () => {
+  const legalEntities = OFFICIAL_AG_ENTERPRISE_NODES.filter((n) => n.type === 'legal_entity');
+  const brands = OFFICIAL_AG_ENTERPRISE_NODES.filter((n) => n.type === 'brand');
+  assert.equal(legalEntities.length, 1, 'Must have exactly 1 legal entity (no duplicate AG/ROAR legal entity)');
+  assert.equal(brands.length, 2, 'Must have AG corporate brand + ROAR Coffee commercial brand');
+  assert.equal(OFFICIAL_AG_LOCATIONS.length, 0, 'Zero fictional real branches allowed');
+  assert.ok(TEST_FIXTURE_MULTI_LOCATION_RECORDS.every((l) => l.isTestFixture));
+  assert.ok(TEST_FIXTURE_MULTI_LOCATION_RECORDS.some((l) => l.associatedBrandIds.length > 1), 'Must support shared multi-brand location');
+  assert.equal(Object.keys(HIERARCHY_NODE_TYPE_LABELS).length, 15);
+  assert.equal(AG_ROAR_ECOSYSTEM_IDENTITY_MAP.length, 7);
+  assert.ok(AG_ROAR_ECOSYSTEM_IDENTITY_MAP.every((r) => r.liveSyncEnabled === false && r.crossDomainTokenSharing === false));
+
+  // Owner consolidated access inside AG succeeds
+  const agOwner = evaluateHierarchyAccess(
+    { userId: 'u-owner', roleCode: 'legal_entity_owner', orgId: AG_LEGAL_ENTITY_ID, isPlatformSuperAdmin: false },
+    { orgId: AG_LEGAL_ENTITY_ID, brandId: ROAR_COMMERCIAL_BRAND_ID, action: 'finance:report:consolidated' }
+  );
+  assert.equal(agOwner.allowed, true);
+
+  // Cross-tenant access to independent test org DENIED for AG owner
+  const crossTenant = evaluateHierarchyAccess(
+    { userId: 'u-owner', roleCode: 'legal_entity_owner', orgId: AG_LEGAL_ENTITY_ID, isPlatformSuperAdmin: false },
+    { orgId: TEST_FIXTURE_EXTERNAL_ORG_ID, action: 'org:read' }
+  );
+  assert.equal(crossTenant.allowed, false);
+  assert.equal(crossTenant.reason, 'CROSS_TENANT_DENIED');
+
+  // Cross-brand access inside AG: ROAR brand_admin blocked from AG corporate brand
+  const crossBrand = evaluateHierarchyAccess(
+    { userId: 'u-roar', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, brandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
+    { orgId: AG_LEGAL_ENTITY_ID, brandId: AG_CORPORATE_BRAND_ID, action: 'brand:content:write' }
+  );
+  assert.equal(crossBrand.allowed, false);
+  assert.equal(crossBrand.reason, 'CROSS_BRAND_SCOPE_DENIED');
+
+  // Store manager restricted to assigned location only
+  const locDenied = evaluateHierarchyAccess(
+    { userId: 'u-st', roleCode: 'store_manager', orgId: AG_LEGAL_ENTITY_ID, brandIds: [ROAR_COMMERCIAL_BRAND_ID], locationIds: ['fixture-loc-roar-store-01'], isPlatformSuperAdmin: false },
+    { orgId: AG_LEGAL_ENTITY_ID, brandId: ROAR_COMMERCIAL_BRAND_ID, locationId: 'fixture-loc-ag-hq', action: 'location:manage' }
+  );
+  assert.equal(locDenied.allowed, false);
+  assert.equal(locDenied.reason, 'CROSS_LOCATION_SCOPE_DENIED');
+
+  const qs = serializeEnterpriseContext({
+    groupId: 'all',
+    legalEntityId: AG_LEGAL_ENTITY_ID,
+    brandId: ROAR_COMMERCIAL_BRAND_ID,
+    operatingUnitId: 'all',
+    locationId: 'all',
+    viewMode: 'scoped',
+  });
+  assert.ok(qs.includes(`entity=${AG_LEGAL_ENTITY_ID}`) && qs.includes(`brand=${ROAR_COMMERCIAL_BRAND_ID}`));
+});
+
+check('15. All 11 AG/ROAR & Multi-Location deliverable files exist with zero production writes', () => {
+  const deliverables = [
+    'AG_ROAR_LEGAL_ENTITY_MAPPING.json',
+    'AG_MULTI_BRAND_ARCHITECTURE.md',
+    'AG_ROAR_DATA_RECONCILIATION_DRY_RUN.json',
+    'AG_ROAR_PERMISSION_MATRIX.md',
+    'AG_ROAR_CUSTOMER_ZERO_ACCEPTANCE.md',
+    'BIZBOX_ENTERPRISE_HIERARCHY.md',
+    'BIZBOX_LOCATION_MASTER_SCHEMA.json',
+    'BIZBOX_MULTI_LOCATION_PERMISSION_MATRIX.md',
+    'BIZBOX_EXISTING_SCHEMA_GAP_ANALYSIS.md',
+    'BIZBOX_AG_ROAR_ORGANIZATION_MAPPING.json',
+    'BIZBOX_MULTI_LOCATION_ACCEPTANCE_REPORT.md',
+  ];
+  for (const f of deliverables) {
+    assert.ok(fs.existsSync(path.join(ROOT, f)), `Missing deliverable: ${f}`);
+  }
+  const leMap = JSON.parse(readText('AG_ROAR_LEGAL_ENTITY_MAPPING.json')) as { productionWrites: number; legalEntity: { duplicateTaxIdsAllowed: boolean } };
+  assert.equal(leMap.productionWrites, 0);
+  assert.equal(leMap.legalEntity.duplicateTaxIdsAllowed, false);
+  const dryRun = JSON.parse(readText('AG_ROAR_DATA_RECONCILIATION_DRY_RUN.json')) as { dryRunOnly: boolean; productionWrites: number };
+  assert.equal(dryRun.dryRunOnly, true);
+  assert.equal(dryRun.productionWrites, 0);
+  const orgMap = JSON.parse(readText('BIZBOX_AG_ROAR_ORGANIZATION_MAPPING.json')) as { legalEntities: unknown[]; brandsUnderAg: unknown[]; productionWrites: number };
+  assert.equal(orgMap.productionWrites, 0);
+  assert.equal(orgMap.legalEntities.length, 1);
+  assert.equal(orgMap.brandsUnderAg.length, 2);
+});
+
+console.log(`\n=== V26.3 CHECK COMPLETE: ${passed}/15 PASS ===`);
+
 

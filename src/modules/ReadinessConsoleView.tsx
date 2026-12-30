@@ -10,7 +10,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BIZBOX_MIGRATIONS_COUNT, BIZBOX_RELEASE_LABEL } from '../lib/releaseInfo';
+import {
+  BIZBOX_DB_COMPAT_VERSION,
+  BIZBOX_MIGRATIONS_COUNT,
+  BIZBOX_RELEASE_LABEL,
+  BIZBOX_UI_RELEASE_LABEL,
+} from '../lib/releaseInfo';
 
 interface PricingDriftItem {
   offerId: string;
@@ -131,7 +136,7 @@ export function ReadinessConsoleView() {
       <header className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-semibold text-[#155EEF]">
-            BIZBOX 360 {BIZBOX_RELEASE_LABEL} · Bảng kiểm tra sẵn sàng vận hành và kết nối cơ sở dữ liệu
+            BIZBOX 360 {BIZBOX_UI_RELEASE_LABEL} · Tương thích DB/RPC {BIZBOX_DB_COMPAT_VERSION} ({BIZBOX_RELEASE_LABEL}) · Kiểm tra sẵn sàng vận hành
           </p>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#101828]">
             Kiểm tra môi trường, kết nối PostgreSQL thật và đối soát giá gốc

@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileCheck2,
   Globe,
+  Layers,
   Lock,
   PlugZap,
   ShieldCheck,
@@ -31,13 +32,14 @@ import {
   CompactKpiCard,
   DataTable,
   DetailDrawer,
+  EnterpriseHierarchyPanel,
   StatusIndicator,
   WorkspaceTabs,
   type DataTableColumn,
   type StatusTone,
 } from '../components/workspace';
 
-type CzSubTab = 'overview' | 'roar_catalog' | 'websites' | 'nexo' | 'isolation';
+type CzSubTab = 'overview' | 'hierarchy' | 'roar_catalog' | 'websites' | 'nexo' | 'isolation';
 
 const CZ_LABELS: Record<
   Locale,
@@ -69,15 +71,16 @@ const CZ_LABELS: Record<
     subtitle: 'Dữ liệu kiểm chứng thực tế · Không tự tạo MST/giá/ảnh · Chưa ghi dữ liệu Production · 19/19 cờ thương mại OFF',
     tabs: {
       overview: 'AG & ROAR Coffee',
+      hierarchy: 'Đa thương hiệu & Địa điểm',
       roar_catalog: 'Dry-run danh mục ROAR',
       websites: 'Website nháp (Draft)',
       nexo: 'Hệ sinh thái NEXO',
       isolation: 'Cô lập tenant & Bảo mật',
     },
     kpis: ['Doanh nghiệp Customer Zero', 'Dòng mã vạch GS1 ROAR', 'Bản ghi sẵn sàng ghi DB', 'Cờ thương mại đang bật'],
-    legalWarningTitle: 'Cần xác nhận pháp nhân vs thương hiệu trước khi ghi dữ liệu Production',
+    legalWarningTitle: 'Quyết định chính thức: 1 pháp nhân (CÔNG TY CỔ PHẦN ĐẦU TƯ AG) sở hữu ROAR Coffee',
     legalWarningBody:
-      'AG (CÔNG TY CỔ PHẦN ĐẦU TƯ AG) là pháp nhân vận hành BIZBOX 360. ROAR Coffee hiện chưa công bố MST trên roarcoffee.vn — bản ghi seed DEMO cũ ("Công ty TNHH ROAR Coffee", 285.000đ, tồn 640) đã bị cách ly.',
+      'AG và ROAR Coffee dùng chung một pháp nhân và một mã số thuế (đang chờ GPKD xác nhận MST). Chuỗi DEMO cũ "Công ty TNHH ROAR Coffee" đã bị cách ly.',
     viewDetails: 'Xem hồ sơ kiểm chứng',
     openWorkspace: 'Mở workspace',
     draftOnlyBadge: 'Bản nháp (Draft) · Chưa xuất bản',
@@ -107,15 +110,16 @@ const CZ_LABELS: Record<
     subtitle: 'Verified provenance only · Zero fabricated MST/prices/images · Zero Production writes · 19/19 commercial flags OFF',
     tabs: {
       overview: 'AG & ROAR Coffee',
+      hierarchy: 'Multi-Brand & Locations',
       roar_catalog: 'ROAR Dry-run Catalog',
       websites: 'Draft Websites',
       nexo: 'NEXO Ecosystem',
       isolation: 'Tenant Isolation & Security',
     },
     kpis: ['Customer Zero tenants', 'ROAR GS1 category ranges', 'Records ready for DB write', 'Commercial flags enabled'],
-    legalWarningTitle: 'Confirm legal entity vs. commercial brand before Production write',
+    legalWarningTitle: 'Official owner decision: 1 legal entity (CÔNG TY CỔ PHẦN ĐẦU TƯ AG) owns ROAR Coffee',
     legalWarningBody:
-      'AG (CÔNG TY CỔ PHẦN ĐẦU TƯ AG) is the verified BIZBOX 360 operator. ROAR Coffee has no published Tax ID on roarcoffee.vn — legacy DEMO seed ("Công ty TNHH ROAR Coffee", 285,000 VND, stock 640) is quarantined.',
+      'AG and ROAR Coffee share one legal entity and one Tax ID (pending license confirmation). Legacy DEMO string "Công ty TNHH ROAR Coffee" is quarantined.',
     viewDetails: 'Inspect evidence',
     openWorkspace: 'Open workspace',
     draftOnlyBadge: 'Draft only · Not published',
@@ -145,14 +149,15 @@ const CZ_LABELS: Record<
     subtitle: '仅基于可核验来源 · 不伪造税号/价格/图片 · 未写入生产库 · 19/19 商业开关关闭',
     tabs: {
       overview: 'AG 与 ROAR Coffee',
+      hierarchy: '多品牌与网点',
       roar_catalog: 'ROAR 目录演练',
       websites: '网站草稿 (Draft)',
       nexo: 'NEXO 生态',
       isolation: '租户隔离与安全',
     },
     kpis: ['零号客户租户', 'ROAR GS1 类目段', '允许写入生产记录', '已开启商业开关'],
-    legalWarningTitle: '写入生产前需确认法人归属与品牌关系',
-    legalWarningBody: 'AG 为 BIZBOX 360 运营法人；ROAR Coffee 旧演示种子（285,000 VND，库存 640）已隔离，待主数据导出。',
+    legalWarningTitle: '官方决定：单一法人（AG）拥有商业品牌 ROAR Coffee',
+    legalWarningBody: 'AG 与 ROAR Coffee 共用同一法人及税号（税号待营业执照核验）。旧演示种子字符串已隔离。',
     viewDetails: '查看核验档案',
     openWorkspace: '打开工作区',
     draftOnlyBadge: '草稿模式 · 未发布',
@@ -181,14 +186,15 @@ const CZ_LABELS: Record<
     subtitle: '検証済みソースのみ · 税番号/価格/画像の捏造なし · 本番書込なし · 商用フラグ 19/19 OFF',
     tabs: {
       overview: 'AG & ROAR Coffee',
+      hierarchy: 'マルチブランド・拠点',
       roar_catalog: 'ROAR 取込ドライラン',
       websites: '下書きサイト (Draft)',
       nexo: 'NEXO エコシステム',
       isolation: 'テナント分離と保安',
     },
     kpis: ['Customer Zero 企業', 'ROAR GS1 カテゴリ', '本番書込可能件数', '有効な商用フラグ'],
-    legalWarningTitle: '本番登録前に法人とブランドの関係確認が必要',
-    legalWarningBody: 'AG は BIZBOX 360 の運営法人です。ROAR Coffee の旧デモ seed（285,000 VND・在庫 640）は隔離済みです。',
+    legalWarningTitle: '公式決定：単一法人（AG）が ROAR Coffee を所有',
+    legalWarningBody: 'AG と ROAR Coffee は単一法人・単一税番号を共有します（登記確認待ち）。旧デモ表記は隔離済みです。',
     viewDetails: '証憑を確認',
     openWorkspace: '画面を開く',
     draftOnlyBadge: '下書き (Draft) · 未公開',
@@ -217,14 +223,15 @@ const CZ_LABELS: Record<
     subtitle: '검증된 출처만 사용 · 세번/가격/이미지 조작 없음 · 운영 DB 쓰기 없음 · 상업 플래그 19/19 OFF',
     tabs: {
       overview: 'AG & ROAR Coffee',
+      hierarchy: '멀티 브랜드·사업장',
       roar_catalog: 'ROAR 카탈로그 드라이런',
       websites: '초안 웹사이트 (Draft)',
       nexo: 'NEXO 생태계',
       isolation: '테넌트 격리 및 보안',
     },
     kpis: ['Customer Zero 기업', 'ROAR GS1 카테고리', '운영 쓰기 가능 건수', '활성 상업 플래그'],
-    legalWarningTitle: '운영 데이터 등록 전 법인/브랜드 귀속 확인 필요',
-    legalWarningBody: 'AG는 BIZBOX 360 운영 법인입니다. ROAR Coffee 구 데모 시드(285,000 VND, 재고 640)는 격리되었습니다.',
+    legalWarningTitle: '공식 결정: 단일 법인(AG)이 ROAR Coffee 소유',
+    legalWarningBody: 'AG와 ROAR Coffee는 단일 법인 및 사업자번호를 공유합니다(등록증 확인 대기). 구 데모 문구는 격리됨.',
     viewDetails: '검증 내역 보기',
     openWorkspace: '워크스페이스 열기',
     draftOnlyBadge: '초안(Draft) · 미게시',
@@ -427,6 +434,7 @@ export function CustomerZeroWorkspaceView() {
           ariaLabel="Customer Zero Workspace"
           items={[
             { id: 'overview', label: text.tabs.overview, icon: <Building2 className="w-3.5 h-3.5" /> },
+            { id: 'hierarchy', label: text.tabs.hierarchy, icon: <Layers className="w-3.5 h-3.5" /> },
             { id: 'roar_catalog', label: text.tabs.roar_catalog, count: dryRun.rows.length, icon: <Coffee className="w-3.5 h-3.5" /> },
             { id: 'websites', label: text.tabs.websites, count: 2, icon: <Globe className="w-3.5 h-3.5" /> },
             { id: 'nexo', label: text.tabs.nexo, count: nexoRows.length, icon: <PlugZap className="w-3.5 h-3.5" /> },
@@ -435,6 +443,7 @@ export function CustomerZeroWorkspaceView() {
         />
 
         <div className="p-3 lg:p-4">
+          {subTab === 'hierarchy' && <EnterpriseHierarchyPanel locale={locale} />}
           {subTab === 'overview' && (
             <div className="grid lg:grid-cols-2 gap-3">
               {CUSTOMER_ZERO_ENTERPRISES.map((ent) => {
