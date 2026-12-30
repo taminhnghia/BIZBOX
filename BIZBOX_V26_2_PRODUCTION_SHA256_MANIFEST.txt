@@ -1,0 +1,21 @@
+# BIZBOX V26.2 — One-Time Production Migration Package SHA-256 Manifest
+# Repository: taminhnghia/BIZBOX
+# Canonical Commit: e17d337c4328bba1d7ffd6b7f17ba1e5f3d2626b
+# Target Supabase: dknrnzxwgqkfdtscrqkv
+# Authorization: PREPARATION ONLY — DO NOT EXECUTE WITHOUT OWNER APPROVAL
+
+# === Canonical Source Migrations (#14–#18, Untouched) ===
+159123085d131aeade2a4019704aeb70dc788f753d97d1e1ed1dbe8d959592ee  supabase/migrations/20261231_v23_0_commercial_membership.sql
+b8b61a45ce75421dd902868dbf5e879f65bc9410a5b1bf15284f81b16339923e  supabase/migrations/20270101_v24_0_business_ecosystem_activation.sql
+60d18ec8f63ee3e10bd6406ede19746f6384bd65b4b5dc97494afc9d8575cba6  supabase/migrations/20270102_v25_0_customer_zero_hardening.sql
+bdb9c555ea9c719a1fc36bf13f2d2da70febd6dc624bb6372106675fe1f98526  supabase/migrations/20270103_v26_0_website_factory_nexo.sql
+4bfb8499d59bf3432580c80b5bb4515c846b11b0d18b4ecec30b311486233798  supabase/migrations/20270104_v26_2_final_security_closure.sql
+
+# === Verified Dry-Run & Post-Rollback Reference Artifacts ===
+f850a1e83bcb5ebcb6ed875e97c4c5a248d1d27b1f4fd2fcd7afbf6cf6097346  BIZBOX_V26_2_DRY_RUN_14_18.sql
+bd558968f4277b993f8e6a650e997ae9211531650fa01f986e304fc687807958  BIZBOX_V26_2_POST_ROLLBACK_CHECK.sql
+
+# === Generated One-Time Production Migration Package ===
+758a6d340827697d8cd71e961aa31655c73d70ae470a1229aa495c1bd4a04385  BIZBOX_V26_2_PRODUCTION_MIGRATION_14_18.sql
+8d54688c1a23747eb48feec10aa3f51f35b6fd9b01acc43142ea8ae6b562cb30  BIZBOX_V26_2_PRODUCTION_POST_CHECK.sql
+c7633034cbd4b2a3cc59f2935bc898aceab9a6a471bd5c1c50b93bd29391ae2c  BIZBOX_V26_2_PRODUCTION_RELEASE_REPORT.md
