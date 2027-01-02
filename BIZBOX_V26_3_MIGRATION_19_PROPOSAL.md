@@ -14,7 +14,7 @@
 | `service_role` bypasses RLS | **P0** | Audited all `api/` routes below; server-side brand/location checks mandated before enabling non-owner multi-brand API writes |
 | Dry-run used psql-only `\i` | **P0** | `BIZBOX_V26_3_MIGRATION_19_DRY_RUN.sql` is now **100% standalone Supabase SQL Editor compatible** (zero `\i`, inline DDL + real `SET LOCAL ROLE authenticated` tests + `PASS/WARN/FAIL` output + `ROLLBACK`) |
 | Rollback skipped `is_demo` / audit / populated added columns | **P0** | v2 checks **ALL 6 new tables** (any row) + **ALL 4 added columns** (any non-NULL) and restores exact original legacy RLS policies & CHECK constraint |
-| Multi-level `parent_location_id` cycles (`A→B→C→A`) | **P1** | Recursive CTE trigger `v26_3_prevent_location_cycle()` blocks cycles up to depth 32 |
+| Multi-level `parent_location_id` cycles (`A→B→C→A`) | **P1** | Recursive CTE trigger `v26_3_prevent_location_cycle()` uses a full-graph post-statement cycle guard (no depth cap) with transaction-scoped serialization; concurrent-session verification remains HOLD |
 | `franchise_partner` vs company-owned branch | **P1** | `chk_v26_3_franchise_isolated` requires `is_independent_partner = true`, `dependent_tax_code IS NULL`, `is_shared_multi_brand = false` |
 
 ## 2. Audit of `service_role` API Paths (Bypass RLS!)
@@ -44,5 +44,13 @@ SELECT count(*) AS public_table_count FROM information_schema.tables WHERE table
 - New extensions / connections / Edge Functions / Realtime channels: **0**.
 
 ## 5. Honest Test Execution Status
-- **Isolated PostgreSQL Execution**: **`NOT RUN`** inside AIS sandbox (no `psql`, `postgres`, `initdb`, `docker`, or `/usr/lib/postgresql` installed in container). TIM must paste **`BIZBOX_V26_3_MIGRATION_19_DRY_RUN.sql`** into **Supabase SQL Editor** (safe `BEGIN ... ROLLBACK`) on a staging clone or test window to obtain actual PostgreSQL `PASS/WARN/FAIL` output before any Production decision.
+- **Prior AIS isolated PostgreSQL execution**: **`NOT RUN`** inside AIS sandbox (no `psql`, `postgres`, `initdb`, `docker`, or `/usr/lib/postgresql` installed in container). TIM must paste **`BIZBOX_V26_3_MIGRATION_19_DRY_RUN.sql`** into **Supabase SQL Editor** (safe `BEGIN ... ROLLBACK`) on a staging clone or test window to obtain actual PostgreSQL `PASS/WARN/FAIL` output before any Production decision.
 - **Automated Server/Engine & Static SQL Verification**: Executed via `npx tsx scripts/verify-v26-3-migration-19.ts` (tests actual `evaluateHierarchyAccess` across all 7 personas + API authorization boundaries + SQL structural integrity).
+
+## 6. Independent reconciliation — HOLD (not production approved)
+
+Exact AIS baseline 5437ff972faeadf3e47e49f4dc9391e48dbf4693 independently reproduced three security failures and an empty rollback dependency failure. The review-only correction separates anon public-approved product/variant policies from authenticated helper policies; pairs authorized brand and location in one scope for inventory reads; rejects deep cycles without a depth cap, serializes hierarchy changes, and refuses stale isolation levels; locks all rollback tables and drops the dependent new group policy first.
+
+The exact standalone SQL dry-run executes 31 checks successfully on a disposable synthetic PGlite PostgreSQL fixture and rolls back all new objects. Empty rollback restores the schema. Run the independent fixture via PGLITE_MODULE=<installed PGlite ESM entry> node scripts/verify-v26-3-migration-19-pglite.mjs. This is not a full copy of the production baseline.
+
+**Remaining gates:** independent concurrent PostgreSQL sessions; complete server-side service_role authorization for websites/orders/CRM/RFQ and all role-specific writes; role escalation boundaries, legacy data/full production baseline, and reviewed backup before any SQL application. No live flags, commerce, production migration, or deployment approval.

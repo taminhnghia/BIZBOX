@@ -14,6 +14,14 @@ BEGIN;
 SET lock_timeout = '5s';
 SET statement_timeout = '60s';
 
+-- Prevent concurrent writes racing the loss checks. Missing objects fail closed.
+LOCK TABLE public.v14_organizations, public.v14_organization_memberships,
+ public.v14_products, public.v14_product_variants, public.v14_inventory,
+ public.v26_business_websites, public.v26_nexo_org_connections,
+ public.v26_3_business_groups, public.v26_3_org_brands, public.v26_3_org_locations,
+ public.v26_3_location_brands, public.v26_3_membership_scopes, public.v26_3_hierarchy_audit_logs
+ IN ACCESS EXCLUSIVE MODE;
+
 DO $$
 DECLARE
   v_cnt BIGINT;
@@ -70,6 +78,7 @@ END $$;
 
 -- 1) Restore exact original legacy RLS policies from Migrations #14 & #19.1
 DROP POLICY IF EXISTS p_v26_3_products_select ON public.v14_products;
+DROP POLICY IF EXISTS p_v26_3_products_anon_select ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_insert ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_update ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_delete ON public.v14_products;
@@ -81,6 +90,7 @@ CREATE POLICY v14_products_tenant_write ON public.v14_products
   WITH CHECK (org_id IN (SELECT public.v14_current_user_org_ids()) OR public.v14_is_platform_admin());
 
 DROP POLICY IF EXISTS p_v26_3_variants_select ON public.v14_product_variants;
+DROP POLICY IF EXISTS p_v26_3_variants_anon_select ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_insert ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_update ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_delete ON public.v14_product_variants;
@@ -105,6 +115,7 @@ CREATE POLICY v14_inventory_tenant ON public.v14_inventory
   WITH CHECK (org_id IN (SELECT public.v14_current_user_org_ids()) OR public.v14_is_platform_admin());
 
 -- 2) Drop added composite FKs & columns
+DROP POLICY IF EXISTS p_v26_3_groups_select ON public.v26_3_business_groups;
 ALTER TABLE public.v26_business_websites DROP CONSTRAINT IF EXISTS fk_v26_websites_brand_same_org;
 ALTER TABLE public.v14_inventory         DROP CONSTRAINT IF EXISTS fk_v14_inventory_location_same_org;
 ALTER TABLE public.v14_products          DROP CONSTRAINT IF EXISTS fk_v14_products_brand_same_org;
