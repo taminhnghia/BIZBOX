@@ -1,3 +1,4 @@
+<!-- REVIEW HOLD: target permissions, not a production-readiness claim; see PROPOSAL. -->
 # BIZBOX V26.3 – Migration #19 Permission Matrix v2 (READ / WRITE / MANAGE / CONSOLIDATED)
 
 Enforced by **10 dedicated PostgreSQL RLS helpers** (`SECURITY DEFINER`, `SET search_path = ''`, active status checked on membership + scope + brand + location) **AND** mandatory server-side checks on `service_role` endpoints.

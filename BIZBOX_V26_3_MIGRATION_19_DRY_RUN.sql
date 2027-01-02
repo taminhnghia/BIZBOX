@@ -25,7 +25,8 @@ CREATE TEMP TABLE _v26_3_dryrun_results (
 -- ============================================================================
 -- BIZBOX 360 V26.3 — Migration #19 (SECURITY HARDENED v2 — REVIEW ONLY)
 -- STATUS: TECHNICAL REVIEW ONLY — DO NOT EXECUTE ON PRODUCTION WITHOUT TIM APPROVAL
--- Review Target: Fixes ALL P0/P1 findings against commit 9373251f10dddd745173b7c08c4882e39f266f64
+-- Review candidate based on AIS main 5437ff97. HOLD: independent security corrections;
+-- no production approval. See PROPOSAL for remaining concurrent and service-role gates.
 -- Baseline: Migrations #1-#18 (107 public tables on Supabase dknrnzxwgqkfdtscrqkv)
 -- Expected after apply: 113 public tables (+6 additive tables, 0 dropped)
 --
@@ -48,6 +49,8 @@ CREATE TEMP TABLE _v26_3_dryrun_results (
 --   [P1] Preserves uq_v26_websites_org_free_plan & NEXO live_sync_enabled = false.
 -- ============================================================================
 
+SET lock_timeout = '5s';
+SET statement_timeout = '60s';
 
 -- ----------------------------------------------------------------------------
 -- 0. Preflight Assertions (fail-closed if baseline Migrations #1-#18 missing)
@@ -294,38 +297,31 @@ CREATE INDEX IF NOT EXISTS idx_v26_3_hierarchy_audit_org_created
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.v26_3_prevent_location_cycle()
 RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = ''
 AS $$
-DECLARE
-  v_has_cycle BOOLEAN := false;
 BEGIN
-  IF NEW.parent_location_id IS NULL THEN
-    RETURN NEW;
+  -- Serialize graph writers and use a fresh READ COMMITTED snapshot after locking.
+  -- Fail closed at other isolation levels; concurrent-session testing remains HOLD.
+  IF pg_catalog.current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'HIERARCHY_REQUIRES_READ_COMMITTED';
   END IF;
-  IF NEW.parent_location_id = NEW.id THEN
-    RAISE EXCEPTION 'HIERARCHY_CYCLE_ERROR: Location cannot be its own parent.';
+  PERFORM pg_catalog.pg_advisory_xact_lock(190260031::bigint);
+  IF EXISTS (
+    WITH RECURSIVE ancestors(id, org_id, parent_location_id, visited, cycle) AS (
+      SELECT l.id, l.org_id, l.parent_location_id, ARRAY[l.id], false
+      FROM public.v26_3_org_locations l
+      UNION ALL
+      SELECT p.id, p.org_id, p.parent_location_id, a.visited || p.id, p.id = ANY(a.visited)
+      FROM ancestors a
+      JOIN public.v26_3_org_locations p ON p.id = a.parent_location_id AND p.org_id = a.org_id
+      WHERE NOT a.cycle
+    )
+    SELECT 1 FROM ancestors WHERE cycle
+  ) THEN
+    RAISE EXCEPTION 'HIERARCHY_CYCLE_ERROR: parent graph contains a cycle.' USING ERRCODE = '23514';
   END IF;
-
-  WITH RECURSIVE ancestors AS (
-    SELECT l.id, l.parent_location_id, ARRAY[l.id] AS path, 1 AS depth
-    FROM public.v26_3_org_locations l
-    WHERE l.id = NEW.parent_location_id AND l.org_id = NEW.org_id
-    UNION ALL
-    SELECT p.id, p.parent_location_id, a.path || p.id, a.depth + 1
-    FROM public.v26_3_org_locations p
-    JOIN ancestors a ON p.id = a.parent_location_id AND p.org_id = NEW.org_id
-    WHERE NOT (p.id = ANY(a.path)) AND a.depth < 32
-  )
-  SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = NEW.id) INTO v_has_cycle;
-
-  IF v_has_cycle THEN
-    RAISE EXCEPTION 'HIERARCHY_CYCLE_ERROR: Multi-level parent_location_id cycle detected for location %.', NEW.id;
-  END IF;
-  RETURN NEW;
-END;
-$$;
+  RETURN NULL;
+END $$;
 
 CREATE OR REPLACE FUNCTION public.v26_3_validate_location_brand_scope()
 RETURNS TRIGGER
@@ -368,11 +364,6 @@ BEGIN
     CREATE TRIGGER trg_v26_3_locations_updated_at BEFORE UPDATE ON public.v26_3_org_locations
       FOR EACH ROW EXECUTE FUNCTION public.v14_set_updated_at();
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_v26_3_locations_cycle_guard') THEN
-    CREATE TRIGGER trg_v26_3_locations_cycle_guard BEFORE INSERT OR UPDATE OF parent_location_id, org_id
-      ON public.v26_3_org_locations
-      FOR EACH ROW EXECUTE FUNCTION public.v26_3_prevent_location_cycle();
-  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_v26_3_scopes_updated_at') THEN
     CREATE TRIGGER trg_v26_3_scopes_updated_at BEFORE UPDATE ON public.v26_3_membership_scopes
       FOR EACH ROW EXECUTE FUNCTION public.v14_set_updated_at();
@@ -387,6 +378,14 @@ BEGIN
       FOR EACH ROW EXECUTE FUNCTION public.v26_block_audit_mutation();
   END IF;
 END $$;
+
+-- Replace prior row trigger, including on review reapply, with a statement guard.
+DROP TRIGGER IF EXISTS trg_v26_3_locations_cycle_guard ON public.v26_3_org_locations;
+CREATE TRIGGER trg_v26_3_locations_cycle_guard
+  AFTER INSERT OR UPDATE OF id, parent_location_id, org_id ON public.v26_3_org_locations
+  FOR EACH STATEMENT EXECUTE FUNCTION public.v26_3_prevent_location_cycle();
+-- Assert pre-existing graph integrity without changing rows.
+UPDATE public.v26_3_org_locations SET parent_location_id = parent_location_id WHERE false;
 
 -- ----------------------------------------------------------------------------
 -- 8. Backward-Compatible Nullable Columns on Existing Tables (ZERO data loss)
@@ -625,24 +624,23 @@ RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT public.v26_3_can_view_consolidated_org(p_org_id)
-    OR (
-      p_location_id IS NOT NULL
-      AND public.v26_3_can_read_location(p_org_id, p_location_id)
-      AND EXISTS (
-        SELECT 1 FROM public.v14_products p
-        WHERE p.id = p_product_id AND p.org_id = p_org_id
-          AND (
-            p.brand_id IS NULL
-            AND EXISTS (
-              SELECT 1 FROM public.v26_3_membership_scopes s
-              JOIN public.v14_organization_memberships m ON m.id = s.membership_id
-              WHERE m.user_id = auth.uid() AND m.status = 'active'
-                AND s.org_id = p_org_id AND s.status = 'active'
-                AND s.scope_type = 'location' AND s.location_id = p_location_id AND s.brand_id IS NULL
-            )
-            OR (p.brand_id IS NOT NULL AND public.v26_3_can_read_brand(p_org_id, p.brand_id))
-          )
-      )
+    OR EXISTS (
+      -- A single scope must authorize the exact brand/location pair, never a union
+      -- of brands from one location and locations from another. Legacy NULLs
+      -- stay consolidated-only.
+      SELECT 1 FROM public.v14_products p
+      JOIN public.v26_3_org_brands b ON b.id = p.brand_id AND b.org_id = p.org_id
+      JOIN public.v26_3_org_locations l ON l.id = p_location_id AND l.org_id = p.org_id
+      JOIN public.v26_3_location_brands lb ON lb.location_id = l.id AND lb.brand_id = b.id
+        AND lb.org_id = p.org_id AND lb.is_active
+      JOIN public.v26_3_membership_scopes s ON s.org_id = p.org_id AND s.status = 'active'
+      JOIN public.v14_organization_memberships m ON m.id = s.membership_id AND m.org_id = s.org_id
+      WHERE p.id = p_product_id AND p.org_id = p_org_id
+        AND b.status IN ('draft','active') AND l.status = 'active'
+        AND m.user_id = auth.uid() AND m.status = 'active'
+        AND ((s.scope_type = 'brand' AND s.brand_id = b.id)
+          OR (s.scope_type = 'location' AND s.location_id = l.id
+              AND (s.brand_id IS NULL OR s.brand_id = b.id)))
     );
 $$;
 
@@ -833,12 +831,16 @@ CREATE POLICY p_v26_3_audit_select ON public.v26_3_hierarchy_audit_logs
 DROP POLICY IF EXISTS v14_products_public_or_tenant ON public.v14_products;
 DROP POLICY IF EXISTS v14_products_tenant_write     ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_select       ON public.v14_products;
+DROP POLICY IF EXISTS p_v26_3_products_anon_select  ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_insert       ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_update       ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_delete       ON public.v14_products;
 
+CREATE POLICY p_v26_3_products_anon_select ON public.v14_products
+  FOR SELECT TO anon USING (moderation_status = 'approved');
+
 CREATE POLICY p_v26_3_products_select ON public.v14_products
-  FOR SELECT
+  FOR SELECT TO authenticated
   USING (
     moderation_status = 'approved'
     OR public.v26_3_can_read_product(org_id, brand_id)
@@ -861,12 +863,21 @@ CREATE POLICY p_v26_3_products_delete ON public.v14_products
 DROP POLICY IF EXISTS v14_variants_select     ON public.v14_product_variants;
 DROP POLICY IF EXISTS v14_variants_write      ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_select ON public.v14_product_variants;
+DROP POLICY IF EXISTS p_v26_3_variants_anon_select ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_insert ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_update ON public.v14_product_variants;
 DROP POLICY IF EXISTS p_v26_3_variants_delete ON public.v14_product_variants;
 
+CREATE POLICY p_v26_3_variants_anon_select ON public.v14_product_variants
+  FOR SELECT TO anon USING (
+    EXISTS (SELECT 1 FROM public.v14_products p
+      WHERE p.id = v14_product_variants.product_id
+      AND p.org_id = v14_product_variants.org_id
+      AND p.moderation_status = 'approved')
+  );
+
 CREATE POLICY p_v26_3_variants_select ON public.v14_product_variants
-  FOR SELECT
+  FOR SELECT TO authenticated
   USING (
     EXISTS (
       SELECT 1 FROM public.v14_products p
@@ -934,7 +945,6 @@ CREATE POLICY p_v26_3_inventory_delete ON public.v14_inventory
   FOR DELETE TO authenticated
   USING (public.v26_3_can_manage_org(org_id));
 
-
 -- ============================================================================
 -- PART 2: REAL MULTI-IDENTITY RLS & INTEGRITY TESTS (ALL ROLLED BACK!)
 -- ============================================================================
@@ -956,6 +966,7 @@ DECLARE
   v_brand_ag    UUID; v_brand_rc UUID;
   v_loc_hq      UUID; v_loc_br1 UUID; v_loc_leaf UUID; v_loc_ext UUID;
   v_prod_ag     UUID; v_prod_rc UUID; v_prod_null UUID;
+  v_root UUID; v_parent UUID; v_step UUID; v_approved UUID;
   v_cnt         INT;
   v_blocked     BOOLEAN;
 BEGIN
@@ -1178,6 +1189,55 @@ BEGIN
   INSERT INTO _v26_3_dryrun_results (category, test_name, status, evidence)
   VALUES ('RLS_CROSS_TENANT','independent_tenant_sees_zero_ag_roar_inventory', CASE WHEN v_cnt = 0 THEN 'PASS' ELSE 'FAIL' END, format('rows=%s (expected 0)', v_cnt));
 
+  -- Multiple scoped pairs must not combine AG at branch with ROAR at HQ.
+  INSERT INTO public.v26_3_location_brands (org_id,location_id,brand_id,relationship_role)
+  VALUES (v_org_ag,v_loc_br1,v_brand_ag,'operated_by');
+  INSERT INTO public.v26_3_membership_scopes (org_id,membership_id,scope_type,location_id,brand_id,scope_role)
+  VALUES (v_org_ag,v_m_wh_roar,'location',v_loc_br1,v_brand_ag,'warehouse_operator');
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',v_u_wh_roar,'role','authenticated')::text,true);
+  SELECT count(*) INTO v_cnt FROM public.v14_inventory
+    WHERE org_id=v_org_ag AND location_id=v_loc_hq AND product_id=v_prod_ag;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES ('RLS_SHARED_LOC','crossed_scope_pair_denied',CASE WHEN v_cnt=0 THEN 'PASS' ELSE 'FAIL' END,'AG@HQ denied despite AG@BR-1 and ROAR@HQ');
+
+  -- Public catalog must not execute revoked authenticated-only helpers.
+  INSERT INTO public.v14_products(org_id,brand_id,sku,slug,base_price_vnd,moderation_status)
+  VALUES(v_org_ag,v_brand_rc,'DR-APPROVED','dryrun-approved',1000,'approved') RETURNING id INTO v_approved;
+  INSERT INTO public.v14_product_variants(org_id,product_id,variant_sku,price_vnd)
+  VALUES(v_org_ag,v_approved,'DR-VAR-APPROVED',1000),(v_org_ag,v_prod_rc,'DR-VAR-DRAFT',1000);
+  SET LOCAL ROLE anon;
+  PERFORM set_config('request.jwt.claims','{}',true);
+  SELECT count(*) INTO v_cnt FROM public.v14_products WHERE org_id=v_org_ag;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES ('RLS_PUBLIC','anon_reads_approved_product_only',CASE WHEN v_cnt=1 THEN 'PASS' ELSE 'FAIL' END,format('rows=%s expected 1',v_cnt));
+  SET LOCAL ROLE anon;
+  SELECT count(*) INTO v_cnt FROM public.v14_product_variants WHERE org_id=v_org_ag;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES ('RLS_PUBLIC','anon_reads_approved_variant_only',CASE WHEN v_cnt=1 THEN 'PASS' ELSE 'FAIL' END,format('rows=%s expected 1',v_cnt));
+
+  -- A fixed recursion depth must never allow a long cycle to pass.
+  INSERT INTO public.v26_3_org_locations(org_id,location_code,location_name,location_type)
+  VALUES(v_org_ag,'DR-DEEP-0','Depth 0','branch') RETURNING id INTO v_root;
+  v_parent:=v_root;
+  FOR i IN 1..33 LOOP
+    INSERT INTO public.v26_3_org_locations(org_id,parent_location_id,location_code,location_name,location_type)
+    VALUES(v_org_ag,v_parent,'DR-DEEP-'||i,'Depth '||i,'branch') RETURNING id INTO v_step;
+    v_parent:=v_step;
+  END LOOP;
+  v_blocked:=false;
+  BEGIN
+    UPDATE public.v26_3_org_locations SET parent_location_id=v_parent WHERE id=v_root;
+  EXCEPTION WHEN check_violation THEN
+    IF SQLERRM NOT LIKE 'HIERARCHY_CYCLE_ERROR:%' THEN RAISE; END IF;
+    v_blocked:=true;
+  END;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES ('INTEGRITY','deep_34_node_cycle_denied',CASE WHEN v_blocked THEN 'PASS' ELSE 'FAIL' END,'34-node ancestor cycle rejected');
+
   -- Immutable audit log guard
   INSERT INTO public.v26_3_hierarchy_audit_logs (org_id, actor_role, action, outcome, detail)
   VALUES (v_org_ag, 'dryrun', 'TEST_AUDIT_LOCK', 'allowed', 'dry-run immutability test');
@@ -1302,6 +1362,8 @@ INSERT INTO _v26_3_dryrun_results (category, test_name, status, evidence) SELECT
 SELECT seq, category, test_name, status, evidence
 FROM _v26_3_dryrun_results
 ORDER BY seq;
+
+SELECT 'HOLD' AS migration_status, 'Concurrent hierarchy, server service-role and full role/write authorization still require review' AS detail;
 
 DO $$
 DECLARE v_fails INT;
