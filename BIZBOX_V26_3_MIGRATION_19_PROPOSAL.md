@@ -1,88 +1,48 @@
-# BIZBOX V26.3 – Migration #19 Proposal (Technical Review Only)
+# BIZBOX V26.3 – Migration #19 Proposal v2 (Security Hotfix — Technical Review Only)
 
 > **STOP — PRODUCTION EXECUTION NOT AUTHORIZED.**
-> This file package sits in the repository root for **technical review only**, **NOT** inside `supabase/migrations/`. Historical Migrations `#1–#18` remain strictly untouched (`18` files, `107` public tables in Production `dknrnzxwgqkfdtscrqkv`).
+> Updated against independent ChatGPT SQL review of commit `9373251f10dddd745173b7c08c4882e39f266f64`. Stored strictly outside `supabase/migrations/`. Migrations `#1–#18` remain untouched (`18` files, `107` tables in Production).
 
-## 1. Existing Data Reconciliation & Read-Only Discovery Queries
+## 1. P0/P1 Security Findings Addressed in v2
 
-Because the AIS sandbox has **no** `DATABASE_URL` / `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`, live discovery is **`NOT RUN`**. TIM must execute these **read-only** queries on `dknrnzxwgqkfdtscrqkv` before authorizing any dry-run:
+| Finding | Severity | Resolution in Migration #19 v2 |
+| --- | :---: | --- |
+| Permissive legacy `FOR ALL` RLS policies (`v14_products`, `v14_product_variants`, `v14_inventory`) bypassed new `brand_id`/`location_id` columns | **P0** | Replaced with 12 granular policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) enforcing brand/location/product intersection |
+| Legacy `NULL` `brand_id` / `location_id` handling undefined | **P0** | Explicitly restricted to org-scoped owners/admins (`approved` public product SELECT preserved); **never** leaked to brand- or location-restricted members |
+| Shared multi-brand location cross-brand leak | **P0** | Optional `brand_id` on `scope_type = 'location'` pins staff strictly to `(location_id, brand_id)`; trigger `v26_3_validate_location_brand_scope()` verifies active link |
+| Read / Write / Manage / Consolidated permissions collapsed | **P0** | Split into 10 dedicated helpers (`can_manage_org`, `can_view_consolidated_org`, `can_read_brand`, `can_write_brand`, `can_read_location`, `can_write_location`, `can_read_product`, `can_write_product`, `can_read_inventory_row`, `can_write_inventory_row`) |
+| `service_role` bypasses RLS | **P0** | Audited all `api/` routes below; server-side brand/location checks mandated before enabling non-owner multi-brand API writes |
+| Dry-run used psql-only `\i` | **P0** | `BIZBOX_V26_3_MIGRATION_19_DRY_RUN.sql` is now **100% standalone Supabase SQL Editor compatible** (zero `\i`, inline DDL + real `SET LOCAL ROLE authenticated` tests + `PASS/WARN/FAIL` output + `ROLLBACK`) |
+| Rollback skipped `is_demo` / audit / populated added columns | **P0** | v2 checks **ALL 6 new tables** (any row) + **ALL 4 added columns** (any non-NULL) and restores exact original legacy RLS policies & CHECK constraint |
+| Multi-level `parent_location_id` cycles (`A→B→C→A`) | **P1** | Recursive CTE trigger `v26_3_prevent_location_cycle()` blocks cycles up to depth 32 |
+| `franchise_partner` vs company-owned branch | **P1** | `chk_v26_3_franchise_isolated` requires `is_independent_partner = true`, `dependent_tax_code IS NULL`, `is_shared_multi_brand = false` |
 
+## 2. Audit of `service_role` API Paths (Bypass RLS!)
+
+Because **`service_role` bypasses PostgreSQL RLS**, database policies alone do NOT protect endpoints that query with `SUPABASE_SERVICE_ROLE_KEY`:
+
+| Path | Auth Mode | Tables Accessed | Required Server-Side Guard |
+| --- | --- | --- | --- |
+| `api/v1/websites/index.ts`, `domains.ts`, `leads.ts` | `service_role` via `v26WebsiteStore.ts` | `v26_business_websites`, `domains`, `leads` | Currently enforces `session.orgId === site.orgId` or MFA AAL2 `platform_admin`. Before granting non-owner brand-scoped access, MUST also check `v26_3_can_read_brand`/`write_brand` server-side! |
+| `api/v1/admin/master-data.ts`, `overview.ts`, `audit.ts` | `service_role` via `adminOps.ts` | `v14_organizations`, admin domains | Protected by `authorizeAdminWithMfa` (AAL2). Keep org/brand/location scopes read-audited. |
+| `api/v1/ecosystem/interest.ts` | `service_role` | `v23_business_interest_leads` | Public lead capture only — no tenant read leak. |
+| `api/_shared/v24OnboardingStore.ts` | `service_role` | `v24_onboarding_applications`, docs | Protected by independent reviewer guard & `org_id` filter. |
+| Orders / RFQ / CRM (`v14_orders`, `v14_procurement_requests`, `v24_growth_crm_records`) | RLS (`authenticated`) or `service_role` | `v14_orders`, `v14_procurement_requests` | Scoped strictly by `org_id` today; add nullable `brand_id`/`location_id` in a future reviewed phase ONLY if multi-brand order splitting is approved. |
+
+## 3. Read-Only Entity Discovery Queries (For TIM — `NOT RUN` in Sandbox)
+No `DATABASE_URL` / `SUPABASE_URL` exists in the AIS sandbox. Execute these read-only queries on `dknrnzxwgqkfdtscrqkv`:
 ```sql
--- 1) Discover existing AG & ROAR Coffee organization rows (READ-ONLY)
-SELECT id, slug, legal_name, trading_name, tax_id, org_type, verification_status, created_at
+SELECT id, slug, legal_name, trading_name, tax_id, org_type, verification_status
 FROM public.v14_organizations
-WHERE lower(legal_name) LIKE '%ag%'
-   OR lower(coalesce(trading_name, '')) LIKE '%roar%'
-   OR lower(slug) LIKE '%roar%'
-   OR lower(slug) LIKE '%ag%'
-ORDER BY created_at ASC;
+WHERE lower(legal_name) LIKE '%ag%' OR lower(coalesce(trading_name,'')) LIKE '%roar%' OR lower(slug) LIKE '%roar%' OR lower(slug) LIKE '%ag%';
 
--- 2) Check existing website rows & free-plan entitlements (READ-ONLY)
-SELECT w.id, w.org_id, w.slug, w.publication_status, e.plan_code, e.max_websites
-FROM public.v26_business_websites w
-LEFT JOIN public.v26_website_entitlements e ON e.org_id = w.org_id
-ORDER BY w.created_at ASC;
-
--- 3) Verify baseline table count & migrations #1-#18 intact (READ-ONLY)
-SELECT count(*) AS public_table_count
-FROM information_schema.tables
-WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+SELECT count(*) AS public_table_count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
 ```
 
-## 2. Why Migration #19 Is Needed (Strict Gap Summary)
+## 4. Supabase Free Impact Assessment
+- Storage: `< 0.5 MB` (negligible vs `500 MB` Free limit).
+- New extensions / connections / Edge Functions / Realtime channels: **0**.
 
-Migrations `#1–#18` already cover legal entities (`v14_organizations`), org memberships (`v14_organization_memberships`), products (`v14_products`), inventory (`v14_inventory`), websites (`v26_business_websites`, `v26_website_entitlements`), and NEXO connectors (`v26_nexo_org_connections`).
-
-**Remaining gaps** preventing DB-level multi-brand, multi-branch, and multi-location security:
-1. No `business_groups` rollup entity.
-2. Legacy `v11_brands` uses `TEXT` keys (no UUID FK to `v14_organizations`).
-3. No `org_locations` table (branches, business units, retail stores, factories, warehouses, showrooms, distribution centers, franchise partners).
-4. No `location_brands` join table for **shared multi-brand locations**.
-5. No `membership_scopes` table for **brand-level** and **location-level** PostgreSQL RLS isolation.
-6. No nullable `brand_id` / `location_id` composite tenant-consistent FKs on `v14_products`, `v14_inventory`, `v26_business_websites`.
-7. `v26_nexo_org_connections` CHECK lists 8 connectors (missing `'nexa'` and `'roar-coffee-v3'`).
-
-## 3. Minimal Additive Design (Zero Duplicate Tables, Zero Breaking Changes)
-
-| Object | Type | Purpose |
-| --- | --- | --- |
-| `public.v26_3_business_groups` | New Table | Optional parent rollup group across multiple legal entities |
-| `public.v26_3_org_brands` | New Table | UUID-linked brands owned by `v14_organizations` (`UNIQUE (id, org_id)`) |
-| `public.v26_3_org_locations` | New Table | Branches, business units, stores, factories, warehouses, HQ, offices, franchise partners (`UNIQUE (id, org_id)`) |
-| `public.v26_3_location_brands` | New Table | Shared multi-brand location mapping (same-org composite FKs!) |
-| `public.v26_3_membership_scopes` | New Table | User-to-scope assignments (`organization` / `brand` / `location`) tied to `v14_organization_memberships` |
-| `public.v26_3_hierarchy_audit_logs` | New Table | Append-only audit log protected by `v26_block_audit_mutation()` |
-| `v14_organizations.business_group_id` | Nullable Column | Backward-compatible link to `v26_3_business_groups` |
-| `v14_products.brand_id` | Nullable Column | Composite FK `(brand_id, org_id)` to `v26_3_org_brands` |
-| `v14_inventory.location_id` | Nullable Column | Composite FK `(location_id, org_id)` to `v26_3_org_locations` |
-| `v26_business_websites.brand_id` | Nullable Column | Composite FK `(brand_id, org_id)` to `v26_3_org_brands` |
-| `v26_nexo_org_connections` CHECK | Widened CHECK | Adds `'nexa'` & `'roar-coffee-v3'`; keeps `live_sync_enabled = false` |
-
-## 4. Compatibility & Safety Guarantees
-
-- **Existing `org_id` UUIDs preserved** — zero row rewrites, zero duplicate AG/ROAR legal entity rows.
-- **Website Factory entitlement preserved** — `uq_v26_websites_org_free_plan` (`1 free basic website per org_id`) untouched.
-- **Least-privilege ACL (Migration #18 parity)** — `REVOKE ALL` on all 6 new tables; `service_role` gets only `SELECT, INSERT, UPDATE` (`SELECT, INSERT` on audit logs — NO `DELETE`, `TRUNCATE`, `MAINTAIN`, `REFERENCES`, `TRIGGER`).
-- **RLS enabled on all 6 new tables** — fail-closed default with explicit `SECURITY DEFINER` helpers (`SET search_path = ''`).
-- **Commercial flags untouched** — all 19/19 flags remain `false`.
-- **Zero synthetic records** inserted by the migration.
-
-## 5. Supabase Free Resource Impact Assessment
-
-| Resource | Impact | Assessment |
-| --- | --- | --- |
-| Database storage (500 MB Free limit) | ~0.2–0.5 MB initial schema + indexes | **NEGLIGIBLE** (<0.1% of Free quota) |
-| Active connections | Zero extra pools (uses existing server pool) | **NONE** |
-| Extra Postgres extensions | **0** new extensions | **NONE** |
-| Realtime subscriptions / Edge Functions | **0** new channels or functions | **NONE** |
-| Estimated query overhead | Partial/composite B-tree indexes on `(org_id, brand_id, location_id)` | **LOW** |
-
-## 6. Package Files (7 Files)
-
-1. `BIZBOX_V26_3_MIGRATION_19_PROPOSAL.md` (this file)
-2. `BIZBOX_V26_3_MIGRATION_19.sql`
-3. `BIZBOX_V26_3_MIGRATION_19_DRY_RUN.sql`
-4. `BIZBOX_V26_3_MIGRATION_19_POST_CHECK.sql`
-5. `BIZBOX_V26_3_MIGRATION_19_ROLLBACK.sql`
-6. `BIZBOX_V26_3_PERMISSION_MATRIX.md`
-7. `BIZBOX_V26_3_MIGRATION_19_SHA256.txt`
+## 5. Honest Test Execution Status
+- **Isolated PostgreSQL Execution**: **`NOT RUN`** inside AIS sandbox (no `psql`, `postgres`, `initdb`, `docker`, or `/usr/lib/postgresql` installed in container). TIM must paste **`BIZBOX_V26_3_MIGRATION_19_DRY_RUN.sql`** into **Supabase SQL Editor** (safe `BEGIN ... ROLLBACK`) on a staging clone or test window to obtain actual PostgreSQL `PASS/WARN/FAIL` output before any Production decision.
+- **Automated Server/Engine & Static SQL Verification**: Executed via `npx tsx scripts/verify-v26-3-migration-19.ts` (tests actual `evaluateHierarchyAccess` across all 7 personas + API authorization boundaries + SQL structural integrity).
