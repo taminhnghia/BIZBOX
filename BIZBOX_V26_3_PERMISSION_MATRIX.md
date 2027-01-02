@@ -9,7 +9,7 @@ Enforced by **10 dedicated PostgreSQL RLS helpers** (`SECURITY DEFINER`, `SET se
 | `legal_entity_owner` / `business_owner` | Own org | Own org | Own org | Own org | **Own org** | **Own org** | **Own org** | **DENY** |
 | `finance_consolidated_viewer` (`org` scope) | Own org (RO) | **DENY** | Own org (RO) | **DENY** | Own org (RO) | **DENY** | **Own org (RO)** | **DENY** |
 | `brand_manager` (e.g., ROAR) | Assigned `brand_id` | Assigned `brand_id` | Linked locations | **DENY** | **DENY** | **DENY** | **DENY** | **DENY** |
-| `brand_editor` (e.g., ROAR) | Assigned `brand_id` | Assigned `brand_id` | Linked locations | **DENY** | **DENY** | **DENY** | **DENY** | **DENY** |
+| `brand_editor` (e.g., ROAR) | Assigned `brand_id` | Unapproved draft product only; variant rules HOLD | Linked locations | **DENY** | **DENY** | **DENY** | **DENY** | **DENY** |
 | `branch_manager` (unpinned location) | Linked active brands | **DENY** | Assigned `location_id` | Assigned `location_id` | **DENY** | **DENY** | **DENY** | **DENY** |
 | `warehouse_operator` / `factory_operator` (pinned `(location_id, brand_id)`) | **ONLY pinned `brand_id`** | **DENY** | Assigned `location_id` | Inventory for pinned `(location_id, brand_id)` ONLY | **DENY** | **DENY** | **DENY** | **DENY** |
 | `location_staff` | Linked (or pinned) | **DENY** | Assigned `location_id` | **DENY** | **DENY** | **DENY** | **DENY** | **DENY** |

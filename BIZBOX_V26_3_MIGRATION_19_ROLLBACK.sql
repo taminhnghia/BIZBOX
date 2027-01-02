@@ -76,6 +76,11 @@ BEGIN
   END IF;
 END $$;
 
+-- Remove the review-only product trigger before dropping the added brand column.
+DROP TRIGGER IF EXISTS trg_v26_3_editor_draft_guard ON public.v14_products;
+DROP FUNCTION IF EXISTS public.v26_3_enforce_editor_draft();
+DROP FUNCTION IF EXISTS public.v26_3_editor_draft_only(UUID, UUID);
+
 -- 1) Restore exact original legacy RLS policies from Migrations #14 & #19.1
 DROP POLICY IF EXISTS p_v26_3_products_select ON public.v14_products;
 DROP POLICY IF EXISTS p_v26_3_products_anon_select ON public.v14_products;
