@@ -120,33 +120,33 @@ async function main() {
     );
     assert.equal(
       evaluateHierarchyAccess(
-        { userId: 'u2', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, allowedBrandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
+        { userId: 'u2', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, brandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
         { orgId: AG_LEGAL_ENTITY_ID, brandId: ROAR_COMMERCIAL_BRAND_ID, action: 'brand:read' }
       ).allowed, true
     );
     assert.equal(
       evaluateHierarchyAccess(
-        { userId: 'u3', roleCode: 'staff', orgId: AG_LEGAL_ENTITY_ID, allowedLocationIds: ['loc-1'], isPlatformSuperAdmin: false },
+        { userId: 'u3', roleCode: 'staff', orgId: AG_LEGAL_ENTITY_ID, locationIds: ['loc-1'], isPlatformSuperAdmin: false },
         { orgId: AG_LEGAL_ENTITY_ID, locationId: 'loc-1', action: 'location:read' }
       ).allowed, true
     );
     assert.equal(
       evaluateHierarchyAccess(
-        { userId: 'u2', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, allowedBrandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
+        { userId: 'u2', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, brandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
         { orgId: AG_LEGAL_ENTITY_ID, brandId: AG_CORPORATE_BRAND_ID, action: 'brand:read' }
       ).allowed,
       false
     );
     assert.equal(
       evaluateHierarchyAccess(
-        { userId: 'u2', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, allowedBrandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
+        { userId: 'u2', roleCode: 'brand_admin', orgId: AG_LEGAL_ENTITY_ID, brandIds: [ROAR_COMMERCIAL_BRAND_ID], isPlatformSuperAdmin: false },
         { orgId: AG_LEGAL_ENTITY_ID, brandId: ROAR_COMMERCIAL_BRAND_ID, action: 'finance:report:consolidated' }
       ).allowed,
       false
     );
     assert.equal(
       evaluateHierarchyAccess(
-        { userId: 'u3', roleCode: 'staff', orgId: AG_LEGAL_ENTITY_ID, allowedLocationIds: ['loc-1'], isPlatformSuperAdmin: false },
+        { userId: 'u3', roleCode: 'staff', orgId: AG_LEGAL_ENTITY_ID, locationIds: ['loc-1'], isPlatformSuperAdmin: false },
         { orgId: AG_LEGAL_ENTITY_ID, locationId: 'loc-2', action: 'location:read' }
       ).allowed,
       false
