@@ -301,17 +301,22 @@ END $$;
 -- while strictly preserving live_sync_enabled = false and cross_domain_token_sharing = false.
 DO $$
 DECLARE
-  c_name text;
+  old_exists boolean;
+  new_exists boolean;
 BEGIN
-  SELECT conname INTO c_name
-  FROM pg_constraint
-  WHERE conrelid = 'public.v26_nexo_org_connections'::regclass
-    AND contype = 'c'
-    AND pg_get_constraintdef(oid) LIKE '%connector_id%';
-  IF c_name IS NOT NULL AND c_name <> 'chk_v26_3_nexo_connector_id' THEN
-    EXECUTE format('ALTER TABLE public.v26_nexo_org_connections DROP CONSTRAINT %I', c_name);
+  SELECT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.v26_nexo_org_connections'::regclass
+      AND contype = 'c' AND conname = 'v26_nexo_org_connections_connector_id_check')
+    INTO old_exists;
+  SELECT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.v26_nexo_org_connections'::regclass
+      AND contype = 'c' AND conname = 'chk_v26_3_nexo_connector_id')
+    INTO new_exists;
+  IF old_exists = new_exists THEN
+    RAISE EXCEPTION 'MIGRATION_19_PREFLIGHT_FAIL: unexpected connector constraint state.';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_v26_3_nexo_connector_id') THEN
+  IF old_exists THEN
+    ALTER TABLE public.v26_nexo_org_connections DROP CONSTRAINT v26_nexo_org_connections_connector_id_check;
     ALTER TABLE public.v26_nexo_org_connections
       ADD CONSTRAINT chk_v26_3_nexo_connector_id
       CHECK (connector_id IN (

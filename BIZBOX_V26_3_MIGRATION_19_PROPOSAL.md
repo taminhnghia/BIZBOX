@@ -86,3 +86,11 @@ Migrations `#1–#18` already cover legal entities (`v14_organizations`), org me
 5. `BIZBOX_V26_3_MIGRATION_19_ROLLBACK.sql`
 6. `BIZBOX_V26_3_PERMISSION_MATRIX.md`
 7. `BIZBOX_V26_3_MIGRATION_19_SHA256.txt`
+
+## Review status — HOLD (partial hardening only)
+
+The standalone SQL Editor dry-run inlines candidate and post-checks in one transaction and ends with ROLLBACK. A structural PASS is not Migration #19 approval. Run only against an isolated disposable database. On any error, the transaction is aborted and must be rolled back; never commit.
+
+The explicit rollback locks affected tables and refuses any rows (including demo, audit, or scope records), any assigned new column, or new connector records. No destructive override. Prefer a reviewed forward correction once data exists. The connector check changes only the named baseline constraint; other constraints remain intact.
+
+Remaining blockers: role-based authenticated positive/negative RLS tests across business data (including NULL legacy records, shared-brand locations, and backend service-role bypass), role/scope escalation and hierarchy cycles, audit integrity, and production-specific preflight. No production execution or go-live authorization.
