@@ -42,6 +42,9 @@ BEGIN
      OR to_regclass('public.v26_nexo_org_connections') IS NULL
      OR to_regprocedure('public.v26_block_audit_mutation()') IS NULL
      OR to_regprocedure('public.v14_is_platform_admin()') IS NULL
+     OR to_regprocedure('public.bizbox_is_platform_admin_aal2()') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('public.v14_products')
+                    AND attname = 'owner_approved' AND NOT attisdropped)
      OR to_regprocedure('public.v14_set_updated_at()') IS NULL THEN
     RAISE EXCEPTION 'MIGRATION_19_PREFLIGHT_FAIL: Required Migrations #1-#18 baseline objects are missing.';
   END IF;
@@ -920,3 +923,66 @@ CREATE POLICY p_v26_3_inventory_update ON public.v14_inventory
 CREATE POLICY p_v26_3_inventory_delete ON public.v14_inventory
   FOR DELETE TO authenticated
   USING (public.v26_3_can_manage_org(org_id));
+
+-- 12. Review-only draft editor publication gate. No new moderator grants.
+-- The existing admin path uses verified AAL2 and the existing trusted service_role
+-- path remains unchanged. Organization ownership/management is independent of a
+-- lower editor scope. A user with both brand_manager and brand_editor scope is
+-- conservatively draft-limited unless independently an authorized org manager.
+CREATE OR REPLACE FUNCTION public.v26_3_editor_draft_only(p_org_id UUID, p_brand_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.v26_3_membership_scopes s
+    JOIN public.v14_organization_memberships m ON m.id = s.membership_id AND m.org_id = s.org_id
+    WHERE m.user_id = auth.uid() AND m.status = 'active'
+      AND s.org_id = p_org_id AND s.status = 'active'
+      AND s.scope_type = 'brand' AND s.brand_id = p_brand_id
+      AND s.scope_role = 'brand_editor'
+  ) AND NOT (
+    CASE WHEN public.v14_is_platform_admin()
+      THEN public.bizbox_is_platform_admin_aal2()
+      ELSE public.v26_3_can_manage_org(p_org_id)
+    END
+  );
+$$;
+REVOKE ALL ON FUNCTION public.v26_3_editor_draft_only(UUID, UUID) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.v26_3_editor_draft_only(UUID, UUID) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.v26_3_enforce_editor_draft()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = ''
+AS $$
+DECLARE
+  draft_only BOOLEAN;
+BEGIN
+  -- SECURITY INVOKER: current_user is the actual PostgreSQL role, not a caller
+  -- supplied JWT role string. Do not change existing server-side service_role
+  -- imports, moderator operations, or other privileged maintenance contexts.
+  IF current_user <> 'authenticated' THEN
+    RETURN NEW;
+  END IF;
+  draft_only := public.v26_3_editor_draft_only(NEW.org_id, NEW.brand_id);
+  IF TG_OP = 'UPDATE' THEN
+    draft_only := draft_only OR public.v26_3_editor_draft_only(OLD.org_id, OLD.brand_id);
+  END IF;
+  IF draft_only THEN
+    IF NEW.moderation_status IS DISTINCT FROM 'draft'
+       OR NEW.owner_approved IS DISTINCT FROM false THEN
+      RAISE EXCEPTION 'BRAND_EDITOR_DRAFT_ONLY: editor cannot publish or approve products.' USING ERRCODE = '42501';
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+      IF OLD.moderation_status IS DISTINCT FROM 'draft'
+         OR OLD.owner_approved IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'BRAND_EDITOR_DRAFT_ONLY: editor cannot change a non-draft or approved product.' USING ERRCODE = '42501';
+      END IF;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.v26_3_enforce_editor_draft() FROM PUBLIC, anon, authenticated, service_role;
+DROP TRIGGER IF EXISTS trg_v26_3_editor_draft_guard ON public.v14_products;
+CREATE TRIGGER trg_v26_3_editor_draft_guard
+  BEFORE INSERT OR UPDATE ON public.v14_products
+  FOR EACH ROW EXECUTE FUNCTION public.v26_3_enforce_editor_draft();

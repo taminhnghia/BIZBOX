@@ -66,6 +66,9 @@ BEGIN
      OR to_regclass('public.v26_nexo_org_connections') IS NULL
      OR to_regprocedure('public.v26_block_audit_mutation()') IS NULL
      OR to_regprocedure('public.v14_is_platform_admin()') IS NULL
+     OR to_regprocedure('public.bizbox_is_platform_admin_aal2()') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('public.v14_products')
+                    AND attname = 'owner_approved' AND NOT attisdropped)
      OR to_regprocedure('public.v14_set_updated_at()') IS NULL THEN
     RAISE EXCEPTION 'MIGRATION_19_PREFLIGHT_FAIL: Required Migrations #1-#18 baseline objects are missing.';
   END IF;
@@ -945,6 +948,69 @@ CREATE POLICY p_v26_3_inventory_delete ON public.v14_inventory
   FOR DELETE TO authenticated
   USING (public.v26_3_can_manage_org(org_id));
 
+-- 12. Review-only draft editor publication gate. No new moderator grants.
+-- The existing admin path uses verified AAL2 and the existing trusted service_role
+-- path remains unchanged. Organization ownership/management is independent of a
+-- lower editor scope. A user with both brand_manager and brand_editor scope is
+-- conservatively draft-limited unless independently an authorized org manager.
+CREATE OR REPLACE FUNCTION public.v26_3_editor_draft_only(p_org_id UUID, p_brand_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.v26_3_membership_scopes s
+    JOIN public.v14_organization_memberships m ON m.id = s.membership_id AND m.org_id = s.org_id
+    WHERE m.user_id = auth.uid() AND m.status = 'active'
+      AND s.org_id = p_org_id AND s.status = 'active'
+      AND s.scope_type = 'brand' AND s.brand_id = p_brand_id
+      AND s.scope_role = 'brand_editor'
+  ) AND NOT (
+    CASE WHEN public.v14_is_platform_admin()
+      THEN public.bizbox_is_platform_admin_aal2()
+      ELSE public.v26_3_can_manage_org(p_org_id)
+    END
+  );
+$$;
+REVOKE ALL ON FUNCTION public.v26_3_editor_draft_only(UUID, UUID) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.v26_3_editor_draft_only(UUID, UUID) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.v26_3_enforce_editor_draft()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = ''
+AS $$
+DECLARE
+  draft_only BOOLEAN;
+BEGIN
+  -- SECURITY INVOKER: current_user is the actual PostgreSQL role, not a caller
+  -- supplied JWT role string. Do not change existing server-side service_role
+  -- imports, moderator operations, or other privileged maintenance contexts.
+  IF current_user <> 'authenticated' THEN
+    RETURN NEW;
+  END IF;
+  draft_only := public.v26_3_editor_draft_only(NEW.org_id, NEW.brand_id);
+  IF TG_OP = 'UPDATE' THEN
+    draft_only := draft_only OR public.v26_3_editor_draft_only(OLD.org_id, OLD.brand_id);
+  END IF;
+  IF draft_only THEN
+    IF NEW.moderation_status IS DISTINCT FROM 'draft'
+       OR NEW.owner_approved IS DISTINCT FROM false THEN
+      RAISE EXCEPTION 'BRAND_EDITOR_DRAFT_ONLY: editor cannot publish or approve products.' USING ERRCODE = '42501';
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+      IF OLD.moderation_status IS DISTINCT FROM 'draft'
+         OR OLD.owner_approved IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'BRAND_EDITOR_DRAFT_ONLY: editor cannot change a non-draft or approved product.' USING ERRCODE = '42501';
+      END IF;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.v26_3_enforce_editor_draft() FROM PUBLIC, anon, authenticated, service_role;
+DROP TRIGGER IF EXISTS trg_v26_3_editor_draft_guard ON public.v14_products;
+CREATE TRIGGER trg_v26_3_editor_draft_guard
+  BEFORE INSERT OR UPDATE ON public.v14_products
+  FOR EACH ROW EXECUTE FUNCTION public.v26_3_enforce_editor_draft();
+
 -- ============================================================================
 -- PART 2: REAL MULTI-IDENTITY RLS & INTEGRITY TESTS (ALL ROLLED BACK!)
 -- ============================================================================
@@ -959,7 +1025,9 @@ DECLARE
   v_u_staff     UUID := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5';
   v_u_revoked   UUID := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6';
   v_u_ext       UUID := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+  v_u_editor    UUID := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
 
+  v_m_editor UUID; v_p_editor UUID;
   v_m_owner     UUID; v_m_brand_mgr UUID; v_m_br_mgr UUID;
   v_m_wh_roar   UUID; v_m_staff UUID; v_m_revoked UUID; v_m_ext UUID;
 
@@ -978,7 +1046,8 @@ BEGIN
     (v_u_wh_roar, 'dryrun-whroar@invalid.local'),
     (v_u_staff, 'dryrun-staff@invalid.local'),
     (v_u_revoked, 'dryrun-revoked@invalid.local'),
-    (v_u_ext, 'dryrun-ext@invalid.local')
+    (v_u_ext, 'dryrun-ext@invalid.local'),
+    (v_u_editor, 'dryrun-editor@invalid.local')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.v14_organizations (id, slug, legal_name, org_type)
@@ -1000,6 +1069,8 @@ BEGIN
   VALUES (v_org_ag, v_u_revoked, 'business_owner', 'revoked') RETURNING id INTO v_m_revoked;
   INSERT INTO public.v14_organization_memberships (org_id, user_id, role_code, status)
   VALUES (v_org_ext, v_u_ext, 'business_owner', 'active') RETURNING id INTO v_m_ext;
+  INSERT INTO public.v14_organization_memberships (org_id,user_id,role_code,status)
+  VALUES(v_org_ag,v_u_editor,'distributor','active') RETURNING id INTO v_m_editor;
 
   INSERT INTO public.v26_3_org_brands (org_id, brand_code, slug, brand_name, brand_type, status, is_demo)
   VALUES (v_org_ag, 'AG', 'ag', 'AG', 'corporate', 'active', true) RETURNING id INTO v_brand_ag;
@@ -1031,6 +1102,8 @@ BEGIN
   VALUES (v_org_ag, v_m_wh_roar, 'location', v_loc_hq, v_brand_rc, 'warehouse_operator');
   INSERT INTO public.v26_3_membership_scopes (org_id, membership_id, scope_type, location_id, scope_role)
   VALUES (v_org_ag, v_m_staff, 'location', v_loc_br1, 'location_staff');
+  INSERT INTO public.v26_3_membership_scopes(org_id,membership_id,scope_type,brand_id,scope_role)
+  VALUES(v_org_ag,v_m_editor,'brand',v_brand_rc,'brand_editor');
 
   INSERT INTO public.v14_products (org_id, brand_id, sku, slug, base_price_vnd, moderation_status)
   VALUES (v_org_ag, v_brand_ag, 'DR-AG-01', 'dryrun-ag-prod-01', 100000, 'draft') RETURNING id INTO v_prod_ag;
@@ -1238,6 +1311,76 @@ BEGIN
   INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
   VALUES ('INTEGRITY','deep_34_node_cycle_denied',CASE WHEN v_blocked THEN 'PASS' ELSE 'FAIL' END,'34-node ancestor cycle rejected');
 
+  -- Brand editor may create and change an unapproved draft; cannot expose
+  -- content publicly by publishing or editing a product already approved.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',v_u_editor,'role','authenticated')::text,true);
+  INSERT INTO public.v14_products(org_id,brand_id,sku,slug,base_price_vnd,moderation_status,owner_approved)
+  VALUES(v_org_ag,v_brand_rc,'DR-EDITOR','dryrun-editor',1000,'draft',false) RETURNING id INTO v_p_editor;
+  UPDATE public.v14_products SET base_price_vnd=1100 WHERE id=v_p_editor;
+  GET DIAGNOSTICS v_cnt=ROW_COUNT;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES('MODERATION','editor_creates_and_edits_draft',CASE WHEN v_cnt=1 THEN 'PASS' ELSE 'FAIL' END,'authenticated editor can insert and update own draft');
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',v_u_editor,'role','authenticated')::text,true);
+  v_blocked:=false;
+  BEGIN
+    UPDATE public.v14_products SET moderation_status='approved' WHERE id=v_p_editor;
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE 'BRAND_EDITOR_DRAFT_ONLY:%' THEN RAISE; END IF;
+    v_blocked:=true;
+  END;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES('MODERATION','editor_cannot_publish_existing_draft',CASE WHEN v_blocked THEN 'PASS' ELSE 'FAIL' END,'explicit draft-only trigger denied UPDATE');
+
+  SET LOCAL ROLE authenticated;
+  v_blocked:=false;
+  BEGIN
+    UPDATE public.v14_products SET owner_approved=true WHERE id=v_p_editor;
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE 'BRAND_EDITOR_DRAFT_ONLY:%' THEN RAISE; END IF;
+    v_blocked:=true;
+  END;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES('MODERATION','editor_cannot_set_owner_approved',CASE WHEN v_blocked THEN 'PASS' ELSE 'FAIL' END,'editor cannot set catalog owner approval');
+
+  SET LOCAL ROLE authenticated;
+  v_blocked:=false;
+  BEGIN
+    INSERT INTO public.v14_products(org_id,brand_id,sku,slug,base_price_vnd,moderation_status,owner_approved)
+    VALUES(v_org_ag,v_brand_rc,'DR-EDITOR-BYPASS','dryrun-editor-bypass',1000,'approved',true);
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE 'BRAND_EDITOR_DRAFT_ONLY:%' THEN RAISE; END IF;
+    v_blocked:=true;
+  END;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES('MODERATION','editor_cannot_insert_approved',CASE WHEN v_blocked THEN 'PASS' ELSE 'FAIL' END,'editor cannot seed pre-approved product');
+
+  SET LOCAL ROLE authenticated;
+  v_blocked:=false;
+  BEGIN
+    UPDATE public.v14_products SET base_price_vnd=9999 WHERE id=v_approved;
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE 'BRAND_EDITOR_DRAFT_ONLY:%' THEN RAISE; END IF;
+    v_blocked:=true;
+  END;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES('MODERATION','editor_cannot_edit_approved_product',CASE WHEN v_blocked THEN 'PASS' ELSE 'FAIL' END,'editor cannot silently edit published content');
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',v_u_owner,'role','authenticated')::text,true);
+  UPDATE public.v14_products SET moderation_status='approved',owner_approved=true WHERE id=v_p_editor;
+  GET DIAGNOSTICS v_cnt=ROW_COUNT;
+  RESET ROLE;
+  INSERT INTO _v26_3_dryrun_results(category,test_name,status,evidence)
+  VALUES('MODERATION','existing_org_owner_approval_preserved',CASE WHEN v_cnt=1 THEN 'PASS' ELSE 'FAIL' END,'existing authorized org owner path unchanged');
+
   -- Immutable audit log guard
   INSERT INTO public.v26_3_hierarchy_audit_logs (org_id, actor_role, action, outcome, detail)
   VALUES (v_org_ag, 'dryrun', 'TEST_AUDIT_LOCK', 'allowed', 'dry-run immutability test');
@@ -1302,7 +1445,7 @@ WITH checks AS (
     CASE WHEN (
       SELECT count(*) FROM information_schema.routine_privileges
       WHERE routine_schema = 'public'
-        AND routine_name IN ('v26_3_prevent_location_cycle','v26_3_validate_location_brand_scope')
+        AND routine_name IN ('v26_3_prevent_location_cycle','v26_3_validate_location_brand_scope','v26_3_enforce_editor_draft')
         AND grantee IN ('PUBLIC','anon','authenticated','service_role')
         AND privilege_type = 'EXECUTE'
     ) = 0 THEN 'PASS' ELSE 'FAIL' END,
@@ -1338,8 +1481,9 @@ WITH checks AS (
     CASE WHEN EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_v26_3_locations_cycle_guard')
           AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_v26_3_scopes_brand_loc_guard')
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_v26_3_franchise_isolated')
+          AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.v14_products'::regclass AND tgname='trg_v26_3_editor_draft_guard' AND tgfoid='public.v26_3_enforce_editor_draft()'::regprocedure AND tgenabled IN ('O','A') AND NOT tgisinternal)
     THEN 'PASS' ELSE 'FAIL' END,
-    'Recursive cycle trigger, location-brand scope trigger, franchise CHECK active'
+    'Recursive cycle, location-brand scope, draft editor triggers and franchise CHECK active'
 
   UNION ALL SELECT
     9, 'website_factory_entitlement_intact',

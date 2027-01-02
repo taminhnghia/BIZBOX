@@ -47,7 +47,7 @@ WITH checks AS (
     CASE WHEN (
       SELECT count(*) FROM information_schema.routine_privileges
       WHERE routine_schema = 'public'
-        AND routine_name IN ('v26_3_prevent_location_cycle','v26_3_validate_location_brand_scope')
+        AND routine_name IN ('v26_3_prevent_location_cycle','v26_3_validate_location_brand_scope','v26_3_enforce_editor_draft')
         AND grantee IN ('PUBLIC','anon','authenticated','service_role')
         AND privilege_type = 'EXECUTE'
     ) = 0 THEN 'PASS' ELSE 'FAIL' END,
@@ -83,8 +83,9 @@ WITH checks AS (
     CASE WHEN EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_v26_3_locations_cycle_guard')
           AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_v26_3_scopes_brand_loc_guard')
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_v26_3_franchise_isolated')
+          AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.v14_products'::regclass AND tgname='trg_v26_3_editor_draft_guard' AND tgfoid='public.v26_3_enforce_editor_draft()'::regprocedure AND tgenabled IN ('O','A') AND NOT tgisinternal)
     THEN 'PASS' ELSE 'FAIL' END,
-    'Recursive cycle trigger, location-brand scope trigger, franchise CHECK active'
+    'Recursive cycle, location-brand scope, draft editor triggers and franchise CHECK active'
 
   UNION ALL SELECT
     9, 'website_factory_entitlement_intact',
